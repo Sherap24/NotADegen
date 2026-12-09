@@ -36,8 +36,9 @@ GRIDS: dict[str, list[dict]] = {
 }
 
 
-FINGERPRINT_FILES = ("availability.py", "matches.py", "models/base.py", "models/goals.py",
-                     "models/elo.py", "models/naive.py", "evaluation/walkforward.py")
+FINGERPRINT_FILES = ("availability.py", "matches.py", "models/__init__.py", "models/base.py",
+                     "models/goals.py", "models/elo.py", "models/naive.py", "models/totals.py",
+                     "evaluation/walkforward.py")
 
 
 def code_fingerprint() -> str:
@@ -77,8 +78,9 @@ def test_status(current_hash: str, path: Path = TEST_LOG) -> str:
     if not runs:
         return "untouched"
     if any(r["config_hash"] != current_hash for r in runs):
-        return ("NOT untouched: the test set was evaluated under an earlier configuration "
-                f"({', '.join(sorted({r['config_hash'] for r in runs}))})")
+        others = sorted({r["config_hash"] for r in runs} - {current_hash})
+        return ("NOT untouched: the test set was also evaluated under another configuration "
+                f"({', '.join(others)})")
     return f"evaluated {len(runs)} time(s) with this frozen configuration only"
 
 

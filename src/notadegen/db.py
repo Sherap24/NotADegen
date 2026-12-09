@@ -9,7 +9,12 @@ import duckdb
 from notadegen.schema import SCHEMA_VERSION, TABLES, ddl
 
 
-def connect(path: Path | str = ":memory:") -> duckdb.DuckDBPyConnection:
+def connect(path: Path | str = ":memory:", *, read_only: bool = False
+            ) -> duckdb.DuckDBPyConnection:
+    """Open the database. Readers use ``read_only`` so several processes (CLI, dashboard,
+    collection jobs) can read at once; DuckDB allows one writer."""
+    if read_only and str(path) != ":memory:":
+        return duckdb.connect(str(path), read_only=True)
     return duckdb.connect(str(path))
 
 

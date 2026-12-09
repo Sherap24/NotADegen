@@ -314,3 +314,75 @@ def test_app_without_reports_degrades_gracefully(monkeypatch, tmp_path, built, e
     assert not at.exception
     at.sidebar.radio(key="section").set_value("Model evaluation").run(timeout=180)
     assert not at.exception and len(at.info) >= 1
+
+
+# --- Sprint 2: current-fixture intelligence and prospective ledger -------------------------------
+NOW_SYNTH = "2030-11-28T12:00:00+00:00"  # synthetic 2030/31: rounds 17-18 are still to play
+
+
+def test_intel_helpers(frame):
+    from app import intel_data as intel
+    cut = pd.Timestamp(NOW_SYNTH)
+    team = frame["home_team_id"].iloc[0]
+    ft = intel.form_table(frame, team, cut)
+    assert set(ft["Venue"]) == {"All", "Home", "Away"}
+    assert (ft["Matches"] <= ft["Last N"]).all()
+    adj = intel.opponent_adjusted(frame, team, cut)
+    assert adj is not None and adj["matches"] >= 3
+    up = intel.upcoming_table(frame, cut, days=14)
+    assert len(up) == 10 and up["fthg"].isna().all() and (up["kickoff_utc"] > cut).all()
+    rc = intel.rest_and_congestion(frame, team, up["kickoff_utc"].iloc[0])
+    assert rc["rest_days"] is not None and rc["rest_days"] > 0
+    assert 1 <= rc["matches_28d"] <= 4
+    cfgs, warns = intel.model_configs()
+    assert any(c["label"].endswith("v1 (frozen)") for c in cfgs) and not warns
+    # no ledger and no research: views are empty, never invented
+    assert all(v.empty for v in intel.evidence_view(REPO / "nope", "A", "B", "2030-12-01")
+               .values())
+
+
+def test_opponent_adjustment_uses_only_results_before_cutoff(frame):
+    from app import intel_data as intel
+    cut = pd.Timestamp(NOW_SYNTH)
+    team = frame["home_team_id"].iloc[0]
+    later = frame.copy()
+    future = later["kickoff_utc"] > cut
+    later.loc[future, ["fthg", "ftag"]] = 9.0  # results after the cut-off must not matter
+    assert intel.opponent_adjusted(frame, team, cut) == intel.opponent_adjusted(later, team, cut)
+    assert intel.form_table(frame, team, cut).equals(intel.form_table(later, team, cut))
+
+
+def test_app_upcoming_and_ledger_pages(monkeypatch, tmp_path, built, eval_report):
+    pytest.importorskip("streamlit")
+    pytest.importorskip("duckdb")
+    from notadegen.ledger import Ledger
+    from notadegen.prospective import build_inputs, collect, load_model_sets
+    from notadegen.research import EvidenceStore
+    from notadegen.snapshots import SnapshotStore
+    from notadegen.store import DB_NAME, latest_run, read_tables
+
+    write_data_dir(tmp_path, built, eval_report)
+    now = pd.Timestamp(NOW_SYNTH)
+    tables = read_tables(tmp_path / DB_NAME)
+    inputs = build_inputs(tables, latest_run(tmp_path / DB_NAME), SnapshotStore(tmp_path),
+                          (now - pd.Timedelta(hours=1)).to_pydatetime())
+    sets = {k: v for k, v in load_model_sets().items()}
+    led = Ledger(tmp_path / "ledger" / "forecasts.jsonl")
+    summary = collect(led, inputs, sets)
+    assert summary["recorded"] > 0 and led.verify()[0]
+    r = inputs.frame[inputs.frame["fthg"].isna()].iloc[0]
+    EvidenceStore(tmp_path / "research" / "evidence.jsonl").import_items([{
+        "fixture_date": str(r["kickoff_utc"].date()), "team": r["home"], "category": "injury",
+        "status": "reported", "claim": "Invented test item.", "source_url": "https://example.com/x",
+        "source_name": "Example", "retrieved_at_utc": "2030-11-27T10:00:00Z"}],
+        source_file="t.json", now=now.to_pydatetime())
+    monkeypatch.setenv("NOTADEGEN_NOW", NOW_SYNTH)
+    at = app_test(monkeypatch, tmp_path)
+    at.run(timeout=180)
+    assert not at.exception
+    assert at.header[0].value == "Upcoming fixtures"
+    assert len(at.dataframe) >= 2  # market table and form tables
+    assert any("Simulated current time" in w.value for w in at.warning)
+    at.sidebar.radio(key="section").set_value("Prospective ledger").run(timeout=180)
+    assert not at.exception
+    assert any("integrity verified" in s.value for s in at.success)

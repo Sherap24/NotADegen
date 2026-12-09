@@ -1,0 +1,79 @@
+# football-data.org adapter (M3)
+
+Module: `src/notadegen/ingest/football_data_org.py`. Commands: `notadegen fetch-current`,
+`notadegen current-status`.
+
+## Status
+
+**Built and tested only on synthetic files in the documented v4 format. Not yet verified
+against live authenticated responses.** No API key had been supplied when this was written, and
+this cloud session's network policy blocks `api.football-data.org`. When it is first run with a real key, check
+the items in "First live run" below before relying on it.
+
+## Sources used for the schema (read 2026-12-09)
+
+| Page | What it gave |
+| --- | --- |
+| https://docs.football-data.org/general/v4/competition.html | Endpoints `/v4/competitions/{code}/matches`, `/standings`, `/teams`; filters (`season`, `matchday`, `status`, `dateFrom`/`dateTo`, `stage`); response keys (`filters`, `resultSet`, `competition`, `matches`; `standings[].stage/type/group/table`); standings row fields |
+| https://docs.football-data.org/general/v4/match.html | Match fields (`id`, `utcDate`, `status`, `matchday`, `stage`, `lastUpdated`, `season`, `homeTeam`, `awayTeam`, `score.winner/duration/fullTime/halfTime`) |
+| https://docs.football-data.org/general/v4/lookup_tables.html | Status enum incl. `EXTRA_TIME`, `PENALTY_SHOOTOUT`; duration enum `REGULAR/EXTRA_TIME/PENALTY_SHOOTOUT`; competition codes (`PL`, `CL`, ...) |
+| https://docs.football-data.org/general/v4/policies.html | 10 requests/minute on the free plan; `X-Auth-Token` header |
+
+Not found in the official pages (handled defensively, label: secondary): response header names
+for the request counter (`X-Requests-Available-Minute`, `X-RequestCounter-Reset`), the HTTP status
+for an exceeded limit (429 assumed), which competitions and how much history the free tier
+covers (third-party sources say 12 competitions, current season), and terms on storage and
+attribution. **Read the football-data.org terms when you register.** Snapshots stay local under
+`data/` (git-ignored), and nothing is redistributed.
+
+## Behaviour
+
+- **Credentials.** `FOOTBALL_DATA_ORG_API_KEY` from the environment or a local `.env` file
+  (git-ignored). The key goes only into the `X-Auth-Token` header. Snapshot URLs, manifests,
+  reports and error messages never contain it (`redact`, tested).
+- **Requests.** One `matches` and one `standings` request per run. A local sliding window keeps
+  requests at 9 per minute, and the server's counter headers are honoured when present.
+- **Errors and caching.** Retries with exponential backoff and jitter on 429, 5xx and network
+  errors or timeouts (20 s). It gives up after 5 attempts. 400, 401, 403 and 404 fail
+  immediately. A 10-minute cache uses stored snapshots and never serves synthetic ones.
+- **Snapshots and provenance.** Every response is saved as an immutable sha256 snapshot with its
+  real retrieval time and a credential-free canonical URL before it is parsed. Forecasts cite
+  snapshot ids.
+- **Times.** `utcDate` and `lastUpdated` must carry a UTC designator, or the row is rejected with
+  an error. `SCHEDULED` means the kickoff time is not confirmed. `TIMED` means it is.
+- **Statuses.** `FINISHED` maps to played. `AWARDED` maps to awarded, and its score is used.
+  `POSTPONED`, `SUSPENDED` and `CANCELLED` are excluded from forecasting.
+  `IN_PLAY`, `PAUSED`, `EXTRA_TIME` and `PENALTY_SHOOTOUT` are live: their scores are never used
+  as results. A final score with a duration other than `REGULAR` is flagged, because the league
+  model uses 90-minute scores.
+- **Reschedules.** Fixture identity is date-independent: competition, season, home and away.
+  So a rescheduled match keeps its id. `kickoff_changes` lists every kickoff or status change
+  across snapshots.
+- **Team identity.** The name is normalised the same way as the historical data (strip FC/AFC,
+  slugify), which gives the same deterministic team id. Exceptions go in
+  `config/team_aliases_football_data_org.json`. A team with no history is reported as `new_team`
+  and gets the promoted-team prior. It is never guessed to be a known club.
+- **Freshness and completeness** (`assess`). A snapshot older than 24 h, a team count other
+  than 20, or synthetic data is an error. A fixture count other than 380, fixtures past kickoff
+  plus 6 h without a final result, and new teams are warnings.
+- **Merging.** football-data.org is authoritative for the season it covers. Score
+  disagreements with openfootball are reported, never silently overwritten. A result is usable
+  from the later of kickoff + 3 h and the snapshot's real retrieval time.
+
+## First live run (owner)
+
+```powershell
+# in the NotADegen folder, once you have a free key from https://www.football-data.org/client/register
+Copy-Item .env.example .env      # then edit .env: FOOTBALL_DATA_ORG_API_KEY=<your key>
+uv run notadegen fetch-current   # exit code 0 = checks passed, 2 = checks found problems
+uv run notadegen current-status
+```
+
+Check that:
+1. 380 fixtures and 20 teams parse.
+2. No team is reported as `new_team`, except a club genuinely new to the Premier League since
+   2000. Otherwise add an alias.
+3. Finished scores match the dashboard.
+4. `data/raw/manifest.jsonl` contains no key.
+
+Report the output (not the key) so the integration can be marked verified.

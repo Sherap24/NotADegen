@@ -7,6 +7,15 @@ tune        dev-split grid search (writes data/reports/tuning_dev.json)
 freeze      write config/models.json from the tuning results (best dev log loss per model)
 evaluate    walk-forward evaluation of the frozen config on a split
 reconcile-football-data   compare personally downloaded football-data.co.uk CSVs
+
+Sprint 2 (M3/M4):
+fetch-current      fetch football-data.org fixtures, results and standings (needs the API key)
+current-status     freshness and completeness of the latest football-data.org snapshot
+import-research    validate and append source-linked research evidence (JSON or CSV)
+collect            record prospective forecasts (or abstentions) in the append-only ledger
+record-outcomes    append observed results for ledger fixtures
+ledger             verify the ledger hash chain and print prospective metrics
+tune-v2            dev-split selection of the Baseline v2 totals shrinkage
 """
 
 from __future__ import annotations
@@ -195,9 +204,12 @@ def cmd_evaluate(args) -> int:
         test_status,
     )
     from notadegen.evaluation.walkforward import walk_forward
-
-    cfg = load_config()
+    from notadegen.prospective import MODEL_SETS
+    cfg = load_config(MODEL_SETS[args.model_version])
     guard_test(cfg)
+    if args.split == "test" and args.model_version != "baseline_v1":
+        print("NOTE: 2025/26 was already opened for Baseline v1; for later model versions it is "
+              "a previously seen season, not an untouched test set.")
     if args.split == "test" and not args.confirm_frozen:
         sys.exit("the test split is evaluated only for a frozen config: pass --confirm-frozen "
                  f"{cfg['config_hash']} after re-reading config/models.json")
@@ -208,6 +220,7 @@ def cmd_evaluate(args) -> int:
     summary = summarize(preds, n_boot=args.n_boot)
     data_hash = _data_content_hash(args)
     summary.update({"split": args.split, "config_hash": cfg["config_hash"],
+                    "model_version": args.model_version,
                     "code_fingerprint": code_fingerprint(), "data_content_hash": data_hash,
                     "availability_policy": RETRO_V1.name, "horizon": "T-24h",
                     "label": "retrospective backtest on data downloaded after the fact",
@@ -217,9 +230,10 @@ def cmd_evaluate(args) -> int:
         log_test_run(cfg, hashlib.sha256(body.encode()).hexdigest()[:16],
                      data_content_hash=data_hash, policy=RETRO_V1.name)
     summary["test_set_status"] = test_status(config_hash(cfg["models"]))
-    out = reports_dir(args) / f"eval_{args.split}.json"
+    sfx = "" if args.model_version == "baseline_v1" else f"_{args.model_version}"
+    out = reports_dir(args) / f"eval_{args.split}{sfx}.json"
     out.write_text(json.dumps(summary, indent=1, default=_json_default), encoding="utf-8")
-    preds.to_csv(reports_dir(args) / f"predictions_{args.split}.csv", index=False)
+    preds.to_csv(reports_dir(args) / f"predictions_{args.split}{sfx}.csv", index=False)
     for m, r in summary["models"].items():
         print(f"{m:12s} logloss_1x2 {r['logloss_1x2']['mean']:.4f} "
               f"[{r['logloss_1x2']['ci95'][0]:.4f}, {r['logloss_1x2']['ci95'][1]:.4f}]  "
@@ -274,6 +288,164 @@ def cmd_reconcile_fd(args) -> int:
     return 0
 
 
+# --- Sprint 2 commands --------------------------------------------------------------------------
+def _store(args):
+    from notadegen.snapshots import SnapshotStore
+    return SnapshotStore(data_dir(args))
+
+
+def _known_teams(args) -> set[str]:
+    return {t["team_id"] for t in load_tables(args)["team"]}
+
+
+def cmd_fetch_current(args) -> int:
+    from notadegen.ingest import football_data_org as fdo
+    from notadegen.timeutil import utc_now
+    store = _store(args)
+    known = _known_teams(args)
+    if args.from_file:
+        # A response saved by hand (e.g. downloaded in a browser with your key). Observed now.
+        res = fdo.load_snapshot_file(
+            store, Path(args.from_file), synthetic=args.synthetic,
+            source_url=fdo.FootballDataOrgClient.url(f"competitions/{args.competition}/matches",
+                                                     {"season": args.season} if args.season
+                                                     else None))
+        teams = fdo.TeamReconciler(known)
+        matches, issues = fdo.parse_matches(res.data, res.snapshot, teams)
+        a = fdo.assess(matches, issues, utc_now())
+        print(f"imported {len(matches)} matches from {args.from_file} "
+              f"(synthetic={args.synthetic})")
+    else:
+        key = fdo.load_api_key()
+        client = fdo.FootballDataOrgClient(key, store)
+        try:
+            cur = fdo.fetch_current(client, known, competition=args.competition,
+                                    season=args.season, use_cache=not args.no_cache)
+        except fdo.CredentialsMissing as exc:
+            sys.exit(str(exc))
+        except fdo.ApiError as exc:
+            sys.exit(f"football-data.org request failed: {exc}")
+        matches, a = cur.matches, cur.assessment
+        print(f"fetched {len(matches)} matches, {len(cur.standings)} standing rows "
+              f"({client.requests_sent} requests)")
+    rep = {"assessment": a.as_dict(), "n_matches": len(matches)}
+    (reports_dir(args) / "current_report.json").write_text(
+        json.dumps(rep, indent=1, default=_json_default), encoding="utf-8")
+    _print_assessment(a)
+    return 0 if a.ok else 2
+
+
+def _print_assessment(a) -> None:
+    print(f"ok={a.ok} observed={a.observed_at_utc} age_h={a.age_hours} fixtures={a.n_fixtures} "
+          f"teams={a.n_teams} played={a.n_played} postponed={a.n_postponed} "
+          f"results_pending={a.results_pending} new_teams={a.new_teams}")
+    for e in a.errors + a.warnings:
+        print(" ", e)
+
+
+def cmd_current_status(args) -> int:
+    from notadegen.ingest import football_data_org as fdo
+    from notadegen.timeutil import utc_now
+    store = _store(args)
+    prefix = fdo.FootballDataOrgClient.url(f"competitions/{args.competition}/matches")
+    snap = fdo.latest_snapshot(store, prefix, allow_synthetic=True)
+    if snap is None:
+        sys.exit("no football-data.org snapshot yet; run `notadegen fetch-current`")
+    matches, issues = fdo.parse_matches(json.loads(store.read(snap)), snap,
+                                        fdo.TeamReconciler(_known_teams(args)))
+    _print_assessment(fdo.assess(matches, issues, utc_now()))
+    return 0
+
+
+def cmd_import_research(args) -> int:
+    from notadegen.research import EvidenceStore, parse_file
+    st = EvidenceStore(data_dir(args) / "research" / "evidence.jsonl")
+    res = st.import_items(parse_file(Path(args.file)), source_file=args.file)
+    for e in res["errors"]:
+        print("REJECTED", e)
+    print(f"imported {res['imported']}, duplicates {res['duplicates']}, "
+          f"errors {len(res['errors'])} (nothing is imported if any item is invalid)")
+    return 1 if res["errors"] else 0
+
+
+def _ledger(args):
+    from notadegen.ledger import Ledger
+    return Ledger(data_dir(args) / "ledger" / "forecasts.jsonl")
+
+
+def _inputs(args):
+    from notadegen.prospective import build_inputs
+    from notadegen.store import DB_NAME, latest_run
+    from notadegen.timeutil import utc_now
+    run = latest_run(data_dir(args) / DB_NAME)
+    if run is None:
+        sys.exit("no ingest run recorded; run `notadegen ingest`")
+    return build_inputs(load_tables(args), run, _store(args), utc_now())
+
+
+def cmd_collect(args) -> int:
+    from notadegen.prospective import collect, load_model_sets, record_outcomes
+    inputs = _inputs(args)
+    led = _ledger(args)
+    n_out = record_outcomes(led, inputs)
+    summary = collect(led, inputs, load_model_sets())
+    summary["outcomes_appended"] = n_out
+    print(json.dumps(summary, indent=1))
+    for e in inputs.errors:
+        print("ABSTAIN REASON", e)
+    for w in inputs.warnings:
+        print("WARNING", w)
+    return 0
+
+
+def cmd_record_outcomes(args) -> int:
+    from notadegen.prospective import record_outcomes
+    print(f"appended {record_outcomes(_ledger(args), _inputs(args))} outcome records")
+    return 0
+
+
+def cmd_ledger(args) -> int:
+    from notadegen.prospective import prospective_summary
+    led = _ledger(args)
+    ok, msg, head = led.verify()
+    print(f"ledger {led.path}: {'OK' if ok else 'BROKEN'} ({msg}); head {head[:16]}; "
+          f"{len(led.records())} records")
+    if not ok:
+        return 1
+    summ = prospective_summary(led, n_boot=args.n_boot)
+    (reports_dir(args) / "prospective_report.json").write_text(
+        json.dumps(summ, indent=1, default=_json_default), encoding="utf-8")
+    print(f"resolved forecasts: {summ['n_forecasts']}")
+    for h, s in summ["by_horizon"].items():
+        for m, r in s["models"].items():
+            print(f"  {h} {m:28s} n={s['n_fixtures']} logloss_1x2 {r['logloss_1x2']['mean']:.4f}")
+    return 0
+
+
+def cmd_tune_v2(args) -> int:
+    from notadegen.evaluation.protocol import SPLITS
+    from notadegen.evaluation.shrink_tuning import base_rates_walk, dispersion_ratio, grid_losses
+    from notadegen.prospective import load_model_sets
+    df = load_frame(args)
+    doc = load_model_sets()["baseline_v2"]
+    out = []
+    for cfg in doc["models"]:
+        if cfg["model"] == "naive":
+            continue
+        base = {k: v for k, v in cfg.items()
+                if k not in ("label", "totals_shrink", "league_half_life_days")}
+        rates = base_rates_walk(df, base, SPLITS["dev"])
+        g = grid_losses(rates, cfg["model"])
+        g["dispersion_ratio"] = dispersion_ratio(rates)
+        out.append(g)
+        best = g.sort_values("logloss_exact_score").iloc[0]
+        print(cfg["model"], best[["totals_shrink", "league_half_life_days",
+                                  "logloss_exact_score"]].to_dict())
+    import pandas as pd
+    pd.concat(out).to_csv(reports_dir(args) / "tuning_v2_dev.csv", index=False)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="notadegen")
     ap.add_argument("--data-dir", default=None, help="default: $NOTADEGEN_DATA_DIR or ./data")
@@ -296,6 +468,8 @@ def main(argv: list[str] | None = None) -> int:
                    required=True)
     p.add_argument("--confirm-frozen", default=None)
     p.add_argument("--n-boot", type=int, default=1000)
+    p.add_argument("--model-version", choices=["baseline_v1", "baseline_v2"],
+                   default="baseline_v1")
     p.set_defaults(func=cmd_evaluate)
     p = sub.add_parser("report", help="re-summarise saved predictions without refitting")
     p.add_argument("--split", choices=["dev", "validation", "test", "holdout_2026"],
@@ -305,6 +479,25 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("reconcile-football-data")
     p.add_argument("--dir", required=True)
     p.set_defaults(func=cmd_reconcile_fd)
+    p = sub.add_parser("fetch-current")
+    p.add_argument("--competition", default="PL")
+    p.add_argument("--season", type=int, default=None, help="start year; default current")
+    p.add_argument("--no-cache", action="store_true")
+    p.add_argument("--from-file", default=None, help="import a saved API response instead")
+    p.add_argument("--synthetic", action="store_true", help="mark --from-file data synthetic")
+    p.set_defaults(func=cmd_fetch_current)
+    p = sub.add_parser("current-status")
+    p.add_argument("--competition", default="PL")
+    p.set_defaults(func=cmd_current_status)
+    p = sub.add_parser("import-research")
+    p.add_argument("file")
+    p.set_defaults(func=cmd_import_research)
+    sub.add_parser("collect").set_defaults(func=cmd_collect)
+    sub.add_parser("record-outcomes").set_defaults(func=cmd_record_outcomes)
+    p = sub.add_parser("ledger")
+    p.add_argument("--n-boot", type=int, default=500)
+    p.set_defaults(func=cmd_ledger)
+    sub.add_parser("tune-v2").set_defaults(func=cmd_tune_v2)
     args = ap.parse_args(argv)
     return args.func(args)
 

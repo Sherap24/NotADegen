@@ -32,7 +32,7 @@ def write_build(db_path: Path | str, build: BuildResult, run_row: dict) -> None:
 
 
 def read_tables(db_path: Path | str, names=BUILT_TABLES) -> dict[str, list[dict]]:
-    con = connect(db_path)
+    con = connect(db_path, read_only=True)
     try:
         con.execute("SET TimeZone = 'UTC'")
         out = {}

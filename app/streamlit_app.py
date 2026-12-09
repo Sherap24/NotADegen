@@ -15,9 +15,10 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import dashboard_data as dd  # noqa: E402
+import intel_data as intel  # noqa: E402
 
-SECTIONS = ["Data coverage & freshness", "Fixture forecast", "Team history",
-            "Model evaluation", "Limitations & warnings"]
+SECTIONS = ["Upcoming fixtures", "Data coverage & freshness", "Fixture forecast",
+            "Team history", "Model evaluation", "Prospective ledger", "Limitations & warnings"]
 MODE_RETRO = "Historical example (retrospective)"
 MODE_SCHED = "Scheduled fixtures (2026/27)"
 FOOTER = "Paper-only statistical research. Not betting advice."
@@ -239,13 +240,236 @@ def section_eval(base: Path) -> None:
             show_df(dd.base_rate_table(rep))
 
 
+# --- Sprint 2: current-fixture intelligence ------------------------------------------------------
+@st.cache_data(show_spinner="Reading current fixtures...")
+def load_inputs(key: tuple, minute: str):
+    """Inputs as held now: history + latest football-data.org snapshot (if any)."""
+    from notadegen.prospective import build_inputs
+    from notadegen.snapshots import SnapshotStore
+    from notadegen.store import latest_run
+    base = Path(key[0]).parent
+    run = latest_run(Path(key[0]))
+    return build_inputs(dd.load_tables(Path(key[0])), run, SnapshotStore(base),
+                        pd.Timestamp(minute).to_pydatetime())
+
+
+def source_status(inputs) -> None:
+    if inputs.source == "openfootball-only":
+        st.warning("Current-season source: **openfootball only** (no football-data.org snapshot "
+                   "yet). Add your API key and run `uv run notadegen fetch-current`.")
+    else:
+        snap = inputs.snapshots[-1]
+        st.info(f"Current-season source: **football-data.org**, snapshot "
+                f"`{snap['snapshot_id'][:12]}` retrieved {snap['observed_at_utc']} (UTC).")
+    for e in inputs.errors:
+        st.error("Inputs inadequate: " + e.removeprefix("error: "))
+    for w in inputs.warnings:
+        st.caption("Warning: " + w.removeprefix("warning: "))
+
+
+def current_time() -> pd.Timestamp:
+    """Now, or NOTADEGEN_NOW for tests and demonstrations (flagged on screen)."""
+    import os
+    override = os.environ.get("NOTADEGEN_NOW")
+    if override:
+        st.warning(f"Simulated current time {override} (NOTADEGEN_NOW is set).")
+        return pd.Timestamp(override).tz_convert("UTC")
+    return pd.Timestamp.now(tz="UTC").floor("min")
+
+
+def section_upcoming(key: tuple, base: Path) -> None:
+    st.header("Upcoming fixtures")
+    now = current_time()
+    from notadegen.ledger import LedgerError
+    try:
+        inputs = load_inputs(key, now.isoformat())
+    except LedgerError as exc:
+        st.error(f"Cannot assemble current inputs: {exc}.")
+        return
+    df = inputs.frame
+    source_status(inputs)
+    days = st.slider("Days ahead", 1, 60, 14)
+    up = intel.upcoming_table(df, now, days)
+    post = intel.postponed_table(df[df["season"] == df["season"].max()])
+    if not post.empty:
+        with st.expander(f"Postponed / suspended / cancelled ({len(post)})"):
+            show_df(post)
+    if inputs.standings is not None and not inputs.standings.empty:
+        with st.expander("Current standings (football-data.org)"):
+            t = inputs.standings
+            show_df(t[t["type"] == "TOTAL"][["position", "team", "played", "won", "draw",
+                                             "lost", "goals_for", "goals_against", "points",
+                                             "form"]])
+    if up.empty:
+        st.info(f"No fixtures without a result kick off in the next {days} days in the inputs. "
+                "Nothing is invented: fetch current data or widen the window.")
+        return
+    labels = {r["fixture_id"]: f"{r['kickoff_utc']:%a %d %b %H:%M} UTC  {r['home']} v "
+                               f"{r['away']}" for _, r in up.iterrows()}
+    fid = st.selectbox("Fixture", list(labels), format_func=labels.get, key="upcoming_fixture")
+    fx = up[up["fixture_id"] == fid].iloc[[0]]
+    r = fx.iloc[0]
+    st.subheader(f"{r['home']} v {r['away']}")
+    ko_note = "" if bool(r.get("kickoff_time_known", True)) else " (time not confirmed)"
+    st.caption(f"Kickoff {r['kickoff_utc']} UTC{ko_note}; season {r['season']}. "
+               f"Forecast cut-off: now ({now}).")
+    anchor = now.floor("h")
+    train = dd.available_before(df, anchor)
+    models, warns = intel.model_configs()
+    for w in warns:
+        st.warning(w)
+
+    tabs = st.tabs(["Forecast", "Form & ratings", "Schedule", "Team news & research"])
+    with tabs[0]:
+        if inputs.errors and not st.checkbox("Show forecasts despite inadequate inputs",
+                                             key="force_upcoming"):
+            st.info("Abstaining: no probabilities are shown while inputs are inadequate.")
+        else:
+            fits = fit_cached(key + (now.isoformat()[:13],), anchor.isoformat(),
+                              json.dumps(models, sort_keys=True), train)
+            table, mats, abstained = dd.forecast(fits, fx)
+            for name, why in abstained.items():
+                st.warning(f"{name} abstained: {why}")
+            if not table.empty:
+                show_df(dd.format_market_table(table))
+                st.caption("v1 = frozen Baseline v1; v2 = defect fixes plus totals shrinkage "
+                           "(see docs/model_versions.md). Probabilities, not recommendations.")
+                name = st.selectbox("Score distribution model", list(mats), key="up_model")
+                heatmap(mats[name], f"Score distribution, {name}")
+                dists = dd.goal_distributions(mats[name])
+                c1, c2, c3 = st.columns(3)
+                c1.caption("Total goals")
+                c1.bar_chart(dists["total"])
+                c2.caption(f"{r['home']} goals")
+                c2.bar_chart(dists["home"])
+                c3.caption(f"{r['away']} goals")
+                c3.bar_chart(dists["away"])
+            reliability(base, train, fx, anchor)
+    with tabs[1]:
+        for side in ("home", "away"):
+            tid, name = r[f"{side}_team_id"], r[side]
+            st.markdown(f"**{name}**")
+            ft = intel.form_table(df, tid, anchor)
+            if ft.empty:
+                st.info("No league results for this team before the cut-off.")
+            else:
+                show_df(ft)
+            adj = intel.opponent_adjusted(df, tid, anchor)
+            if adj:
+                st.caption(f"Opponent-adjusted (last {adj['matches']} matches vs opponents' "
+                           f"12-month averages): attack {adj['attack_vs_opp_avg']:+.2f} goals/"
+                           f"game, defence {adj['defence_vs_opp_avg']:+.2f} (negative = "
+                           "concedes less than opponents usually score).")
+        fits = fit_cached(key + (now.isoformat()[:13],), anchor.isoformat(),
+                          json.dumps(models, sort_keys=True), train)
+        rt = intel.ratings(fits, [r["home_team_id"], r["away_team_id"]])
+        if not rt.empty:
+            names = {r["home_team_id"]: r["home"], r["away_team_id"]: r["away"]}
+            rt["Team"] = rt.pop("team_id").map(names)
+            st.caption("Model ratings at the cut-off")
+            show_df(rt)
+    with tabs[2]:
+        rows = []
+        for side in ("home", "away"):
+            rc = intel.rest_and_congestion(df, r[f"{side}_team_id"], r["kickoff_utc"])
+            rows.append({"Team": r[side], "Rest days": rc["rest_days"],
+                         "League matches, last 14 days": rc["matches_14d"],
+                         "League matches, last 28 days": rc["matches_28d"]})
+        show_df(pd.DataFrame(rows))
+        st.caption("League fixtures only: cup and European matches are not in the data, so "
+                   "true rest may be shorter. Rest days count from the previous league kickoff.")
+    with tabs[3]:
+        ev = intel.evidence_view(base, r["home"], r["away"], r["kickoff_utc"].date())
+        if all(v.empty for v in ev.values()):
+            st.info("No research imported for this fixture. Nothing is assumed about injuries, "
+                    "suspensions or lineups. Import source-linked notes with "
+                    "`uv run notadegen import-research <file>` (template: "
+                    "docs/research_import.md).")
+        for status, label in (("confirmed", "Confirmed (official sources)"),
+                              ("reported", "Reported (credible media, unconfirmed)"),
+                              ("unverified", "Unverified")):
+            if not ev[status].empty:
+                st.markdown(f"**{label}**")
+                st.dataframe(ev[status], hide_index=True, column_config={
+                    "source_url": st.column_config.LinkColumn("Source")})
+        st.caption("Research notes are context for the reader only. They are never used as "
+                   "model inputs.")
+
+
+def reliability(base: Path, train: pd.DataFrame, fx: pd.DataFrame, anchor) -> None:
+    st.markdown("**Reliability indicators**")
+    r = fx.iloc[0]
+    counts = dd.recent_counts(train, [r["home_team_id"], r["away_team_id"]], anchor)
+    latest = train["kickoff_utc"].max()
+    st.markdown(f"- Training matches: {len(train)}; latest result used: {latest}\n"
+                f"- Recent matches (last {dd.RECENT_DAYS} days): {r['home']} "
+                f"{counts[r['home_team_id']]}, {r['away']} {counts[r['away_team_id']]}")
+    for t, n in counts.items():
+        if n < dd.MIN_RECENT_MATCHES:
+            st.warning(f"{r['home'] if t == r['home_team_id'] else r['away']}: only {n} recent "
+                       "top-flight matches; estimates rely on the promoted-team prior.")
+    reps = dd.load_eval_reports(base)
+    val = reps.get("validation")
+    if val:
+        st.caption("Retrospective validation (2023/24-2024/25) 1X2 log loss: " + ", ".join(
+            f"{m} {res['logloss_1x2']['mean']:.3f}" for m, res in val["models"].items()))
+    st.caption("Known limits: team-strength models beat naive rates on 1X2 but not reliably on "
+               "total goals or BTTS (docs/evaluation.md).")
+
+
+def section_ledger(base: Path) -> None:
+    st.header("Prospective ledger")
+    st.markdown("Genuine prospective forecasts: frozen before kickoff in an append-only, "
+                "hash-chained ledger and scored only after the result is observed. This is "
+                "separate from retrospective backtests (Model evaluation) and from the "
+                "previously frozen Baseline v1 test run.")
+    ov = intel.ledger_overview(base)
+    if not ov["exists"]:
+        st.info("No ledger yet. Record forecasts with `uv run notadegen collect` "
+                "(see docs/prospective.md for horizons and scheduling).")
+        return
+    if ov["ok"]:
+        st.success(f"Ledger integrity verified: {ov['n_records']} records, head "
+                   f"`{ov['head']}`.")
+    else:
+        st.error(f"Ledger integrity check FAILED: {ov['message']}. Do not use these results.")
+        return
+    if "counts" in ov:
+        show_df(ov["counts"])
+    scored = ov["scored"]
+    n = 0 if scored.empty else scored["fixture_id"].nunique()
+    st.metric("Resolved fixtures with forecasts", n)
+    if n == 0:
+        st.info("No forecast has a recorded outcome yet. Metrics appear after matches finish "
+                "and `uv run notadegen record-outcomes` (or `collect`) runs.")
+    else:
+        from notadegen.ledger import Ledger
+        from notadegen.prospective import prospective_summary
+        summ = prospective_summary(Ledger(Path(base) / "ledger" / "forecasts.jsonl"),
+                                   n_boot=300)
+        if n < 100:
+            st.warning(f"Only {n} resolved fixtures: intervals are wide and model rankings are "
+                       "not reliable yet.")
+        for h, rep in summ["by_horizon"].items():
+            with st.expander(f"Horizon {h}: {rep['n_fixtures']} fixtures", expanded=True):
+                show_df(dd.metrics_table(rep))
+                st.caption("Calibration (ECE, slope)")
+                show_df(dd.calibration_summary(rep))
+    st.subheader("Recorded forecasts")
+    show_df(intel.ledger_table(ov["forecasts"]))
+
+
 def section_limits() -> None:
     st.header("Limitations & warnings")
     st.markdown("""
 - **Retrospective backtests, not prospective.** Files were downloaded after the fact. Results are
   treated as available only after kickoff + 2h30 + 30 min (or end of day if the time is
   unknown), and later corrections cannot be reconstructed.
-- **Results-only data.** No lineups, injuries, expected goals or odds are used.
+- **Results-only models.** No lineups, injuries, expected goals or odds enter any model.
+  Imported research notes are shown for context only and kept apart from model inputs.
+- **Rest and congestion** count league matches only; cup and European games are not in the data.
+- **football-data.org integration** is tested on synthetic files in the documented format; it is
+  not verified against live authenticated responses until an API key is supplied.
 - **Promoted teams.** Sides with little recent top-flight data rely on priors and are flagged.
 - **Source lag.** The openfootball current-season files may trail real life by days or weeks.
 - **Time zones.** Kickoffs are assumed to be Europe/London local time; conflicts between sources
@@ -272,14 +496,18 @@ def main() -> None:
     st.sidebar.caption(f"Data: {base}")
     section = st.sidebar.radio("Section", SECTIONS, key="section")
     df = load_frame(key)
-    if section == SECTIONS[0]:
+    if section == "Upcoming fixtures":
+        section_upcoming(key, base)
+    elif section == "Data coverage & freshness":
         section_coverage(df, base)
-    elif section == SECTIONS[1]:
+    elif section == "Fixture forecast":
         section_forecast(df, key)
-    elif section == SECTIONS[2]:
+    elif section == "Team history":
         section_team(df)
-    elif section == SECTIONS[3]:
+    elif section == "Model evaluation":
         section_eval(base)
+    elif section == "Prospective ledger":
+        section_ledger(base)
     else:
         section_limits()
     st.divider()

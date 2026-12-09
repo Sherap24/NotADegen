@@ -77,11 +77,14 @@ def load_ingest_report(base: Path | None = None) -> dict | None:
 
 
 def load_eval_reports(base: Path | None = None) -> dict[str, dict]:
+    """Retrospective reports: frozen Baseline v1 under the split name, Baseline v2 as
+    '<split> (v2)'."""
     out = {}
     for split in EVAL_SPLITS:
-        rep = read_json((base or data_dir()) / "reports" / f"eval_{split}.json")
-        if rep is not None:
-            out[split] = rep
+        for sfx, label in (("", split), ("_baseline_v2", f"{split} (v2)")):
+            rep = read_json((base or data_dir()) / "reports" / f"eval_{split}{sfx}.json")
+            if rep is not None:
+                out[label] = rep
     return out
 
 

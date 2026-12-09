@@ -66,21 +66,14 @@ def prediction_rows(model_name: str, targets: pd.DataFrame, m: np.ndarray) -> pd
     return out
 
 
-def walk_forward(
-    df: pd.DataFrame,
-    model_cfgs: list[dict],
-    eval_seasons: list[str],
-    *,
-    horizon: timedelta = timedelta(hours=24),
-    policy: AvailabilityPolicy = RETRO_V1,
-    progress: bool = False,
-) -> pd.DataFrame:
+def anchor_batches(df: pd.DataFrame, eval_seasons: list[str], *, horizon: timedelta,
+                   policy: AvailabilityPolicy):
+    """Yield (anchor, targets at that anchor, training rows, all targets), asserting that no
+    training row became available at or after the anchor and no target is in its training set."""
     if policy.mode != "retrospective":
         raise ValueError("walk-forward backtests use a retrospective availability policy")
     targets = add_forecast_times(played(df[df["season"].isin(eval_seasons)]), horizon)
-    out = []
-    anchors = sorted(targets["anchor_utc"].unique())
-    for i, anchor in enumerate(anchors):
+    for anchor in sorted(targets["anchor_utc"].unique()):
         tgt = targets[targets["anchor_utc"] == anchor]
         train = available_before(df, anchor)
         assert_available(train["result_available_utc"], anchor)
@@ -91,6 +84,23 @@ def walk_forward(
             raise LookaheadError("target kicked off before its model anchor")
         if tgt["fixture_id"].isin(train["fixture_id"]).any():
             raise LookaheadError("a target fixture is in its own training set")
+        yield anchor, tgt, train, targets
+
+
+def walk_forward(
+    df: pd.DataFrame,
+    model_cfgs: list[dict],
+    eval_seasons: list[str],
+    *,
+    horizon: timedelta = timedelta(hours=24),
+    policy: AvailabilityPolicy = RETRO_V1,
+    progress: bool = False,
+) -> pd.DataFrame:
+    out = []
+    targets = None
+    for i, (anchor, tgt, train, all_targets) in enumerate(
+            anchor_batches(df, eval_seasons, horizon=horizon, policy=policy)):
+        targets = all_targets
         for cfg in model_cfgs:
             name = cfg.get("label", cfg["model"])
             model = build_model({k: v for k, v in cfg.items() if k != "label"})
@@ -101,13 +111,15 @@ def walk_forward(
                 rows = prediction_rows(name, tgt, model.predict_matrix(blind))
                 rows["abstained"] = False
                 rows["abstain_reason"] = None
-            except (ValueError, FloatingPointError) as exc:
+            except (ValueError, FloatingPointError) as exc:  # incl. Convergence/InvalidDistribution
                 rows = pd.DataFrame({"model": name, "fixture_id": tgt["fixture_id"].to_numpy(),
                                      "abstained": True, "abstain_reason": str(exc)})
             rows["n_train"] = len(train)
             out.append(rows)
         if progress and i % 100 == 0:
-            print(f"  anchor {i}/{len(anchors)} {anchor}")
+            print(f"  anchor {i} {anchor}")
+    if targets is None:
+        raise ValueError(f"no played fixtures in {eval_seasons}")
     preds = pd.concat(out, ignore_index=True)
     meta = targets[["fixture_id", "season", "kickoff_utc", "forecast_time_utc", "anchor_utc",
                     "home", "away", "home_team_id", "away_team_id", "fthg", "ftag"]]

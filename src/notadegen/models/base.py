@@ -15,6 +15,18 @@ import pandas as pd
 from scipy.stats import poisson
 
 MAX_GOALS = 15  # tail beyond this is < 1e-6 for any rate the models produce in practice
+# Baseline v2: a matrix whose untruncated tail (mass beyond MAX_GOALS for either side) exceeds
+# this is rejected instead of silently renormalised. 1e-3 corresponds to a rate of about 7.1;
+# the largest rate seen in development walk-forwards was 5.36 (tail 1.5e-4), docs/model_versions.md.
+MAX_TAIL_MASS = 1e-3
+
+
+class InvalidDistributionError(FloatingPointError):
+    """A forecast distribution is not a valid probability distribution (callers abstain)."""
+
+
+class ConvergenceError(ValueError):
+    """An optimiser did not reach a stationary point (callers abstain)."""
 
 
 class ScoreModel(ABC):
@@ -38,6 +50,37 @@ def poisson_matrix(lam_h: np.ndarray, lam_a: np.ndarray) -> np.ndarray:
     pa = poisson.pmf(g[None, :], np.asarray(lam_a)[:, None])
     m = ph[:, :, None] * pa[:, None, :]
     return normalize(m)
+
+
+def poisson_tail_mass(lam: np.ndarray) -> np.ndarray:
+    """P(X > MAX_GOALS) for Poisson rates ``lam``: the mass the truncated grid drops."""
+    return poisson.sf(MAX_GOALS, np.asarray(lam, float))
+
+
+def check_rates(lam_h: np.ndarray, lam_a: np.ndarray, max_tail: float = MAX_TAIL_MASS) -> None:
+    """Baseline v2 guard: finite, positive rates whose truncated tail is negligible."""
+    for lam in (np.asarray(lam_h, float), np.asarray(lam_a, float)):
+        if not np.all(np.isfinite(lam)) or np.any(lam <= 0):
+            raise InvalidDistributionError("non-finite or non-positive goal rate")
+        tail = poisson_tail_mass(lam)
+        if np.any(tail > max_tail):
+            raise InvalidDistributionError(
+                f"goal rate {float(lam.max()):.2f} leaves {float(tail.max()):.1e} probability "
+                f"beyond {MAX_GOALS} goals")
+
+
+def validate_matrix(m: np.ndarray, atol: float = 1e-9) -> np.ndarray:
+    """Raise unless every slice is finite, non-negative and sums to 1."""
+    if m.ndim != 3 or m.shape[1:] != (MAX_GOALS + 1, MAX_GOALS + 1):
+        raise InvalidDistributionError(f"unexpected matrix shape {m.shape}")
+    if not np.all(np.isfinite(m)):
+        raise InvalidDistributionError("non-finite probabilities")
+    if np.any(m < 0):
+        raise InvalidDistributionError("negative probabilities")
+    s = m.sum(axis=(1, 2))
+    if np.any(np.abs(s - 1) > atol):
+        raise InvalidDistributionError(f"probabilities sum to {float(s.min())}..{float(s.max())}")
+    return m
 
 
 def normalize(m: np.ndarray) -> np.ndarray:

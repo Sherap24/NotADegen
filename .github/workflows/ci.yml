@@ -26,6 +26,12 @@ jobs:
           git diff --exit-code docs/schema.md
       - name: Tests (synthetic data only)
         run: uv run pytest
+      - name: Dependency licences (fail on GPL/AGPL classifiers)
+        run: |
+          uv run --with pip-licenses pip-licenses --from=classifier --order=license
+          uv run --with pip-licenses pip-licenses --from=classifier --partial-match --fail-on="Affero;GNU General Public License"
+      - name: No secrets or data in the repository
+        run: uv run pytest -q tests/test_repo_hygiene.py
 
   real-data:
     # Builds the pipeline from the pinned, CC0-licensed openfootball commits and checks that the
@@ -55,5 +61,13 @@ jobs:
           print('content hash', got)
           assert got == want, f'expected {want}'
           "
-      - name: Validation-split evaluation (frozen config)
+      - name: Validation-split evaluation (frozen Baseline v1)
         run: uv run notadegen evaluate --split validation --n-boot 200
+      - name: Validation-split evaluation (frozen Baseline v2)
+        run: uv run notadegen evaluate --split validation --model-version baseline_v2 --n-boot 200
+      - name: Paired v2 - v1 comparison on validation
+        run: uv run python scripts/compare_versions.py validation
+      - name: Prospective collection smoke test (no API key in CI; must abstain or skip, ledger must verify)
+        run: |
+          uv run notadegen collect
+          uv run notadegen ledger

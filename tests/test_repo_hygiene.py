@@ -47,3 +47,20 @@ def test_no_large_or_secret_files_tracked():
         text = p.read_text(errors="ignore")
         for pat in SECRET_PATTERNS:
             assert not pat.search(text), f"possible secret in {p}"
+
+
+def test_research_evidence_is_never_a_model_input():
+    """Qualitative research must stay out of the numerical forecasting path."""
+    pkg = ROOT / "src" / "notadegen"
+    paths = [*(pkg / "models").glob("*.py"), *(pkg / "evaluation").glob("*.py"),
+             pkg / "prospective.py", pkg / "matches.py", pkg / "ledger.py"]
+    for p in paths:
+        text = p.read_text(encoding="utf-8")
+        assert "notadegen.research" not in text and "evidence.jsonl" not in text, p
+
+
+def test_no_wagering_features():
+    """Paper-only scope: no stake sizing, order placement or bet ranking code."""
+    pat = re.compile(r"\b(kelly|stake_size|place_order|submit_order|bankroll)\b", re.I)
+    for p in (ROOT / "src").rglob("*.py"):
+        assert not pat.search(p.read_text(encoding="utf-8")), p
