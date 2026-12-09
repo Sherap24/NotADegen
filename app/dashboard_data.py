@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import os
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -86,7 +86,66 @@ def load_eval_reports(base: Path | None = None) -> dict[str, dict]:
             rep = read_json((base or data_dir()) / "reports" / f"eval_{split}{sfx}.json")
             if rep is not None:
                 out[label] = rep
+    for split in ("dev", "validation", "test"):  # Champions League, separate model set
+        rep = read_json((base or data_dir()) / "reports" / f"cl_eval_{split}.json")
+        if rep is not None:
+            out[f"Champions League {split} (CL v1)"] = rep
     return out
+
+
+def report_group(label: str) -> str:
+    """Model set of an evaluation report label from ``load_eval_reports``."""
+    if label.startswith("Champions League"):
+        return "Champions League (CL v1)"
+    if label.endswith("(v2.1)"):
+        return "Premier League v2.1"
+    if label.endswith("(v2)"):
+        return "Premier League v2 (superseded)"
+    return "Premier League v1 (frozen)"
+
+
+def _age(then: datetime, now: datetime) -> str:
+    mins = int((now - then).total_seconds() // 60)
+    if mins < 0:
+        return "in the future (check the clock)"
+    if mins < 120:
+        return f"{mins} min ago"
+    if mins < 48 * 60:
+        return f"{mins // 60} h ago"
+    return f"{mins // 1440} days ago"
+
+
+def status_summary(base: Path, now: datetime) -> list[tuple[str, str, str]]:
+    """(label, text, level) rows for the sidebar; level is ok, warn or info. Reads local files
+    only and never contacts any service."""
+    from notadegen.snapshots import SnapshotStore
+
+    rows: list[tuple[str, str, str]] = []
+    last = read_json(Path(base) / "reports" / "last_run.json")
+    if last is None:
+        rows.append(("Scheduled run", "never run on this data folder", "info"))
+    else:
+        when = datetime.fromisoformat(str(last.get("started_at_utc")))
+        stale = (now - when).total_seconds() > 6 * 3600
+        state = "ok" if last.get("ok") else "skipped" if last.get("skipped") else "failed"
+        rows.append(("Scheduled run", f"{state}, {_age(when, now)}",
+                     "ok" if state == "ok" and not stale else "warn"))
+    try:
+        snaps = [x for x in SnapshotStore(base).list()
+                 if "api.football-data.org" in x.source_url and not x.is_synthetic]
+    except (OSError, ValueError):
+        snaps = []
+    if snaps:
+        newest = max(x.observed_at_utc for x in snaps)
+        hours = (now - newest).total_seconds() / 3600
+        rows.append(("Live fixtures", f"fetched {_age(newest, now)}",
+                     "ok" if hours < 6 else "warn"))
+    else:
+        rows.append(("Live fixtures", "no football-data.org snapshot yet", "info"))
+    cl = (Path(base) / "cl" / "cl_matches.csv").exists()
+    rows.append(("Champions League", "history loaded" if cl else "not loaded (cl-ingest)",
+                 "ok" if cl else "info"))
+    return rows
 
 
 def load_tables(path: Path) -> dict[str, list[dict]]:

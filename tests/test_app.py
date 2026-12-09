@@ -387,3 +387,28 @@ def test_app_upcoming_and_ledger_pages(monkeypatch, tmp_path, built, eval_report
     at.sidebar.radio(key="section").set_value("Prospective ledger").run(timeout=180)
     assert not at.exception
     assert any("integrity verified" in s.value for s in at.success)
+
+
+def test_status_summary_reads_local_files_only(tmp_path):
+    import json as _json
+    from datetime import UTC, datetime
+
+    dd_mod = dd
+
+    now = datetime(2030, 10, 1, 12, tzinfo=UTC)
+    rows = dict((a, (b, c)) for a, b, c in dd_mod.status_summary(tmp_path, now))
+    assert rows["Scheduled run"][1] == "info" and rows["Live fixtures"][1] == "info"
+    (tmp_path / "reports").mkdir()
+    (tmp_path / "reports" / "last_run.json").write_text(_json.dumps(
+        {"started_at_utc": "2030-10-01T11:05:00+00:00", "ok": True}))
+    rows = dict((a, (b, c)) for a, b, c in dd_mod.status_summary(tmp_path, now))
+    assert rows["Scheduled run"] == ("ok, 55 min ago", "ok")
+    (tmp_path / "reports" / "last_run.json").write_text(_json.dumps(
+        {"started_at_utc": "2030-09-29T11:05:00+00:00", "ok": False}))
+    assert dd_mod.status_summary(tmp_path, now)[0][2] == "warn"
+
+
+def test_report_groups():
+    assert dd.report_group("test (v2.1)") == "Premier League v2.1"
+    assert dd.report_group("test") == "Premier League v1 (frozen)"
+    assert dd.report_group("Champions League test (CL v1)") == "Champions League (CL v1)"

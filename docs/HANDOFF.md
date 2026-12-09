@@ -28,12 +28,18 @@ The previous handoff, for M1/M2, is in git history at `418d999:docs/HANDOFF.md`.
 | 8. Windows setup | README and below |
 | 9-10. Handoff, sanitized push | This file. `scripts/check_staged.py` was run before every commit |
 
-### Champions League (CL v1), Sprint 3
-- `cl-ingest` / `cl-evaluate`: openfootball CC0, 1,997 matches 2011/12-2025/26, 108 clubs
-  (28 renames mapped), 90-minute target, ties/legs/neutral derived and checked.
-- Frozen `config/models_cl_v1.json` (`fbdb0585cfb75265`); test (2024/25-2025/26) run once.
-  All team-aware models beat naive on 1X2 (test about -0.07 to -0.08 log loss); no reliable
-  difference between them. Details and limits: docs/champions_league.md.
+## Sprint 3 (2026-12-09), all on PR 1, not merged
+
+| Priority | Status |
+| --- | --- |
+| 1. Record the live validation | Done: banner above and the Status table in docs/football_data_org.md |
+| 2. One consolidated PR | [PR 1](https://github.com/Sherap24/NotADegen/pull/1) into `main`, CI green, left open for review |
+| 3. Reliable Windows collection | Done: `scheduled-run` with a run lock and stale-lock takeover, catch-up after missed runs (StartWhenAvailable plus AtLogOn), continuing past fetch failures, DB retries, rotating log, verified ledger backups, `last_run.json`. See docs/prospective.md |
+| 4. Live integration audit | Built: `audit-current` (conflicts, one-sided results, kickoff/DST differences, identity, cross-snapshot changes, temporal checks, all ingest warnings). **Synthetic tests only; owner run pending** |
+| 5. Champions League | CL v1 historical backtest done (docs/champions_league.md): openfootball CC0, 1,997 matches, 108 clubs (28 renames), 90-minute target. Frozen `fbdb0585cfb75265`, test run once. All team-aware models beat naive on 1X2 (test about −0.07 to −0.08); none reliably beats another. No advancement or live CL forecasts yet |
+| 6. Richer statistics | docs/research/stats_coverage.md. `probe-fields` measures your plan's lineup/statistics fields with one request. **Owner run pending** |
+| 7. Methods | docs/research/methods_sprint3.md. The Elo + Dixon-Coles pool showed no reliable gain on PL dev. Next: shots data, domestic strength for the CL, pi-ratings |
+| 8. Dashboard | Sidebar status (last scheduled run, live-data age, CL loaded), CL reports in *Model evaluation* with a model-set filter, limitations updated |
 
 ### Owner action requested
 Run `uv run notadegen audit-current` on Windows after a fetch, and share the printed summary (or

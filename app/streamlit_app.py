@@ -7,6 +7,7 @@ Thin UI layer: all data and model logic lives in ``dashboard_data``.
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -214,6 +215,10 @@ def section_eval(base: Path) -> None:
         return
     st.warning("Differences versus the naive baseline whose 95% interval includes zero are not "
                "evidence that a model is better. All figures are retrospective backtests.")
+    groups = ["All"] + sorted({dd.report_group(k) for k in reports})
+    pick = st.radio("Show", groups, horizontal=True, key="eval_group")
+    if pick != "All":
+        reports = {k: v for k, v in reports.items() if dd.report_group(k) == pick}
     for split, rep in reports.items():
         h = dd.eval_header(rep)
         with st.expander(f"Split: {split}", expanded=len(reports) == 1):
@@ -474,8 +479,11 @@ def section_limits() -> None:
 - **Results-only models.** No lineups, injuries, expected goals or odds enter any model.
   Imported research notes are shown for context only and kept apart from model inputs.
 - **Rest and congestion** count league matches only; cup and European games are not in the data.
-- **football-data.org integration** is tested on synthetic files in the documented format; it is
-  not verified against live authenticated responses until an API key is supplied.
+- **football-data.org integration** is tested on synthetic files in CI. The owner reported a
+  successful live run on 2026-12-09 (380 fixtures); `notadegen audit-current` checks live data
+  against history. Free-tier scores can be delayed.
+- **Champions League** results are a separate retrospective backtest (CL v1, 90-minute scores).
+  There are no live CL forecasts and no tie-advancement model yet.
 - **Promoted teams.** Sides with little recent top-flight data rely on priors and are flagged.
 - **Source lag.** The openfootball current-season files may trail real life by days or weeks.
 - **Time zones.** Kickoffs are assumed to be Europe/London local time; conflicts between sources
@@ -484,6 +492,16 @@ def section_limits() -> None:
   time decay; Elo assumes a single strength rating per team and a log-linear goal mapping.
 - **Scope.** Paper-only research. Nothing here is advice of any kind.
 """)
+
+
+def sidebar_status(base: Path) -> None:
+    """Health at a glance on every page: local files only, no network calls."""
+    icon = {"ok": "🟢", "warn": "🟠", "info": "⚪"}
+    st.sidebar.markdown("**Status**")
+    override = os.environ.get("NOTADEGEN_NOW")
+    now = pd.Timestamp(override).tz_convert("UTC") if override else pd.Timestamp.now(tz="UTC")
+    for label, text, level in dd.status_summary(base, now.to_pydatetime()):
+        st.sidebar.caption(f"{icon[level]} {label}: {text}")
 
 
 def main() -> None:
@@ -500,6 +518,7 @@ def main() -> None:
         st.stop()
     key = dd.db_key(path)
     st.sidebar.caption(f"Data: {base}")
+    sidebar_status(base)
     section = st.sidebar.radio("Section", SECTIONS, key="section")
     df = load_frame(key)
     if section == "Upcoming fixtures":
