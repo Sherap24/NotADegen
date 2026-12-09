@@ -58,3 +58,20 @@ policy, and the dashboard's scheduled-fixture mode uses results final before *no
 - Replacing every result after a fixture's cut-off with 9-0 leaves all four models' forecasts for
   that fixture bit-for-bit unchanged.
 - A deliberately leaky training view (all played matches) is caught with `LookaheadError`.
+
+
+## Prospective use in Sprint 2 (`prospective_v1`)
+
+Implemented in `src/notadegen/prospective.py` and `src/notadegen/ledger.py`; details in
+[prospective.md](prospective.md).
+- **football-data.org results** are usable from the later of kickoff + 3 h and the real retrieval
+  time of the snapshot that contains them.
+- **Only snapshots observed before the forecast time** are read. A back-fill of an old season
+  is never taken for current data.
+- **openfootball rows** count as observed at the build's ingest time. The history build must
+  predate the forecast.
+- **The ledger enforces timing on its own:**
+  - the forecast must be written before kickoff;
+  - no input snapshot may be observed at or after the forecast time;
+  - the claimed forecast time must be within 10 minutes of the real clock;
+  - synthetic inputs are refused.

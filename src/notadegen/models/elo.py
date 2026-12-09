@@ -17,6 +17,12 @@ Two between-season variants (``season_model``):
     Only clubs that played in the season just ended are regressed, toward *their* mean. Any club
     that did not play in the previous season (newly or re-promoted) starts at the mean of the
     three lowest regressed ratings of that season's clubs.
+    Known defect (found in the Sprint 2 independent review, kept only so the frozen v2 reports
+    stay reproducible): when forecasting a current-season fixture, a club from last season that
+    has not yet played this season gets the promoted-team prior instead of its own rating. This
+    affects opening-weekend forecasts once any match of the new season is in training.
+``active_league_v21`` (Baseline v2.1)
+    ``active_league`` with that defect fixed: last season's clubs keep their regressed rating.
 
 To give a full score distribution (and so coherent totals and BTTS), the pre-match rating
 difference d = (R_home + HFA - R_away) / 400 is mapped to goal rates with two Poisson
@@ -50,7 +56,7 @@ class EloConfig:
     season_regression: float = 0.2
     goal_window_days: int = 4 * 365
     goal_half_life_days: float = 730.0
-    season_model: str = "all_time_mean"  # Baseline v1; "active_league" fixes the drift (v2)
+    season_model: str = "all_time_mean"  # v1; "active_league" (v2); "active_league_v21" (v2.1)
     safeguards: bool = False  # Baseline v2: convergence and distribution checks
 
 
@@ -64,7 +70,7 @@ class EloModel(ScoreModel):
 
     def __init__(self, cfg: EloConfig | None = None, **kw):
         self.cfg = cfg or EloConfig(**kw)
-        if self.cfg.season_model not in ("all_time_mean", "active_league"):
+        if self.cfg.season_model not in ("all_time_mean", "active_league", "active_league_v21"):
             raise ValueError(f"unknown season_model {self.cfg.season_model}")
         self.ratings: dict[str, float] = {}
         self.coef: np.ndarray | None = None
@@ -84,7 +90,7 @@ class EloModel(ScoreModel):
     def replay(self, train: pd.DataFrame) -> np.ndarray:
         """Process matches in order; return the pre-match rating difference d for each row."""
         c = self.cfg
-        active_model = c.season_model == "active_league"
+        active_model = c.season_model != "all_time_mean"
         self.ratings = {}
         self._active, self._prev_active = set(), set()
         self._promoted = 1500.0
@@ -165,7 +171,7 @@ class EloModel(ScoreModel):
     def rates(self, fixtures: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
         if self.coef is None:
             raise RuntimeError("model not fitted")
-        if self.cfg.season_model == "active_league":
+        if self.cfg.season_model != "all_time_mean":
             rh, ra = self._ratings_active(fixtures)
         else:
             new = self._new_rating()
@@ -184,6 +190,8 @@ class EloModel(ScoreModel):
     def _ratings_active(self, fixtures: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
         r = self.cfg.season_regression
         active = self._active
+        known = active | self._prev_active if self.cfg.season_model == "active_league_v21" \
+            else active
         mean = float(np.mean([self.ratings[t] for t in active]))
         regressed = {t: self.ratings[t] + r * (mean - self.ratings[t]) for t in active}
         promoted_next = float(np.mean(sorted(regressed.values())[:3]))
@@ -192,7 +200,7 @@ class EloModel(ScoreModel):
             vals = []
             for s, t in zip(fixtures["season"], fixtures[col], strict=True):
                 if s == self._season:  # current season: club's rating, or promoted prior
-                    vals.append(self.ratings[t] if t in active else
+                    vals.append(self.ratings[t] if t in known else
                                 self._promoted if self._prev_active else 1500.0)
                 else:  # a later season: apply the boundary step first
                     vals.append(regressed.get(t, promoted_next))

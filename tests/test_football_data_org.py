@@ -153,10 +153,13 @@ def test_missing_key_raises_clear_error(store):
     assert fdo.load_api_key({fdo.ENV_KEY: " abc "}, dotenv=None) == "abc"
 
 
-def test_dotenv_key(tmp_path):
+@pytest.mark.parametrize("line,want", [
+    ('{k}="k-1"', "k-1"), ("export {k}=k-2", "k-2"), ("{k}=k-3  # my key", "k-3"),
+    ("{k}='k-4' # q", "k-4"), ("OTHER=x", None), ("{k}=replace-me", None)])
+def test_dotenv_key(tmp_path, line, want):
     p = tmp_path / ".env"
-    p.write_text(f'{fdo.ENV_KEY}="k-1"\n', encoding="utf-8")
-    assert fdo.load_api_key({}, dotenv=p) == "k-1"
+    p.write_text(line.format(k=fdo.ENV_KEY) + "\n", encoding="utf-8")
+    assert fdo.load_api_key({}, dotenv=p) == want
 
 
 def test_key_only_in_header_and_never_in_snapshot_or_errors(store):
@@ -194,11 +197,13 @@ def test_cache_ignores_synthetic_and_expired(store, fixtures_dir):
 
 
 def test_retries_on_429_5xx_and_network_errors(store):
+    import http.client
     t = FakeTransport([fdo.Response(429, {"x-requestcounter-reset": "7"}, b"{}"),
-                       fdo.Response(503, {}, b"oops"), TimeoutError("slow"), OK])
+                       fdo.Response(503, {}, b"oops"), TimeoutError("slow"),
+                       http.client.IncompleteRead(b"x"), OK])
     c, sleeps = _client(store, t)
     res = c.get("competitions/PL/matches", use_cache=False)
-    assert res.data == {"matches": []} and len(t.calls) == 4
+    assert res.data == {"matches": []} and len(t.calls) == 5
     assert 8.0 in sleeps  # waited for the server's reset counter + 1 s
 
 
@@ -236,5 +241,8 @@ def test_fetch_current_end_to_end_with_fake_transport(store, fixtures_dir):
     assert not cur.assessment.ok  # 4 teams, expected 20
     assert any("teams, expected 20" in e for e in cur.assessment.errors)
     assert {m["method"] for m in cur.team_mappings} == {"name", "new_team"}
-    assert fdo.latest_snapshot(store, fdo.API_BASE) is not None
+    assert fdo.latest_snapshot(store, fdo.API_BASE, prefix=True) is not None
+    # a season=2030 back-fill is never mistaken for the current-season URL
+    current = fdo.FootballDataOrgClient.url("competitions/PL/matches")
+    assert fdo.latest_snapshot(store, current) is None
     assert c.requests_sent == 2 and timedelta(0) <= c.cache_ttl

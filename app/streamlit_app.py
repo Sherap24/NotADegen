@@ -332,7 +332,7 @@ def section_upcoming(key: tuple, base: Path) -> None:
                 st.warning(f"{name} abstained: {why}")
             if not table.empty:
                 show_df(dd.format_market_table(table))
-                st.caption("v1 = frozen Baseline v1; v2 = defect fixes plus totals shrinkage "
+                st.caption("v1 = frozen Baseline v1; v2.1 = defect fixes plus totals shrinkage "
                            "(see docs/model_versions.md). Probabilities, not recommendations.")
                 name = st.selectbox("Score distribution model", list(mats), key="up_model")
                 heatmap(mats[name], f"Score distribution, {name}")

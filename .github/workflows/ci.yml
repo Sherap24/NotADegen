@@ -63,10 +63,10 @@ jobs:
           "
       - name: Validation-split evaluation (frozen Baseline v1)
         run: uv run notadegen evaluate --split validation --n-boot 200
-      - name: Validation-split evaluation (frozen Baseline v2)
-        run: uv run notadegen evaluate --split validation --model-version baseline_v2 --n-boot 200
-      - name: Paired v2 - v1 comparison on validation
-        run: uv run python scripts/compare_versions.py validation
+      - name: Validation-split evaluation (frozen Baseline v2.1)
+        run: uv run notadegen evaluate --split validation --model-version baseline_v2_1 --n-boot 200
+      - name: Paired v2.1 - v1 comparison on validation
+        run: uv run python scripts/compare_versions.py validation baseline_v2_1
       - name: Prospective collection smoke test (no API key in CI; must abstain or skip, ledger must verify)
         run: |
           uv run notadegen collect

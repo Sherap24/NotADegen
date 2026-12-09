@@ -1,150 +1,197 @@
-# Handoff: M1 data pipeline + M2 baselines + MVP dashboard
+# Handoff: Sprint 2 (M3 current fixtures + M4 prospective evaluation)
 
-Date: 2026-12-09. Branch: **`m1-m2-mvp`** (from `m0-foundations` at `f589413`). Code verified
-by CI at commit **`f3a55df`** (see "Tests and CI"); this handoff is the commit on top of it.
-Status: **M1 and M2 complete; minimal Streamlit dashboard working.** Not merged to `main`.
+Date: 2026-12-09. Branch: **`claude/project-thread-phdiqe`**, built on `m1-m2-mvp` at the reviewed
+commit `418d999`. Nothing was rewritten; M1/M2 history is intact. Not merged to `main`.
+The previous handoff, for M1/M2, is in git history at `418d999:docs/HANDOFF.md`.
 
-## Completed
+## Status at a glance
 
-1. **M0 follow-ups.**
-   - CI was green on M0 (run 48259165653).
-   - The "30+ seasons, closing odds included" claim in the shared plan doc is corrected: odds from
-     2000/01 per football-data.co.uk's notes, closing odds only from 2019/20 (Pinnacle 1X2 from
-     2012/13), unverified against files.
-   - penaltyblog 1.13.2 is MIT (its `LICENCE` file). It is not a dependency.
-   - Kickoff time zone resolved: UK local, with evidence in docs/data_sources.md.
-2. **Availability policies** (`availability.py`, docs/availability.md).
-   - Prospective mode needs a real retrieval before the forecast time. Retrospective backtests use
-     derived event availability (kickoff + 2h30 + 30 min; unknown kickoff = end of local day).
-   - Observation times are never back-dated.
-   - Regression tests cover legitimate historical use and rejection of genuine future data.
-3. **M1 pipeline** (`notadegen ingest | verify | coverage`).
-   - Pinned CC0 openfootball sources fetched over HTTPS or imported from local clones.
-   - Immutable sha256 snapshots and parsers for both text layouts and the JSON export.
-   - Reconciled canonical tables with documented precedence rules, stable team and fixture IDs,
-     duplicate and league-integrity checks, a `data_issue` table, coverage and freshness report,
-     and DuckDB store.
-   - Deterministic table hashes; `verify` rebuilds from raw and compares.
-   - Manual, local-only football-data.co.uk reconciliation (`reconcile-football-data`).
-4. **M2 models and evaluation** (`notadegen tune | freeze | evaluate | report`).
-   - Models: naive, independent Poisson, Dixon-Coles and Elo, each producing one coherent score
-     matrix (1X2, totals, team goals, BTTS, exact score).
-   - Walk-forward at T-24h with leakage assertions, on identical fixture sets.
-   - Metrics: log loss, Brier, RPS and calibration, with week-block bootstrap intervals and
-     paired comparisons.
-   - Test-split guard and log.
-5. **Dashboard** (`app/`): coverage and freshness, fixture forecasts, team history, evaluation and
-   limitations, described in detail below.
-6. **Independent review** by a separate agent: no leakage found. Its findings and resolutions are
-   in docs/evaluation.md.
+| Deliverable | Status |
+| --- | --- |
+| 1. Current-fixture dashboard | **Done.** New start page, *Upcoming fixtures*: forecasts from v1 and v2.1, form, ratings, schedule, team news. Works today on openfootball data but abstains while that source lags |
+| 2. Current results integration | **Built, live use unverified.** football-data.org adapter tested only on synthetic files in the documented schema. No API key yet, and this cloud session's proxy blocks `api.football-data.org` |
+| 3. Corrected, versioned models | **Done.** Baseline v1 frozen and unchanged. v2 superseded after review. **Baseline v2.1** (`628cf4e238dd97f4`) |
+| 4. Prospective ledger and evaluation page | **Done.** Append-only, hash-chained ledger, `collect`, `record-outcomes`, `ledger`, *Prospective ledger* page. No resolved prospective forecasts yet |
+| 5. Research evidence layer | **Done.** `import-research` (JSON/CSV, source required), shown per fixture, never a model input |
+| 6. Feasibility reports | **Done.** `docs/research/track_a_champions_league.md`, `track_b_corners_players.md`, `track_c_open_source_research.md` |
+| 7. Tests and CI | 207 tests pass locally (pytest, ruff, schema doc, AppTests). GitHub Actions results: see "Tests and CI" |
+| 8. Windows setup | README and below |
+| 9-10. Handoff, sanitized push | This file. `scripts/check_staged.py` was run before every commit |
+
+## What was built
+
+**Code**
+- **`ingest/football_data_org.py`.** v4 client:
+  - key read from `FOOTBALL_DATA_ORG_API_KEY` or `.env`, sent only in the header, redacted from
+    errors;
+  - 9 requests per minute, honours the server's counter headers, retries on 429, 5xx and network
+    errors, 20 s timeout, 10-minute cache;
+  - immutable snapshots with real retrieval times;
+  - parses matches and standings; maps statuses (postponed, suspended, cancelled, awarded; live
+    scores are never used as results); validates UTC timestamps;
+  - reconciles team identity to the historical team ids (aliases file for exceptions; unknown
+    clubs reported as `new_team`);
+  - tracks reschedules across snapshots, runs freshness and completeness checks, and merges with
+    openfootball, reporting any conflicts.
+  - See docs/football_data_org.md.
+- **Models.** `models/base.py`, `goals.py`, `elo.py`, `totals.py`: v2/v2.1 safeguards, Elo
+  active-league seasons, totals shrinkage. `evaluation/shrink_tuning.py` handles dev-only
+  selection. See docs/model_versions.md.
+- **`ledger.py` and `prospective.py`.** The prospective ledger:
+  - horizons T-72h, T-24h, T-3h;
+  - an abstention policy;
+  - guards: pre-kickoff only, real-clock check, input snapshots observed before the forecast
+    time, no synthetic inputs, lock file, fsync, reserved keys;
+  - rescheduled fixtures void old forecasts;
+  - outcomes appended as new records.
+  - See docs/prospective.md.
+- **`research.py`.** Evidence import with validation, all-or-nothing imports and append-only
+  storage. See docs/research_import.md.
+- **App.** `app/intel_data.py` plus two new pages in `app/streamlit_app.py`:
+  - *Upcoming fixtures*: source and freshness status, standings, postponements, forecast table
+    and score distribution, reliability indicators; form over the last 5, 10 and 20 matches
+    (all, home, away); opponent-adjusted attack and defence; model attack/defence and Elo
+    ratings; rest days and congestion (league matches only, labelled); confirmed vs reported vs
+    unverified team news with links and timestamps.
+  - *Prospective ledger*: integrity check, counts by version, horizon and abstention; metrics
+    and calibration per horizon with a small-sample warning; recorded forecasts.
+  - Model evaluation now also lists v2 and v2.1 reports.
+- **CLI.** `fetch-current`, `current-status`, `import-research`, `collect`, `record-outcomes`,
+  `ledger`, `tune-v2`, and `evaluate --model-version {baseline_v1,baseline_v2,baseline_v2_1}`.
+- **Scripts.** `compare_versions.py` gives paired new − v1 comparisons.
+  `register_collect_task.ps1` sets up hourly Windows collection.
+
+**Data flow (current fixtures)**
+1. `fetch-current` saves snapshots.
+2. `build_inputs` uses only snapshots observed before now, applying the freshness and
+   completeness checks.
+3. It merges with openfootball history.
+4. Models are fitted at the forecast time.
+5. `collect` appends forecasts or abstentions to `data/ledger/forecasts.jsonl`.
+6. Later runs append outcomes.
+7. `ledger` reports prospective metrics.
+
+## Model results (summary; full tables in docs/model_versions.md)
+
+Retrospective, T-24h, paired against frozen v1. Negative means v2.1 has lower loss.
+
+- **Poisson and Dixon-Coles v2.1.**
+  - Totals improve on v1: validation total-goals log loss −0.0082 [−0.0148, −0.0018].
+  - Exact-score log loss: −0.0081, also significant on validation.
+  - Same direction on 2025/26 and on 2026/27 to date, not significant there.
+  - 1X2 unchanged.
+  - Still **no reliable improvement over the naive league rate for over 2.5 or BTTS**: every
+    interval includes zero, and calibration slopes are still about 0.55.
+- **Elo v2.1 is inconclusive.** Better on validation 1X2 (−0.0077), worse on 2025/26
+  (+0.0108). v1 Elo stays the reference, and both are collected prospectively.
+- **No model can be ranked above another on 1X2** with confidence, as in M2.
+- **2025/26 is not an untouched test set for v2 or v2.1.** Only ledger forecasts will be
+  genuinely out of sample.
+
+## Research findings (docs/research/)
+
+- **A: Champions League and cross-league.**
+  - openfootball/champions-league (CC0) has UCL 2011/12-2025/26 in Football.TXT (verified
+    samples), a feasible free path.
+  - It needs a new parser, a team alias table, stage, leg and tie fields, 90-minute versus
+    advancement modelling, and league offsets learned from UEFA matches with shrinkage.
+  - ClubElo's terms are unknown, so it is not used yet. FBref lost Opta data in January 2026.
+- **B: corners and players.** No free, licensed, automatable source covers EPL corners, shots
+  and lineups historically.
+  - StatsBomb open data is verified but thin for the EPL (2 seasons).
+  - The API-Football free plan is 100 requests a day; history coverage is unverified.
+  - Sportmonks starts at EUR 29 a month; history is Enterprise only.
+  - Recommended first step: let the owner load football-data.co.uk CSVs they downloaded
+    themselves (corners and shots) for private research. No code download.
+- **C: open source and research.**
+  - penaltyblog (MIT, 1.13.2) is useful as a test oracle.
+  - The literature has no verified case of a goals-only model beating base rates on totals or
+    BTTS under proper scoring, so our null result is expected.
+  - Dixon-Coles cannot move P(over 2.5).
+  - Shot-based ratings (Wheatcroft 2020) are the best-evidenced route for totals.
+
+## Independent review (separate agent) and resolutions
+
+| Finding | Severity | Resolution |
+| --- | --- | --- |
+| Elo v2 gave established clubs the promoted prior before their first match of a season | Major | Fixed as `active_league_v21`. v2 superseded by **v2.1**, re-tuned on dev and re-evaluated. Regression test added |
+| Rescheduled fixtures scored against stale forecasts and blocked from new ones | Major | Kickoff added to the ledger key. Old-kickoff forecasts are void, not scored. Test added |
+| The pre-kickoff guard trusted the caller's timestamp, so back-dating was possible | Major | Every record gets a real `recorded_at_utc`. Forecast time must be within 10 minutes of the clock and before kickoff. Test added |
+| No lock; a torn line crashed verification | Major | Lock file; one write plus fsync per record; `verify` reports bad lines. Tests added |
+| A record's `kind` could be overridden | Minor | Reserved keys rejected. Test added |
+| An old-season back-fill could be read as current data | Minor | Exact URL matching. Test added |
+| openfootball outcome times were assumed rather than observed | Minor | The build's real ingest time is used |
+| Fixed collection times missed T-3h for some kickoffs | Minor | Hourly Windows task |
+| An abstention blocked later forecasts | Minor | Abstentions no longer block a later real forecast |
+| Unknown clubs only produced warnings | Minor | Historical fixtures missing from the provider are now an error, so the forecast abstains |
+| Tuning path; `.env` parsing (`export`, comments); `IncompleteRead` | Minor | Fixed, with tests |
+| v2's 2025/26 numbers not from an untouched set | Note | Stated in reports (`test_set_note`) and docs |
+
+The reviewer found no temporal leakage in the walk-forward, the tuning, the prospective inputs or
+the dashboard helpers. It confirmed that v1 matrices are bit-identical to `418d999` and that all
+26 real football-data.org club names it tried map without aliases.
+
+## Tests and CI
+
+- **Local (this session):**
+  - 207 pytest tests pass, including DuckDB, CLI and Streamlit AppTests on synthetic data.
+  - ruff is clean and the schema doc is in sync.
+  - Licences checked: no GPL or AGPL packages, and no new dependencies.
+- **Real-data checks (local):**
+  - Ingest content hash `ff72d212…` reproduced and `verify` OK.
+  - v1 validation and 2025/26 metrics reproduced exactly.
+  - `collect` on openfootball-only inputs abstained on 80 forecasts (stale source) and the
+    ledger verified.
+- **CI changes.** New steps: licence gate, repository-hygiene tests, v2.1 validation evaluation,
+  the paired comparison, and a `collect`/`ledger` smoke test. The GitHub Actions result for the
+  pushed commit is reported in the project thread. If it failed, the failure is listed there.
 
 ## Setup and launch on Windows (PowerShell)
 
 ```powershell
 powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
-# new terminal, then:
+# new terminal:
 git clone https://github.com/Sherap24/NotADegen.git
 cd NotADegen
-git checkout m1-m2-mvp
+git checkout claude/project-thread-phdiqe
 uv sync --locked
-uv run notadegen ingest          # ~44 CC0 files from raw.githubusercontent.com, pinned commits
-uv run notadegen verify          # must print "OK: rebuild is identical"
-uv run notadegen evaluate --split validation      # ~1 min
-uv run notadegen evaluate --split dev             # ~5-10 min (optional)
-uv run notadegen evaluate --split holdout_2026    # optional
-uv run streamlit run app/streamlit_app.py         # http://localhost:8501
+uv run notadegen ingest
+uv run notadegen verify
+uv run notadegen evaluate --split validation
+uv run notadegen evaluate --split validation --model-version baseline_v2_1
+# current fixtures (after registering a free key at https://www.football-data.org/client/register)
+Copy-Item .env.example .env      # set FOOTBALL_DATA_ORG_API_KEY=<key> in .env; never commit it
+uv run notadegen fetch-current   # exit 0 = checks passed; 2 = see printed problems
+uv run streamlit run app/streamlit_app.py
+# prospective forecasts
+uv run notadegen collect
+uv run notadegen ledger
+powershell -ExecutionPolicy Bypass -File scripts\register_collect_task.ps1   # hourly, optional
 ```
 
-- `notadegen ingest --latest` uses the newest openfootball commits, which gives fresher 2026/27
-  results and a different content hash.
-- Re-running `evaluate --split test --confirm-frozen 0d925f8ec499f73f` is allowed with the same
-  frozen config, but it appends a line to the tracked `config/test_runs.jsonl`.
+**Back up `data/ledger/forecasts.jsonl`.** It is git-ignored and is the only record of genuine
+prospective forecasts. After each collection week, note the head hash printed by
+`uv run notadegen ledger`.
 
-## Data sources and coverage
+## Unfinished work and blockers
 
-| Source | Seasons | Use | Licence |
-| --- | --- | --- | --- |
-| openfootball/england `1-premierleague.txt` @ `c889666` | 2000/01-2026/27 | Primary | CC0 |
-| openfootball/football.json `en.1.json` @ `e0819dc` | 2010/11-2026/27 | Reconciliation | CC0 |
-| football-data.co.uk | none | Manual local reconciliation only; never downloaded by code | Private use; no automated/AI collection |
-
-**Seasons and fixtures.** 27 seasons with 380 fixtures each and 46 clubs. 2000/01-2025/26 are
-complete: every match has a score and a kickoff time, with no duplicates and no
-error-severity issues.
-
-**Coverage gaps.** Half-time scores are missing for 3-11% of matches per season.
-
-**Reconciliation.** Full-time scores agree on 6,130 of 6,130 shared matches. There are two
-conflict classes, each resolved by rule and logged:
-- 66 JSON dates in 2019/20 are a year off.
-- 23 kickoff times in the 2025/26 text file are in UTC.
-
-**Freshness.** 2026/27 results run to 2026-10-12, with 80 past fixtures not yet in the source.
-The dashboard flags this and abstains by default on scheduled fixtures.
-
-**Reproducibility.** The content hash is `ff72d2121ac77651dce80e30bc2a21d69952b4bef65a4bcfe05af22f1fd8d21e`.
-It is identical between this session (git clones) and CI (HTTPS fetch), and CI asserts it.
-
-## Model evaluation results
-
-Full tables are in [docs/evaluation.md](evaluation.md). The frozen config `0d925f8ec499f73f` was
-chosen on development only. Results are retrospective backtests at T-24h. 1X2 log loss (lower is
-better):
-
-| Split | Fixtures | Naive | Poisson | Dixon-Coles | Elo |
-| --- | --- | --- | --- | --- | --- |
-| Development 2001/02-2022/23 (tuned on) | 8,360 | 1.0633 | 0.9764 | 0.9764 | 0.9762 |
-| Validation 2023/24-2024/25 | 760 | 1.0687 | 0.9561 | 0.9558 | 0.9617 |
-| **Test 2025/26 (evaluated once, after freezing)** | 380 | 1.0837 | 1.0290 | 1.0276 | 1.0269 |
-| Hold-out 2026/27 to 12 Oct | 60 | 1.1062 | 1.0459 | 1.0414 | 1.0399 |
-
-What the numbers support:
-- **1X2 and exact score.** All three team models beat naive in development, validation and test,
-  with paired intervals that exclude zero.
-- **Goal markets.** For total goals, over 2.5 and BTTS, none of them beats the league rate in
-  validation or test.
-- **Model ranking.** Poisson, Dixon-Coles and Elo cannot be told apart.
-- **Calibration.** Poisson and Dixon-Coles are over-confident on totals (development slope ~0.5).
-- **Reproducibility.** CI's validation run reproduces these numbers.
-- **Test-set handling.** The validation results were not inspected before the test split was
-  opened. Disclosed in docs/evaluation.md.
-
-## Tests and CI
-
-- **Local** (this session has no duckdb, streamlit or ruff): 73 passed, 3 AppTests skipped; the
-  three DuckDB test modules ran in CI only.
-- **GitHub Actions `ci` on `f3a55df`:**
-  - Lint passes, the schema doc is in sync, and pytest runs 131 tests including DuckDB, CLI and
-    Streamlit AppTest.
-  - The `real-data` job ingests the pinned sources, verifies the rebuild, asserts the content
-    hash and runs the validation evaluation.
-  - Run [48387885760](https://github.com/Sherap24/NotADegen/actions/runs/48387885760): success.
-    Content hash `ff72d212…` reproduced; validation 1X2 log loss identical to the local run.
-
-## Known limitations and unresolved blockers
-
-| Item | Status | Unblock / next step |
+| Item | Status | Next step |
 | --- | --- | --- |
-| No odds benchmark | football-data.co.uk odds can't be collected automatically under its terms | Owner downloads CSVs personally → `reconcile-football-data`; a licensed odds source for M4 |
-| openfootball lags current results by ~2 months | Dashboard abstains on stale inputs | Licensed current-results source (football-data.org API key: owner registration) for M3 |
-| This session's network | Data hosts and PyPI blocked; GitHub git allowed | Use the `notadegen` environment or run locally |
-| Temporary branch `tmp-relock-m1m2` | Used to regenerate `uv.lock` in CI; the proxy blocked deleting it | Owner can delete it on GitHub (contains only a lock workflow) |
-| Dependency licences of M1 additions | From known project licences; PyPI unreachable | `uv run pip-licenses` before redistribution |
-| Elo between-season regression toward an all-time mean | Documented bias | Fix next sprint, evaluate on 2026/27 onward |
-| Dixon-Coles optimiser success not checked; tau clipping above rate 4 | Not reached in data | Add convergence flag and safe rho bounds |
+| Live football-data.org integration | **Unverified.** No key, and the network is blocked here | Owner registers a free key and runs the "First live run" checks in docs/football_data_org.md, then reports the output (never the key) |
+| football-data.org terms (storage, attribution) | Not read; the pages are not in the public docs | Owner reads them at registration |
+| Prospective evaluation | Ledger works; 0 resolved forecasts. Without the API key every forecast abstains because openfootball lags | Key, then hourly collection; meaningful metrics after roughly 100+ fixtures |
+| Cup and European fixtures in rest/congestion | Not in the data; labelled in the UI | Track A path (openfootball UCL) |
+| Corners, shots, players and injuries data | No free licensed automated source | Owner decision on a manual CSV loader (football-data.co.uk, private use) or a paid API trial |
+| Champions League modelling | Feasibility only | Parser, alias table, schema extension (track A) |
+| GitHub-hosted scheduled collection | Not done: it would need the key stored in GitHub and persistent ledger storage | Owner decision; the local Windows task is provided |
+| Temporary branch `tmp-relock-m1m2` | Still present | Owner can delete it on GitHub |
 | Code licence | Not chosen | Owner decision |
-| Data revisions | Retrospective tests use today's values | Prospective snapshot collection (M3) |
 
-## Recommended next sprint (M3: prospective forecasting)
+## Recommended next sprint
 
-1. Licensed current fixtures and results: football-data.org free tier (needs the owner's API
-   key), with scheduled snapshot collection under `prospective_v1`.
-2. Frozen, hashed pre-kickoff forecasts written to the `forecast` table, with dashboard history
-   and 2026/27 prospective scoring.
-3. Model work on the evidence:
-   - Fix Elo's regression target.
-   - Add a totals-specific calibration or dispersion model, since team models don't beat the
-     league rate on goals.
-   - Add penaltyblog (MIT) as an independent cross-check of Poisson and Dixon-Coles.
-4. Owner decisions: code licence; whether to download football-data.co.uk CSVs personally for
-   reconciliation and odds benchmarks.
+1. Verify the live adapter with the key and start hourly collection.
+2. After about 4 weeks, review the first prospective results: v1 against v2.1, per horizon.
+3. Add a shot/corner data path. Options: a manual football-data.co.uk CSV loader, or an
+   API-Football free-plan check.
+4. Add GAP-style shot ratings for totals (track C, Wheatcroft 2020).
+5. Champions League ingestion (track A), behind its own model version.

@@ -243,3 +243,22 @@ def test_shrink_tuning_grid_on_synthetic(synthetic_league):
     from notadegen.evaluation.metrics import per_match_losses
     base_loss = per_match_losses(wf[~wf["abstained"]])["logloss_exact_score"].mean()
     assert np.isclose(g.loc[g["totals_shrink"] == 1.0, "logloss_exact_score"].iloc[0], base_loss)
+
+
+def test_elo_v21_keeps_ratings_of_clubs_yet_to_play_this_season():
+    """Review finding: in v2 a club from last season that had not yet played in the new season
+    was given the promoted prior. v2.1 keeps its regressed rating."""
+    df = _league_with_returning_team()
+    s3 = df[df["season"] == "2032/33"]
+    upto = pd.concat([df[df["season"] != "2032/33"], s3.iloc[:1]])  # one s3 match played
+    played = set(s3.iloc[0][["home_team_id", "away_team_id"]])
+    waiting = next(t for t in "ABCDE" if t not in played)  # in 2031/32, not yet in 2032/33
+    fx = pd.DataFrame({"season": ["2032/33"], "home_team_id": [waiting],
+                       "away_team_id": ["F" if "F" not in played else "G"]})
+    v2 = EloModel(EloConfig(season_model="active_league"))
+    v2.replay(upto)
+    v21 = EloModel(EloConfig(season_model="active_league_v21"))
+    v21.replay(upto)
+    assert np.isclose(v21._ratings_active(fx)[0][0], v21.ratings[waiting])
+    assert np.isclose(v2._ratings_active(fx)[0][0], v2._promoted)  # the frozen v2 defect
+    assert not np.isclose(v21.ratings[waiting], v2._promoted)

@@ -211,3 +211,21 @@ their resolution:
 | Duplicate fixtures were flagged but not excluded | Every copy is flagged and excluded |
 | Dixon-Coles tau can go negative above rate 4 at rho -0.25; optimiser success not checked | Not reached in data (max rate ~3, refits within 5.5e-5); listed for the next sprint |
 | Elo between-season regression target | Documented limitation (above) |
+
+---
+
+## Sprint 2 addendum (2026-12-09)
+
+Baseline v2 and v2.1 results, the defects they fix, and their paired comparison with this frozen
+v1 are in [model_versions.md](model_versions.md). Points that bear on the numbers above:
+
+- **v1 is unchanged.** It was re-run in Sprint 2 and its validation and 2025/26 numbers above
+  reproduced exactly.
+- **The v1 2025/26 test run was repeated once** (same frozen config `0d925f8ec499f73f`) to give
+  paired predictions for the v2.1 comparison. Its metrics are identical to the first run. The
+  repeat is logged in `config/test_runs.jsonl`.
+- **2025/26 is no longer an untouched test set for any later version.** v2 and v2.1 were
+  designed after the v1 test results were seen. The 2025/26 runs of v2 (`631b77b78f8626bd`) and
+  v2.1 (`628cf4e238dd97f4`) are logged and labelled "previously seen season" in their reports.
+- **Genuinely out-of-sample evidence will come only from the prospective ledger**
+  ([prospective.md](prospective.md)).

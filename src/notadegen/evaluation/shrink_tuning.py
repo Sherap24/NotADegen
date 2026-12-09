@@ -35,6 +35,8 @@ def base_rates_walk(df: pd.DataFrame, base_cfg: dict, seasons: list[str], *,
             model.fit(train, anchor)
             blind = tgt.drop(columns=["fthg", "ftag", "status", "result_available_utc"])
             lh, la = model.rates(blind)
+            levels = {hl: league_log_level(train, anchor, hl, 4 * 365)
+                      for hl in LEAGUE_HALF_LIVES}
         except (ValueError, FloatingPointError):
             continue  # abstention: excluded from every grid point alike
         rho = getattr(model, "params", None) or {}
@@ -42,7 +44,7 @@ def base_rates_walk(df: pd.DataFrame, base_cfg: dict, seasons: list[str], *,
         part["lam_h"], part["lam_a"] = lh, la
         part["rho"] = rho.get("rho", np.nan) if base_cfg["model"] == "dixon_coles" else np.nan
         for hl in LEAGUE_HALF_LIVES:
-            part[f"m_{int(hl)}"] = league_log_level(train, anchor, hl, 4 * 365)
+            part[f"m_{int(hl)}"] = levels[hl]
         rows.append(part)
     return pd.concat(rows, ignore_index=True)
 

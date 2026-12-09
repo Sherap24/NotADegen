@@ -28,6 +28,15 @@ Licences of the M0 packages were checked against PyPI metadata on 2026-12-09. Th
 are listed from the projects' well-known licences; PyPI was unreachable from the M1 session, so
 re-check them (e.g. `uv run pip-licenses`) before any redistribution. All are permissive.
 
+**Sprint 2 (2026-12-09):** no dependencies were added. Licences were re-checked from installed
+package metadata with `uv run --with pip-licenses pip-licenses --from=mixed`; PyPI was reachable
+this time. Every runtime and dev package is permissive (MIT, BSD, Apache-2.0, MIT-CMU) except:
+- certifi: MPL-2.0, file-level weak copyleft, used unmodified;
+- the numpy/scipy wheels bundle libgfortran: GPL-3.0 with the GCC Runtime Library Exception,
+  which permits use from non-GPL software.
+
+CI now fails if any installed package declares a GPL or AGPL classifier.
+
 Exact versions are pinned in `uv.lock`. penaltyblog is MIT-licensed (its `LICENCE` file, v1.13.2)
 but is not a dependency.
 
@@ -37,6 +46,7 @@ but is not a dependency.
 | --- | --- | --- |
 | football-data.co.uk | Free for private individuals; not for commercial or data-training products using bots, scrapers or AI | Never downloaded by this project. Only files the owner saves by hand, read locally for reconciliation counts; nothing stored, committed or republished. |
 | openfootball (england, football.json) | CC0 1.0 | Primary data from M1. Free to use and redistribute; we still keep data out of git for consistency. Aggregate metrics derived from it are published in docs. |
+| football-data.org API (Sprint 2) | Free registered tier, 10 requests/min; terms on storage and redistribution not yet read (owner to read at registration) | Responses stay local under `data/raw/` (git-ignored); nothing is redistributed |
 | StatsBomb open data | User agreement: no redistribution, no commercial use, logo on published analysis | Research only, local only. |
 | Kalshi | Not yet reviewed | Review before M4. |
 | football-data.org | Account terms, not yet reviewed | Review before M3. |

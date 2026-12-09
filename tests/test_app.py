@@ -367,7 +367,8 @@ def test_app_upcoming_and_ledger_pages(monkeypatch, tmp_path, built, eval_report
     inputs = build_inputs(tables, latest_run(tmp_path / DB_NAME), SnapshotStore(tmp_path),
                           (now - pd.Timedelta(hours=1)).to_pydatetime())
     sets = {k: v for k, v in load_model_sets().items()}
-    led = Ledger(tmp_path / "ledger" / "forecasts.jsonl")
+    led = Ledger(tmp_path / "ledger" / "forecasts.jsonl",
+                 clock=lambda: inputs.as_of)
     summary = collect(led, inputs, sets)
     assert summary["recorded"] > 0 and led.verify()[0]
     r = inputs.frame[inputs.frame["fthg"].isna()].iloc[0]

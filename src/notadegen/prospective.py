@@ -34,8 +34,12 @@ from notadegen.models import build_model
 from notadegen.snapshots import SnapshotStore
 from notadegen.timeutil import require_utc
 
+# Model sets used for prospective collection and the dashboard. Baseline v2
+# (config/models_v2.json) stays frozen for reproducibility but is not collected: its Elo has the
+# opening-weekend defect fixed in v2.1 (docs/model_versions.md).
 MODEL_SETS = {"baseline_v1": ROOT / "config" / "models.json",
-              "baseline_v2": ROOT / "config" / "models_v2.json"}
+              "baseline_v2_1": ROOT / "config" / "models_v2_1.json"}
+ALL_MODEL_SETS = {**MODEL_SETS, "baseline_v2": ROOT / "config" / "models_v2.json"}
 RESULT_GRACE = timedelta(hours=6)
 MARKET_KEYS = ("p_home", "p_draw", "p_away", "exp_home", "exp_away", "p_over_1_5",
                "p_over_2_5", "p_over_3_5", "p_btts")
@@ -81,7 +85,7 @@ def build_inputs(tables: dict, ingest_run: dict, store: SnapshotStore, as_of: da
     errors: list[str] = []
     warnings: list[str] = []
     prefix = fdo.FootballDataOrgClient.url(f"competitions/{competition}/matches")
-    snap = fdo.latest_snapshot(store, prefix, before=as_of)
+    snap = fdo.latest_snapshot(store, prefix, before=as_of)  # exact URL: current season only
     if snap is None:
         frame = history
         source = "openfootball-only"
@@ -96,7 +100,11 @@ def build_inputs(tables: dict, ingest_run: dict, store: SnapshotStore, as_of: da
         errors += a.errors
         warnings += a.warnings
         frame, merge_issues = fdo.merge_current(history, fdo.to_match_frame(cur))
-        warnings += [f"warning: {m}" for m in merge_issues]
+        for m in merge_issues:
+            # Historical fixtures missing from the provider mean an identity mismatch (e.g. a
+            # misspelled club treated as new): inputs are not trustworthy.
+            (errors if "absent from" in m else warnings).append(
+                f"{'error' if 'absent from' in m else 'warning'}: {m}")
         snaps.append({"snapshot_id": snap.snapshot_id, "source": snap.source_url,
                       "observed_at_utc": snap.observed_at_utc.isoformat()})
         source = fdo.PROVIDER
@@ -156,7 +164,8 @@ def collect(ledger: Ledger, inputs: Inputs, model_sets: dict[str, dict], *,
                     fit_error = f"model could not be fitted: {exc}"
             for i in range(len(todo)):
                 row = todo.iloc[i]
-                key = (row["fixture_id"], name, version, row["horizon"])
+                key = (row["fixture_id"], name, version, row["horizon"],
+                       require_utc(row["kickoff_utc"].to_pydatetime()).isoformat())
                 if key in existing:
                     summary["skipped_existing"] += 1
                     continue
@@ -173,8 +182,10 @@ def collect(ledger: Ledger, inputs: Inputs, model_sets: dict[str, dict], *,
                         reasons = [f"invalid forecast: {exc}"]
                 rec["abstained"] = bool(reasons)
                 rec["abstain_reasons"] = reasons
-                ledger.add_forecast(rec)
-                summary["abstained" if reasons else "recorded"] += 1
+                if ledger.add_forecast(rec) is None:
+                    summary["skipped_existing"] += 1  # same abstention already on record
+                else:
+                    summary["abstained" if reasons else "recorded"] += 1
     return summary
 
 
@@ -210,9 +221,13 @@ def record_outcomes(ledger: Ledger, inputs: Inputs) -> int:
     if inputs.current is not None:
         snap_by_fixture = dict(zip(inputs.current["fixture_id"], inputs.current["snapshot_id"],
                                    strict=True))
+    history_observed = pd.Timestamp(inputs.snapshots[0]["observed_at_utc"]).to_pydatetime()
     n = 0
     for r in done.itertuples():
-        observed = pd.Timestamp(r.result_available_utc).to_pydatetime()
+        if r.fixture_id in snap_by_fixture:  # football-data.org: real availability time
+            observed = pd.Timestamp(r.result_available_utc).to_pydatetime()
+        else:  # openfootball: we only held it from the build's real retrieval time
+            observed = history_observed
         if observed >= inputs.as_of:  # not yet usable at this run's time
             continue
         out = ledger.add_outcome(

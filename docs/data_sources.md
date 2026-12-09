@@ -158,8 +158,13 @@ The M0 session's network policy allowed only package registries and GitHub. Requ
 
 - **[docs]** Free tier lists Premier League and Champions League
   ([coverage](https://www.football-data.org/coverage)). Needs an API key (placeholder in
-  `.env.example`). Rate limits and history depth **[unverified]**. Candidate for upcoming fixtures
-  in M3.
+  `.env.example`).
+- **[docs]** 10 requests per minute on the free plan ([policies](https://docs.football-data.org/general/v4/policies.html)).
+- **Sprint 2:** adapter implemented (see [football_data_org.md](football_data_org.md)). It is
+  tested only on synthetic files in the documented schema. **Live integration is unverified:**
+  no API key yet, and this cloud session's proxy blocks `api.football-data.org`.
+- History depth on the free tier is **[unverified]**; third-party sources say current season
+  only.
 
 ## FBref and Understat
 

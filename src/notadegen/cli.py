@@ -204,8 +204,8 @@ def cmd_evaluate(args) -> int:
         test_status,
     )
     from notadegen.evaluation.walkforward import walk_forward
-    from notadegen.prospective import MODEL_SETS
-    cfg = load_config(MODEL_SETS[args.model_version])
+    from notadegen.prospective import ALL_MODEL_SETS
+    cfg = load_config(ALL_MODEL_SETS[args.model_version])
     guard_test(cfg)
     if args.split == "test" and args.model_version != "baseline_v1":
         print("NOTE: 2025/26 was already opened for Baseline v1; for later model versions it is "
@@ -230,6 +230,11 @@ def cmd_evaluate(args) -> int:
         log_test_run(cfg, hashlib.sha256(body.encode()).hexdigest()[:16],
                      data_content_hash=data_hash, policy=RETRO_V1.name)
     summary["test_set_status"] = test_status(config_hash(cfg["models"]))
+    if args.model_version != "baseline_v1":
+        summary["test_set_note"] = (
+            "This model version was designed after the 2025/26 test results of Baseline v1 "
+            "were seen; its 2025/26 numbers are not from an untouched test set. Only "
+            "prospective ledger forecasts are genuinely out of sample.")
     sfx = "" if args.model_version == "baseline_v1" else f"_{args.model_version}"
     out = reports_dir(args) / f"eval_{args.split}{sfx}.json"
     out.write_text(json.dumps(summary, indent=1, default=_json_default), encoding="utf-8")
@@ -348,7 +353,7 @@ def cmd_current_status(args) -> int:
     from notadegen.timeutil import utc_now
     store = _store(args)
     prefix = fdo.FootballDataOrgClient.url(f"competitions/{args.competition}/matches")
-    snap = fdo.latest_snapshot(store, prefix, allow_synthetic=True)
+    snap = fdo.latest_snapshot(store, prefix, allow_synthetic=True)  # current-season URL
     if snap is None:
         sys.exit("no football-data.org snapshot yet; run `notadegen fetch-current`")
     matches, issues = fdo.parse_matches(json.loads(store.read(snap)), snap,
@@ -427,7 +432,7 @@ def cmd_tune_v2(args) -> int:
     from notadegen.evaluation.shrink_tuning import base_rates_walk, dispersion_ratio, grid_losses
     from notadegen.prospective import load_model_sets
     df = load_frame(args)
-    doc = load_model_sets()["baseline_v2"]
+    doc = load_model_sets()["baseline_v2_1"]
     out = []
     for cfg in doc["models"]:
         if cfg["model"] == "naive":
@@ -468,7 +473,7 @@ def main(argv: list[str] | None = None) -> int:
                    required=True)
     p.add_argument("--confirm-frozen", default=None)
     p.add_argument("--n-boot", type=int, default=1000)
-    p.add_argument("--model-version", choices=["baseline_v1", "baseline_v2"],
+    p.add_argument("--model-version", choices=["baseline_v1", "baseline_v2", "baseline_v2_1"],
                    default="baseline_v1")
     p.set_defaults(func=cmd_evaluate)
     p = sub.add_parser("report", help="re-summarise saved predictions without refitting")

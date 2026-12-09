@@ -20,6 +20,7 @@ and is tested on clearly labelled synthetic files in that shape (tests/fixtures/
 
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import random
@@ -83,10 +84,18 @@ def load_api_key(env: dict | None = None, dotenv: Path | None = Path(".env")) ->
     env = os.environ if env is None else env
     key = (env.get(ENV_KEY) or "").strip()
     if not key and dotenv is not None and dotenv.exists():
-        for line in dotenv.read_text(encoding="utf-8").splitlines():
+        for line in dotenv.read_text(encoding="utf-8-sig").splitlines():
+            line = line.strip()
+            if line.startswith("export "):
+                line = line[len("export "):]
             name, sep, value = line.partition("=")
             if sep and name.strip() == ENV_KEY:
-                key = value.strip().strip('"').strip("'")
+                value = value.strip()
+                if value[:1] in ('"', "'"):
+                    value = value[1:].split(value[0], 1)[0]
+                else:
+                    value = value.split(" #", 1)[0].strip()
+                key = value
     return None if key in PLACEHOLDER_KEYS else key
 
 
@@ -208,7 +217,8 @@ class FootballDataOrgClient:
             self.requests_sent += 1
             try:
                 resp = self.transport(url, headers, self.timeout)
-            except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            except (urllib.error.URLError, TimeoutError, OSError,
+                    http.client.HTTPException) as exc:
                 last = redact(f"network error: {exc}", self.api_key)
                 self._backoff(attempt)
                 continue
@@ -609,9 +619,12 @@ def load_snapshot_file(store: SnapshotStore, path: Path, *, source_url: str,
     return FetchResult(snap, data, False)
 
 
-def latest_snapshot(store: SnapshotStore, url_prefix: str, before: datetime | None = None,
-                    *, allow_synthetic: bool = False) -> Snapshot | None:
-    snaps = [s for s in store.list() if s.source_url.startswith(url_prefix)
+def latest_snapshot(store: SnapshotStore, url: str, before: datetime | None = None,
+                    *, allow_synthetic: bool = False, prefix: bool = False) -> Snapshot | None:
+    """Latest snapshot of exactly ``url`` (so a back-fill of an old season, which has a
+    ``?season=`` query, is never mistaken for current data), or any URL starting with it."""
+    snaps = [s for s in store.list()
+             if (s.source_url.startswith(url) if prefix else s.source_url == url)
              and (allow_synthetic or not s.is_synthetic)
              and (before is None or s.observed_at_utc < before)]
     return max(snaps, key=lambda s: s.observed_at_utc) if snaps else None

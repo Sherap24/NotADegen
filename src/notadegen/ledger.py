@@ -23,14 +23,18 @@ from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import dataclass
+import os
+import time
+from collections.abc import Callable
+from contextlib import contextmanager
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from notadegen.timeutil import require_utc
+from notadegen.timeutil import require_utc, utc_now
 
 GENESIS = "0" * 64
 LEDGER_SCHEMA = "ledger_v1"
@@ -38,6 +42,9 @@ LEDGER_SCHEMA = "ledger_v1"
 # contains its lead time: T-72h for leads in (24h, 72h], T-24h for (3h, 24h], T-3h for (0, 3h].
 HORIZONS: tuple[tuple[str, float], ...] = (("T-72h", 72.0), ("T-24h", 24.0), ("T-3h", 3.0))
 MATRIX_GOALS = 10  # score matrix stored for 0..10 goals each side (rest folded into the edges)
+# A forecast's claimed time must match the real wall-clock time at which it is written.
+MAX_CLOCK_SKEW = timedelta(minutes=10)
+RESERVED = {"kind", "schema", "seq", "prev_hash", "record_hash", "recorded_at_utc"}
 
 
 class LedgerError(RuntimeError):
@@ -88,22 +95,63 @@ def fold_matrix(m: np.ndarray, g: int = MATRIX_GOALS) -> list[list[float]]:
 @dataclass
 class Ledger:
     path: Path
+    clock: Callable[[], datetime] = field(default=utc_now)  # injectable for tests only
+    lock_timeout: float = 60.0
 
     def __post_init__(self):
         self.path = Path(self.path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
 
+    @property
+    def lock_path(self) -> Path:
+        return self.path.with_suffix(self.path.suffix + ".lock")
+
+    @contextmanager
+    def _locked(self):
+        """Exclusive lock file around verify + append, so overlapping collection runs (for
+        example a scheduled task and a manual run) cannot interleave records."""
+        deadline = time.monotonic() + self.lock_timeout
+        while True:
+            try:
+                fd = os.open(self.lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+                break
+            except FileExistsError:
+                if time.monotonic() > deadline:
+                    raise LedgerError(
+                        f"ledger is locked by another run ({self.lock_path}); if no run is "
+                        "active, delete that file") from None
+                time.sleep(0.2)
+        try:
+            os.write(fd, str(os.getpid()).encode())
+            yield
+        finally:
+            os.close(fd)
+            self.lock_path.unlink(missing_ok=True)
+
     # -- reading -----------------------------------------------------------------------------
     def records(self) -> list[dict]:
         if not self.path.exists():
             return []
-        lines = self.path.read_text(encoding="utf-8").splitlines()
-        return [json.loads(x) for x in lines if x.strip()]
+        out = []
+        for i, line in enumerate(self.path.read_text(encoding="utf-8").splitlines()):
+            if not line.strip():
+                continue
+            try:
+                out.append(json.loads(line))
+            except json.JSONDecodeError as exc:
+                raise LedgerError(f"line {i + 1} is not valid JSON (torn write?)") from exc
+        return out
 
     def verify(self) -> tuple[bool, str, str]:
-        """(ok, message, head hash)."""
+        """(ok, message, head hash). Detects edits, deletions, reordering and torn lines; a
+        truncated tail or a full rewrite is only detectable against a head hash recorded
+        elsewhere (see ``anchor``)."""
         prev = GENESIS
-        for i, r in enumerate(self.records()):
+        try:
+            recs = self.records()
+        except LedgerError as exc:
+            return False, str(exc), prev
+        for i, r in enumerate(recs):
             body = {k: v for k, v in r.items() if k != "record_hash"}
             if r.get("seq") != i or r.get("prev_hash") != prev:
                 return False, f"chain broken at line {i + 1} (sequence or previous hash)", prev
@@ -113,23 +161,49 @@ class Ledger:
         return True, "ok", prev
 
     # -- writing -----------------------------------------------------------------------------
-    def _append(self, body: dict) -> dict:
-        ok, msg, head = self.verify()
-        if not ok:
-            raise LedgerError(f"ledger failed verification, refusing to append: {msg}")
-        n = len(self.records())
-        body = {**body, "schema": LEDGER_SCHEMA, "seq": n, "prev_hash": head}
-        rec = {**body, "record_hash": _hash(head, body)}
-        line = _canonical(rec)
-        with self.path.open("a", encoding="utf-8", newline="\n") as fh:
-            fh.write(line + "\n")
+    def _append(self, kind: str, body: dict, check: Callable[[], None] | None = None) -> dict:
+        bad = RESERVED & set(body)
+        if bad:
+            raise LedgerError(f"reserved fields in record: {sorted(bad)}")
+        with self._locked():
+            ok, msg, head = self.verify()
+            if not ok:
+                raise LedgerError(f"ledger failed verification, refusing to append: {msg}")
+            if check is not None:
+                check()  # duplicate checks run under the lock
+            n = len(self.records())
+            full = {**body, "kind": kind, "schema": LEDGER_SCHEMA, "seq": n, "prev_hash": head,
+                    "recorded_at_utc": require_utc(self.clock())}
+            rec = {**full, "record_hash": _hash(head, full)}
+            line = (_canonical(rec) + "\n").encode("utf-8")
+            fd = os.open(self.path, os.O_WRONLY | os.O_APPEND | os.O_CREAT)
+            try:
+                os.write(fd, line)  # one write call per record
+                os.fsync(fd)
+            finally:
+                os.close(fd)
         return json.loads(line)
 
-    def existing_keys(self) -> set[tuple]:
-        return {(r["fixture_id"], r["model"], r["model_version"], r["horizon"])
-                for r in self.records() if r["kind"] == "forecast"}
+    def anchor(self) -> dict:
+        """Head hash and record count to note outside the ledger (e.g. in the handoff)."""
+        ok, msg, head = self.verify()
+        return {"ok": ok, "message": msg, "records": len(self.records()) if ok else None,
+                "head_hash": head, "at_utc": utc_now().isoformat()}
 
-    def add_forecast(self, rec: dict) -> dict:
+    def existing_keys(self) -> set[tuple]:
+        """Keys with a real (non-abstained) forecast. The key includes the kickoff time, so a
+        rescheduled fixture can be forecast again for its new date. An abstention does not
+        block a later forecast in the same horizon (the abstention stays on record)."""
+        return {(r["fixture_id"], r["model"], r["model_version"], r["horizon"],
+                 r["kickoff_utc"])
+                for r in self.records() if r["kind"] == "forecast" and not r["abstained"]}
+
+    def _abstention_keys(self) -> set[tuple]:
+        return {(r["fixture_id"], r["model"], r["model_version"], r["horizon"],
+                 r["kickoff_utc"], tuple(r.get("abstain_reasons") or ()))
+                for r in self.records() if r["kind"] == "forecast" and r["abstained"]}
+
+    def add_forecast(self, rec: dict) -> dict | None:
         need = ("fixture_id", "kickoff_utc", "forecast_time_utc", "horizon", "model",
                 "model_version", "config_hash", "code_fingerprint", "data", "warnings",
                 "abstained")
@@ -138,19 +212,33 @@ class Ledger:
             raise LedgerError(f"forecast record missing {missing}")
         ft = require_utc(pd.Timestamp(rec["forecast_time_utc"]).to_pydatetime())
         ko = require_utc(pd.Timestamp(rec["kickoff_utc"]).to_pydatetime())
+        now = require_utc(self.clock())
         if not ft < ko:
             raise LedgerError("a forecast must be made strictly before kickoff")
+        if not now < ko:
+            raise LedgerError("the ledger clock is at or after kickoff")
+        if abs(now - ft) > MAX_CLOCK_SKEW:
+            raise LedgerError(f"forecast time {ft.isoformat()} differs from the real time "
+                              f"{now.isoformat()} by more than {MAX_CLOCK_SKEW}: back-dated "
+                              "or future-dated forecasts are not prospective")
         if rec.get("is_synthetic"):
             raise LedgerError("synthetic inputs cannot enter the prospective ledger")
         for s in rec["data"].get("snapshots", []):
             if require_utc(datetime.fromisoformat(s["observed_at_utc"])) >= ft:
                 raise LedgerError("an input snapshot was observed at or after the forecast time")
-        key = (rec["fixture_id"], rec["model"], rec["model_version"], rec["horizon"])
-        if key in self.existing_keys():
-            raise LedgerError(f"already recorded: {key}")
         if not rec["abstained"] and "markets" not in rec:
             raise LedgerError("a non-abstained forecast needs its distribution")
-        return self._append({"kind": "forecast", **rec})
+        rec = {**rec, "kickoff_utc": ko.isoformat()}
+        key = (rec["fixture_id"], rec["model"], rec["model_version"], rec["horizon"],
+               rec["kickoff_utc"])
+
+        def check():
+            if key in self.existing_keys():
+                raise LedgerError(f"already recorded: {key}")
+        if rec["abstained"] and (*key, tuple(rec.get("abstain_reasons") or ())) in \
+                self._abstention_keys():
+            return None  # the same abstention is already on record
+        return self._append("forecast", rec, check)
 
     def add_outcome(self, *, fixture_id: str, fthg: int, ftag: int, status: str,
                     observed_at_utc: datetime, snapshot_id: str | None, source: str,
@@ -159,13 +247,15 @@ class Ledger:
         obs = require_utc(observed_at_utc)
         if not obs > require_utc(kickoff_utc):
             raise LedgerError("an outcome must be observed after kickoff")
+        if obs > require_utc(self.clock()) + MAX_CLOCK_SKEW:
+            raise LedgerError("an outcome cannot be observed in the future")
         latest = self.outcomes().get(fixture_id)
         if latest and (latest["fthg"], latest["ftag"], latest["status"]) == (fthg, ftag, status):
             return None
-        return self._append({"kind": "outcome", "fixture_id": fixture_id, "fthg": int(fthg),
-                             "ftag": int(ftag), "status": status, "observed_at_utc": obs,
-                             "snapshot_id": snapshot_id, "source": source,
-                             "correction": latest is not None})
+        return self._append("outcome", {
+            "fixture_id": fixture_id, "fthg": int(fthg), "ftag": int(ftag), "status": status,
+            "observed_at_utc": obs, "snapshot_id": snapshot_id, "source": source,
+            "kickoff_utc": require_utc(kickoff_utc), "correction": latest is not None})
 
     # -- views -------------------------------------------------------------------------------
     def forecasts(self) -> pd.DataFrame:
@@ -201,14 +291,19 @@ class Ledger:
         oc = self.outcomes()
         f["fthg"] = f["fixture_id"].map(lambda x: oc.get(x, {}).get("fthg"))
         f["ftag"] = f["fixture_id"].map(lambda x: oc.get(x, {}).get("ftag"))
-        f = f[f["fthg"].notna()].copy()
+        played_ko = f["fixture_id"].map(lambda x: oc.get(x, {}).get("kickoff_utc"))
+        # A forecast made for a kickoff that was later moved is void, not scored.
+        same = pd.to_datetime(played_ko, utc=True) == f["kickoff_utc"]
+        f = f[f["fthg"].notna() & same].copy()
         if f.empty:
             return f
-        recs = {(r["fixture_id"], r["model"], r["model_version"], r["horizon"]): r
-                for r in self.records() if r["kind"] == "forecast"}
+        recs = {(r["fixture_id"], r["model"], r["model_version"], r["horizon"],
+                 pd.Timestamp(r["kickoff_utc"])): r
+                for r in self.records() if r["kind"] == "forecast" and not r["abstained"]}
         exact = []
         for row in f.itertuples():
-            m = recs[(row.fixture_id, row.model, row.model_version, row.horizon)]["score_matrix"]
+            m = recs[(row.fixture_id, row.model, row.model_version, row.horizon,
+                      row.kickoff_utc)]["score_matrix"]
             g = len(m) - 1
             exact.append(m[min(int(row.fthg), g)][min(int(row.ftag), g)])
         f["p_score_actual"] = exact

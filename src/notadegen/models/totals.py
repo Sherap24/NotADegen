@@ -72,7 +72,8 @@ class TotalsShrinkModel(ScoreModel):
 
     def config(self) -> dict:
         return {**self.base.config(), "totals_shrink": self.cfg.totals_shrink,
-                "league_half_life_days": self.cfg.league_half_life_days}
+                "league_half_life_days": self.cfg.league_half_life_days,
+                "league_window_days": self.cfg.league_window_days}
 
     def fit(self, train: pd.DataFrame, as_of: pd.Timestamp) -> TotalsShrinkModel:
         self.base.fit(train, as_of)

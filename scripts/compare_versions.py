@@ -1,12 +1,12 @@
-"""Paired comparison of Baseline v2 against frozen Baseline v1 on a saved split.
+"""Paired comparison of a later model version against frozen Baseline v1 on a saved split.
 
-Reads data/reports/predictions_<split>.csv (v1) and predictions_<split>_baseline_v2.csv (v2),
+Reads data/reports/predictions_<split>.csv (v1) and predictions_<split>_<version>.csv,
 which come from `notadegen evaluate`. It does not refit any model. For every model family and
-metric it reports the mean of the per-match difference v2 - v1 (negative means v2 has lower
+metric it reports the mean of the per-match difference new - v1 (negative means new has lower
 loss) with a 95% interval from a week-block bootstrap. Both versions are scored on the same
 fixtures.
 
-    uv run python scripts/compare_versions.py validation
+    uv run python scripts/compare_versions.py validation [baseline_v2_1|baseline_v2]
 """
 
 from __future__ import annotations
@@ -21,9 +21,9 @@ METRICS = ["logloss_1x2", "rps_1x2", "logloss_total", "logloss_over_2_5", "loglo
            "logloss_exact_score"]
 
 
-def compare(split: str, n_boot: int = 1000) -> pd.DataFrame:
+def compare(split: str, version: str = "baseline_v2_1", n_boot: int = 1000) -> pd.DataFrame:
     a = pd.read_csv(f"data/reports/predictions_{split}.csv", parse_dates=["kickoff_utc"])
-    b = pd.read_csv(f"data/reports/predictions_{split}_baseline_v2.csv",
+    b = pd.read_csv(f"data/reports/predictions_{split}_{version}.csv",
                     parse_dates=["kickoff_utc"])
     rows = []
     for fam in sorted(set(a["model"]) & set(b["model"])):
@@ -46,5 +46,5 @@ def compare(split: str, n_boot: int = 1000) -> pd.DataFrame:
 
 if __name__ == "__main__":
     split = sys.argv[1]
-    out = compare(split)
+    out = compare(split, sys.argv[2] if len(sys.argv) > 2 else "baseline_v2_1")
     print(out.to_string())

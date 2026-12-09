@@ -81,7 +81,8 @@ def load_eval_reports(base: Path | None = None) -> dict[str, dict]:
     '<split> (v2)'."""
     out = {}
     for split in EVAL_SPLITS:
-        for sfx, label in (("", split), ("_baseline_v2", f"{split} (v2)")):
+        for sfx, label in (("", split), ("_baseline_v2", f"{split} (v2)"),
+                           ("_baseline_v2_1", f"{split} (v2.1)")):
             rep = read_json((base or data_dir()) / "reports" / f"eval_{split}{sfx}.json")
             if rep is not None:
                 out[label] = rep
