@@ -28,7 +28,7 @@ the network-blocked data checks; stopped for independent review. M1 not started.
 ## Test and CI results
 
 - Local: `uv run pytest` -> 65 passed; `uv run ruff check .` -> clean; schema doc in sync.
-- GitHub Actions: see the run for the pushed commit on `m0-foundations`.
+- GitHub Actions: run [48258993380](https://github.com/Sherap24/NotADegen/actions/runs/48258993380) on commit `ffcacc7` -> success (lint, schema-doc drift check, tests).
 
 ## Verified findings worth knowing
 
