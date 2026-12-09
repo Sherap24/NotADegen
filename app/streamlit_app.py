@@ -423,6 +423,12 @@ def section_ledger(base: Path) -> None:
                 "hash-chained ledger and scored only after the result is observed. This is "
                 "separate from retrospective backtests (Model evaluation) and from the "
                 "previously frozen Baseline v1 test run.")
+    last = dd.read_json(Path(base) / "reports" / "last_run.json")
+    if last:
+        msg = (f"Last scheduled run {last.get('started_at_utc', '?')[:19]} UTC: "
+               f"{'OK' if last.get('ok') else 'problems'}")
+        (st.caption if last.get("ok") else st.warning)(msg + "".join(
+            f"; {e}" for e in last.get("errors", [])[:3]))
     ov = intel.ledger_overview(base)
     if not ov["exists"]:
         st.info("No ledger yet. Record forecasts with `uv run notadegen collect` "

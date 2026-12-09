@@ -1,0 +1,193 @@
+"""One unattended collection run, for Windows Task Scheduler (or cron).
+
+``notadegen scheduled-run`` does, in order, and never lets one failed step hide the others:
+
+1. Take a run lock (``data/locks/scheduled_run.lock``) so overlapping runs exit at once instead of
+   queueing. A lock older than ``STALE_LOCK`` (a crashed or killed run) is taken over and the
+   takeover is logged.
+2. Refresh football-data.org (matches + standings, 2 requests) with the client's own retries.
+   A network or API failure is logged; collection still runs on the snapshots already held,
+   and the freshness rules then decide whether forecasts abstain.
+3. Append outcomes and forecasts to the ledger (``collect``). DuckDB is only read, read-only,
+   with retries if another process is writing (for example a manual ``ingest``).
+4. Verify the ledger chain and back it up: a dated copy under ``data/backups/`` (keeps the last
+   ``BACKUP_KEEP``) and, if ``NOTADEGEN_BACKUP_DIR`` is set (for example a OneDrive folder), a
+   second copy there. A backup is refused if the ledger fails verification, so a damaged file
+   never overwrites good copies.
+5. Write ``data/reports/last_run.json`` (status, timings, counts, errors) for the dashboard, and
+   append to a size-rotated log ``data/logs/collect.log``.
+
+The computer does not need to stay awake: each run is independent. A run after a sleep simply
+records forecasts in whatever horizon bucket each fixture is now in, with its true lead time;
+missed buckets stay missing and are visible in the ledger counts.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import os
+import shutil
+import time
+import traceback
+from datetime import UTC, datetime, timedelta
+from logging.handlers import RotatingFileHandler
+from pathlib import Path
+
+STALE_LOCK = timedelta(minutes=45)
+BACKUP_KEEP = 30
+DB_RETRIES = 5
+
+
+class RunLocked(RuntimeError):
+    pass
+
+
+def _logger(data_dir: Path) -> logging.Logger:
+    log_dir = data_dir / "logs"
+    log_dir.mkdir(parents=True, exist_ok=True)
+    log = logging.getLogger(f"notadegen.scheduled.{data_dir.resolve()}")
+    log.setLevel(logging.INFO)
+    log.propagate = False
+    if not any(isinstance(h, RotatingFileHandler) for h in log.handlers):
+        h = RotatingFileHandler(log_dir / "collect.log", maxBytes=2_000_000, backupCount=5,
+                                encoding="utf-8")
+        h.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+        log.addHandler(h)
+        sh = logging.StreamHandler()
+        sh.setFormatter(logging.Formatter("%(levelname)s %(message)s"))
+        log.addHandler(sh)
+    return log
+
+
+def acquire_run_lock(data_dir: Path, now: datetime, log: logging.Logger) -> Path:
+    lock = data_dir / "locks" / "scheduled_run.lock"
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    except FileExistsError:
+        try:
+            started = datetime.fromisoformat(json.loads(lock.read_text())["started_at_utc"])
+        except (OSError, ValueError, KeyError):
+            started = datetime.fromtimestamp(lock.stat().st_mtime, UTC)
+        if now - started < STALE_LOCK:
+            raise RunLocked(f"another run started at {started.isoformat()} is active") from None
+        log.warning("taking over a stale run lock from %s", started.isoformat())
+        lock.unlink(missing_ok=True)
+        fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    os.write(fd, json.dumps({"pid": os.getpid(), "started_at_utc": now.isoformat()}).encode())
+    os.close(fd)
+    return lock
+
+
+def backup_ledger(ledger_path: Path, data_dir: Path, now: datetime, log: logging.Logger,
+                  extra_dir: str | None = None) -> list[str]:
+    from notadegen.ledger import Ledger
+    if not ledger_path.exists():
+        return []
+    ok, msg, head = Ledger(ledger_path).verify()
+    if not ok:
+        log.error("ledger failed verification (%s): backups NOT updated", msg)
+        return []
+    name = f"forecasts-{now:%Y%m%dT%H%M%SZ}-{head[:8]}.jsonl"
+    out = []
+    targets = [data_dir / "backups"] + ([Path(extra_dir)] if extra_dir else [])
+    for d in targets:
+        try:
+            d.mkdir(parents=True, exist_ok=True)
+            dest = d / name
+            shutil.copy2(ledger_path, dest)
+            out.append(str(dest))
+            old = sorted(d.glob("forecasts-*.jsonl"))[:-BACKUP_KEEP]
+            for p in old:
+                p.unlink(missing_ok=True)
+        except OSError as exc:
+            log.error("backup to %s failed: %s", d, exc)
+    return out
+
+
+def _with_db_retries(fn, log: logging.Logger, sleep=time.sleep):
+    last = None
+    for i in range(DB_RETRIES):
+        try:
+            return fn()
+        except Exception as exc:  # duckdb.IOException when a writer holds the lock
+            if "lock" not in str(exc).lower():
+                raise
+            last = exc
+            log.warning("database busy (%s); retry %d/%d", exc, i + 1, DB_RETRIES)
+            sleep(5 * (i + 1))
+    raise RuntimeError(f"database stayed locked: {last}")
+
+
+def scheduled_run(data_dir: Path, *, competition: str = "PL", fetch: bool = True,
+                  now_fn=lambda: datetime.now(UTC)) -> dict:
+    from notadegen.ingest import football_data_org as fdo
+    from notadegen.ledger import Ledger
+    from notadegen.prospective import build_inputs, collect, load_model_sets, record_outcomes
+    from notadegen.snapshots import SnapshotStore
+    from notadegen.store import DB_NAME, latest_run, read_tables
+
+    data_dir = Path(data_dir)
+    log = _logger(data_dir)
+    started = now_fn()
+    status = {"started_at_utc": started.isoformat(), "steps": {}, "errors": [], "ok": False}
+    try:
+        lock = acquire_run_lock(data_dir, started, log)
+    except RunLocked as exc:
+        log.info("skipped: %s", exc)
+        return {**status, "skipped": str(exc)}
+    try:
+        db = data_dir / DB_NAME
+        if not db.exists():
+            raise RuntimeError(f"no database at {db}; run `notadegen ingest` once")
+        tables = _with_db_retries(lambda: read_tables(db), log)
+        run = _with_db_retries(lambda: latest_run(db), log)
+        store = SnapshotStore(data_dir)
+        if fetch:
+            try:
+                key = fdo.load_api_key()
+                client = fdo.FootballDataOrgClient(key, store)
+                cur = fdo.fetch_current(client, {t["team_id"] for t in tables["team"]},
+                                        competition=competition)
+                a = cur.assessment
+                status["steps"]["fetch"] = {"ok": a.ok, "requests": client.requests_sent,
+                                            "fixtures": a.n_fixtures, "errors": a.errors,
+                                            "warnings": a.warnings}
+                log.info("fetched %d fixtures in %d requests; checks ok=%s", a.n_fixtures,
+                         client.requests_sent, a.ok)
+                for m in a.errors + a.warnings:
+                    log.warning("check: %s", m)
+            except (fdo.CredentialsMissing, fdo.ApiError, fdo.SchemaError, OSError) as exc:
+                msg = f"fetch failed: {exc}"
+                status["errors"].append(msg)
+                status["steps"]["fetch"] = {"ok": False, "error": str(exc)}
+                log.error("%s (continuing with snapshots already held)", msg)
+        led = Ledger(data_dir / "ledger" / "forecasts.jsonl", clock=now_fn)
+        inputs = build_inputs(tables, run, store, now_fn())
+        n_out = record_outcomes(led, inputs)
+        summary = collect(led, inputs, load_model_sets())
+        summary["outcomes_appended"] = n_out
+        summary["abstain_reasons"] = inputs.errors
+        status["steps"]["collect"] = summary
+        log.info("collect: %s", json.dumps({k: v for k, v in summary.items()
+                                            if k != "abstain_reasons"}))
+        for e in inputs.errors:
+            log.warning("abstain reason: %s", e)
+        ok, msg, head = led.verify()
+        status["steps"]["ledger"] = {"ok": ok, "message": msg, "head": head,
+                                     "records": len(led.records()) if ok else None}
+        status["steps"]["backup"] = backup_ledger(led.path, data_dir, now_fn(), log,
+                                                  os.environ.get("NOTADEGEN_BACKUP_DIR"))
+        status["ok"] = ok and not status["errors"]
+    except Exception as exc:  # noqa: BLE001 - an unattended run must always report
+        status["errors"].append(f"{type(exc).__name__}: {exc}")
+        log.error("run failed: %s\n%s", exc, traceback.format_exc())
+    finally:
+        lock.unlink(missing_ok=True)
+        status["finished_at_utc"] = now_fn().isoformat()
+        rep = data_dir / "reports"
+        rep.mkdir(parents=True, exist_ok=True)
+        (rep / "last_run.json").write_text(json.dumps(status, indent=1, default=str),
+                                           encoding="utf-8")
+    return status

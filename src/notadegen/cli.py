@@ -16,6 +16,7 @@ collect            record prospective forecasts (or abstentions) in the append-o
 record-outcomes    append observed results for ledger fixtures
 ledger             verify the ledger hash chain and print prospective metrics
 tune-v2            dev-split selection of the Baseline v2 totals shrinkage
+scheduled-run      one unattended run: lock, fetch, collect, verify, back up, log
 """
 
 from __future__ import annotations
@@ -451,6 +452,14 @@ def cmd_tune_v2(args) -> int:
     return 0
 
 
+def cmd_scheduled_run(args) -> int:
+    from notadegen.scheduled import scheduled_run
+    st = scheduled_run(data_dir(args), fetch=not args.no_fetch)
+    if st.get("skipped"):
+        return 0
+    return 0 if st["ok"] else 1
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="notadegen")
     ap.add_argument("--data-dir", default=None, help="default: $NOTADEGEN_DATA_DIR or ./data")
@@ -503,6 +512,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--n-boot", type=int, default=500)
     p.set_defaults(func=cmd_ledger)
     sub.add_parser("tune-v2").set_defaults(func=cmd_tune_v2)
+    p = sub.add_parser("scheduled-run", help="lock, fetch, collect, verify, back up, log")
+    p.add_argument("--no-fetch", action="store_true", help="skip the football-data.org refresh")
+    p.set_defaults(func=cmd_scheduled_run)
     args = ap.parse_args(argv)
     return args.func(args)
 

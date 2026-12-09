@@ -86,12 +86,36 @@ forecast but do not stop it.
 
 ## Scheduling on Windows
 
-`scripts/register_collect_task.ps1` registers a Windows Task Scheduler job that runs
-`fetch-current` and then `collect` every hour from 08:05 to 23:05, logging to
-`data\collect.log`. Run it once from the repository folder in
-PowerShell. Remove the job with `Unregister-ScheduledTask -TaskName NotADegenCollect`. A GitHub
-Actions schedule is not used: the ledger must persist between runs, and committing forecast
-data or storing the key in GitHub was not approved.
+**Setup.** Run once from the repository folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\register_collect_task.ps1
+# optional off-machine ledger copies (e.g. OneDrive):
+powershell -ExecutionPolicy Bypass -File scripts\register_collect_task.ps1 -BackupDir "$env:OneDrive\NotADegenBackups"
+Start-ScheduledTask -TaskName NotADegenCollect      # test run now
+Get-Content data\logs\collect.log -Tail 20
+```
+
+The task calls `scripts\collect_once.ps1`, which runs `uv run --locked notadegen scheduled-run`.
+
+| Concern | Handling |
+| --- | --- |
+| PATH | The full path to `uv.exe` is stored at registration, because scheduled tasks don't see the interactive PATH. If uv moves, the wrapper logs an error to `data\logs\task_wrapper.log`; re-run the registration |
+| Computer asleep or off | Triggers hourly 08:05-23:05 and at log-on, with *StartWhenAvailable*, so a missed run starts when the PC is back. Each run is independent. Missed horizons are **not** back-filled: forecasts always carry their true lead time, and gaps show in the ledger counts. The owner does not need to keep the PC awake, but forecasts are only made while it is on |
+| Overlapping runs | The Task Scheduler option *IgnoreNew* plus the program's own run lock (`data\locks\scheduled_run.lock`). An overlapping run exits immediately. A lock older than 45 minutes (crashed run) is taken over and logged. The ledger also has its own append lock |
+| Network or API failure | The client retries 429, 5xx and timeouts. If the fetch still fails, the error is logged and collection runs on the snapshots already held. The freshness rules then decide whether to abstain (stale data over 24 h makes forecasts abstain) |
+| Database concurrency | Collection opens DuckDB read-only. If a writer (`ingest`) holds the lock, it retries 5 times with back-off |
+| Logging | `data\logs\collect.log` is rotated (2 MB × 5). `task_stdout.log` and `task_wrapper.log` record exit codes. `data\reports\last_run.json` holds the last status, shown on the Prospective ledger page |
+| Ledger backups | After each run the ledger is verified and copied to `data\backups\` (last 30 copies), and to `NOTADEGEN_BACKUP_DIR` if set. A ledger that fails verification is **never** backed up, so damage can't overwrite good copies |
+| Credentials | Read from the local `.env` by the program. Not stored in the task or logs. The task runs as you, only while you are logged on, with no stored password |
+| Run time | 30-minute limit. Runs on battery. Requires a network connection |
+
+Remove the task with `Unregister-ScheduledTask -TaskName NotADegenCollect -Confirm:$false`.
+
+**Limits.** Forecasts are only made while the PC is on. A cloud alternative, a scheduled GitHub
+Actions workflow, is not used: it would need the API key stored as a GitHub secret and a
+persistent home for the ledger (for example committing it to a data branch). That is an owner
+decision.
 
 ## Evaluation
 
