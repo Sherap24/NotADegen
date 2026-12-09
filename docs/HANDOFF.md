@@ -39,6 +39,9 @@ The previous handoff, for M1/M2, is in git history at `418d999:docs/HANDOFF.md`.
 Run `uv run notadegen audit-current` on Windows after a fetch, and share the printed summary (or
 `data/reports/current_audit.json`; it holds no credentials). This is the first check of the live
 data against history; it has only been tested on synthetic data so far.
+Also run `uv run notadegen probe-fields` (one API request). It reports which lineup and statistics
+fields your football-data.org plan returns, as statuses without any values
+(docs/research/stats_coverage.md).
 
 ## What was built
 

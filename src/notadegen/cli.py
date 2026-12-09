@@ -18,6 +18,7 @@ ledger             verify the ledger hash chain and print prospective metrics
 tune-v2            dev-split selection of the Baseline v2 totals shrinkage
 cl-ingest          Champions League history 2011/12-2025/26 (separate from the PL tables)
 cl-evaluate        Champions League backtest (own splits, config and test log)
+probe-fields       one request: which lineup/statistics fields your football-data.org plan returns
 audit-current      live football-data.org data vs history: conflicts, identity, freshness
 scheduled-run      one unattended run: lock, fetch, collect, verify, back up, log
 """
@@ -526,6 +527,33 @@ def cmd_cl_evaluate(args) -> int:
     return 0
 
 
+def cmd_probe_fields(args) -> int:
+    from notadegen.audit.fdo_probe import probe
+    from notadegen.ingest import football_data_org as fdo
+    store = _store(args)
+    url = fdo.FootballDataOrgClient.url(f"competitions/{args.competition}/matches")
+    snap = fdo.latest_snapshot(store, url)
+    if snap is None:
+        sys.exit(f"no stored {args.competition} matches snapshot: run "
+                 f"`notadegen fetch-current --competition {args.competition}` first")
+    try:
+        client = fdo.FootballDataOrgClient(fdo.load_api_key(), store)
+        rep = probe(client, args.competition, json.loads(store.read(snap)))
+    except fdo.CredentialsMissing as exc:
+        sys.exit(str(exc))
+    except fdo.ApiError as exc:
+        sys.exit(f"football-data.org request failed: {exc}")
+    path = reports_dir(args) / f"fdo_field_probe_{args.competition}.json"
+    path.write_text(json.dumps(rep, indent=1), encoding="utf-8")
+    if "error" in rep:
+        sys.exit(rep["error"])
+    for name, cov in rep["single_match_endpoint"].items():
+        extra = f" {cov['keys_found']}" if cov.get("keys_found") else ""
+        print(f"{name:24s} {cov['status']:10s} {cov['meaning']}{extra}")
+    print(f"{rep['requests_sent']} request(s); report {path} (no values, safe to share)")
+    return 0
+
+
 def cmd_audit_current(args) -> int:
     from notadegen.audit.current import audit_current
     from notadegen.timeutil import utc_now
@@ -614,6 +642,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--confirm-frozen", default=None)
     p.add_argument("--n-boot", type=int, default=1000)
     p.set_defaults(func=cmd_cl_evaluate)
+    p = sub.add_parser("probe-fields", help="which lineup/stat fields your API plan returns")
+    p.add_argument("--competition", default="PL")
+    p.set_defaults(func=cmd_probe_fields)
     p = sub.add_parser("audit-current", help="live data vs history: conflicts, identity, time")
     p.add_argument("--competition", default="PL")
     p.set_defaults(func=cmd_audit_current)

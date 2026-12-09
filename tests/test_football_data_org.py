@@ -246,3 +246,29 @@ def test_fetch_current_end_to_end_with_fake_transport(store, fixtures_dir):
     current = fdo.FootballDataOrgClient.url("competitions/PL/matches")
     assert fdo.latest_snapshot(store, current) is None
     assert c.requests_sent == 2 and timedelta(0) <= c.cache_ttl
+
+
+def test_field_probe_reports_statuses_not_values(store):
+    import json as _json
+
+    from notadegen.audit.fdo_probe import field_coverage, latest_finished_id, probe
+    doc = {"matches": [
+        {"id": 1, "status": "FINISHED", "utcDate": "2030-09-01T14:00:00Z"},
+        {"id": 2, "status": "FINISHED", "utcDate": "2030-09-20T14:00:00Z"},
+        {"id": 3, "status": "TIMED", "utcDate": "2030-10-20T14:00:00Z"}]}
+    assert latest_finished_id(doc) == 2
+    detail = {"id": 2, "homeTeam": {"lineup": [], "statistics": {"corner_kicks": 7}},
+              "goals": [{"minute": 3, "scorer": {"name": "Secret Player"}}],
+              "score": {"halfTime": {"home": 0, "away": 0}}}
+    body = fdo.Response(200, {"content-type": "application/json"},
+                        _json.dumps(detail).encode())
+    c, _ = _client(store, FakeTransport([body]))
+    rep = probe(c, "PL", doc)
+    cov = rep["single_match_endpoint"]
+    assert cov["homeTeam.lineup"]["status"] == "empty"
+    assert cov["goals"]["status"] == "1 items"
+    assert cov["bookings"]["status"] == "absent"
+    assert cov["homeTeam.statistics"]["keys_found"] == ["corner_kicks"]
+    assert rep["requests_sent"] == 1
+    assert "Secret Player" not in _json.dumps(rep)
+    assert field_coverage({})["goals"]["status"] == "absent"
