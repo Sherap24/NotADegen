@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-SCHEMA_VERSION = "0.1.0"
+SCHEMA_VERSION = "0.2.0"
 
 
 @dataclass(frozen=True)
@@ -259,6 +259,37 @@ TABLES: tuple[Table, ...] = (
             C("uncertainty", "VARCHAR", False, "'confirmed' | 'reported' | 'speculative'."),
         ),
         ("item_id", "source"),
+    ),
+    Table(
+        "data_issue",
+        "A data-quality finding from validation or cross-source reconciliation. Deterministic: "
+        "a rebuild from the same snapshots yields the same issues.",
+        (
+            C("issue_id", "VARCHAR", False, "Hash of check, fixture, season and detail."),
+            C("check_name", "VARCHAR", False, "e.g. 'reconcile_ft', 'league_pairs', 'ht_missing'."),
+            C("severity", "VARCHAR", False, "'error' (row excluded) | 'warning' | 'info'."),
+            C("season_id", "VARCHAR"),
+            C("fixture_id", "VARCHAR"),
+            C("detail", "VARCHAR", False),
+        ),
+        ("issue_id",),
+        provenance=False,
+    ),
+    Table(
+        "ingest_run",
+        "One pipeline build: which snapshots went in and the hashes of what came out.",
+        (
+            C("run_id", "VARCHAR", False),
+            C("started_at_utc", "TIMESTAMPTZ", False),
+            C("snapshot_ids", "VARCHAR", False, "JSON list of input snapshot IDs."),
+            C("source_refs", "VARCHAR", False, "JSON: source repository -> commit used."),
+            C("content_hash", "VARCHAR", False, "Hash of all canonical tables, excluding "
+              "retrieval times; identical across machines for the same source files."),
+            C("table_hashes", "VARCHAR", False, "JSON: table -> content hash."),
+            C("code_version", "VARCHAR", False),
+        ),
+        ("run_id",),
+        provenance=False,
     ),
     Table(
         "forecast",

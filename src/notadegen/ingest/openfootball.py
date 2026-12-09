@@ -44,6 +44,7 @@ class TeamResolver:
     """Maps provider team strings to stable team IDs and records every mapping used."""
 
     overrides: dict[str, str] = field(default_factory=dict)  # provider string -> canonical key
+    provider: str = SOURCE
     mappings: dict[str, str] = field(default_factory=dict)  # provider string -> team_id
 
     def resolve(self, provider_name: str) -> str:
@@ -56,7 +57,8 @@ class TeamResolver:
 
     def mapping_rows(self) -> list[dict]:
         return [
-            {"entity_type": "team", "internal_id": tid, "provider": SOURCE, "provider_key": name,
+            {"entity_type": "team", "internal_id": tid, "provider": self.provider,
+             "provider_key": name,
              "valid_from": None, "valid_to": None}
             for name, tid in sorted(self.mappings.items())
         ]
@@ -89,7 +91,10 @@ def parse_matches(
     kickoff_tz: str,
     snapshot: Snapshot,
     resolver: TeamResolver,
+    key_round: bool = True,
 ) -> ParseResult:
+    """Parse one football.json file. ``key_round=False`` for leagues, where a (season, home,
+    away) pair is unique and the round label must not change a fixture's ID."""
     doc = json.loads(raw)
     fixtures, results, issues = [], [], []
     prov = {
@@ -104,7 +109,8 @@ def parse_matches(
         # Round is part of the key: in cups the same home/away pair can meet twice in a season
         # (league phase, then knockout). A postponed match keeps its round, so its ID is stable.
         fixture_id = ids.make_id(
-            "fixture", ids.fixture_key(competition_id, season_id, home, away, m.get("round"))
+            "fixture", ids.fixture_key(competition_id, season_id, home, away,
+                            m.get("round") if key_round else None)
         )
         day = date.fromisoformat(m["date"])
         hhmm = m.get("time") or None

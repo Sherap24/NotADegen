@@ -10,7 +10,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -24,5 +24,36 @@ jobs:
         run: |
           uv run python scripts/gen_schema_doc.py
           git diff --exit-code docs/schema.md
-      - name: Tests
+      - name: Tests (synthetic data only)
         run: uv run pytest
+
+  real-data:
+    # Builds the pipeline from the pinned, CC0-licensed openfootball commits and checks that the
+    # result is byte-identical to the build recorded in docs (cross-machine reproducibility).
+    # Data stays on the runner; nothing is uploaded or committed.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: test
+    env:
+      EXPECTED_CONTENT_HASH: ff72d2121ac77651dce80e30bc2a21d69952b4bef65a4bcfe05af22f1fd8d21e
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv sync --locked
+      - name: Ingest pinned openfootball sources
+        run: uv run notadegen ingest
+      - name: Rebuild from raw snapshots
+        run: uv run notadegen verify
+      - name: Content hash matches the documented build
+        run: |
+          uv run python -c "
+          import json, os
+          r = json.load(open('data/reports/ingest_report.json'))
+          got, want = r['run']['content_hash'], os.environ['EXPECTED_CONTENT_HASH']
+          print('content hash', got)
+          assert got == want, f'expected {want}'
+          "
+      - name: Validation-split evaluation (frozen config)
+        run: uv run notadegen evaluate --split validation --n-boot 200

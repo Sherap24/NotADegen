@@ -1,4 +1,4 @@
-# Canonical schema (version 0.1.0)
+# Canonical schema (version 0.2.0)
 
 Generated from `src/notadegen/schema.py` by `scripts/gen_schema_doc.py`. Do not edit by hand.
 
@@ -24,9 +24,14 @@ Generated from `src/notadegen/schema.py` by `scripts/gen_schema_doc.py`. Do not 
 - **Odds are benchmarks, never features.** `quote_type` is one of
   `opening`, `pre_closing`, `closing`, `unknown`; football-data.co.uk only has opening and
   closing sets from 2019/20, so earlier quotes are `pre_closing`.
-- **Temporal snapshots.** `snapshot` stores observation, publication and event times. Historical
-  forecasts may only use snapshots observed strictly before `forecast_time_utc`
-  (`notadegen.snapshots.available_as_of`; enforced by tests).
+- **Temporal snapshots.** `snapshot` stores real observation (retrieval), publication and event
+  times; observation times are never back-dated. What a forecast may use is decided by an
+  explicit availability policy (`notadegen.availability`): *prospective* forecasts need data
+  observed before `forecast_time_utc`; *retrospective* backtests on files downloaded later use
+  each event's derived availability time (kickoff + match window + publication delay). See
+  docs/availability.md.
+- **Reconciled rows.** `fixture` and `result` hold one row per source plus a `reconciled` row
+  (`snapshot_id` NULL) built by documented precedence rules; conflicts go to `data_issue`.
 - **Missing is explicit.** NULL plus a `missing_reason` where the table has one; never zero.
 - **Extensible.** Team statistics are long-format (`team_match_stat.stat`), so corners, cards or
   xG need no schema change. Player tables exist now and stay empty until M6.
@@ -290,6 +295,37 @@ Primary key: `item_id, source`
 | `snapshot_id` | VARCHAR | yes | Raw snapshot the row was parsed from (NULL if derived). |
 | `retrieved_at_utc` | TIMESTAMPTZ | no | When the source data was observed. |
 | `schema_version` | VARCHAR | no | SCHEMA_VERSION used when the row was written. |
+
+### `data_issue`
+
+A data-quality finding from validation or cross-source reconciliation. Deterministic: a rebuild from the same snapshots yields the same issues.
+
+Primary key: `issue_id`
+
+| Column | Type | Null | Notes |
+| --- | --- | --- | --- |
+| `issue_id` | VARCHAR | no | Hash of check, fixture, season and detail. |
+| `check_name` | VARCHAR | no | e.g. 'reconcile_ft', 'league_pairs', 'ht_missing'. |
+| `severity` | VARCHAR | no | 'error' (row excluded) | 'warning' | 'info'. |
+| `season_id` | VARCHAR | yes |  |
+| `fixture_id` | VARCHAR | yes |  |
+| `detail` | VARCHAR | no |  |
+
+### `ingest_run`
+
+One pipeline build: which snapshots went in and the hashes of what came out.
+
+Primary key: `run_id`
+
+| Column | Type | Null | Notes |
+| --- | --- | --- | --- |
+| `run_id` | VARCHAR | no |  |
+| `started_at_utc` | TIMESTAMPTZ | no |  |
+| `snapshot_ids` | VARCHAR | no | JSON list of input snapshot IDs. |
+| `source_refs` | VARCHAR | no | JSON: source repository -> commit used. |
+| `content_hash` | VARCHAR | no | Hash of all canonical tables, excluding retrieval times; identical across machines for the same source files. |
+| `table_hashes` | VARCHAR | no | JSON: table -> content hash. |
+| `code_version` | VARCHAR | no |  |
 
 ### `forecast`
 

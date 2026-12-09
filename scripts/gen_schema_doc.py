@@ -38,9 +38,14 @@ Generated from `src/notadegen/schema.py` by `scripts/gen_schema_doc.py`. Do not 
 - **Odds are benchmarks, never features.** `quote_type` is one of
   {", ".join(f"`{q}`" for q in QUOTE_TYPES)}; football-data.co.uk only has opening and
   closing sets from 2019/20, so earlier quotes are `pre_closing`.
-- **Temporal snapshots.** `snapshot` stores observation, publication and event times. Historical
-  forecasts may only use snapshots observed strictly before `forecast_time_utc`
-  (`notadegen.snapshots.available_as_of`; enforced by tests).
+- **Temporal snapshots.** `snapshot` stores real observation (retrieval), publication and event
+  times; observation times are never back-dated. What a forecast may use is decided by an
+  explicit availability policy (`notadegen.availability`): *prospective* forecasts need data
+  observed before `forecast_time_utc`; *retrospective* backtests on files downloaded later use
+  each event's derived availability time (kickoff + match window + publication delay). See
+  docs/availability.md.
+- **Reconciled rows.** `fixture` and `result` hold one row per source plus a `reconciled` row
+  (`snapshot_id` NULL) built by documented precedence rules; conflicts go to `data_issue`.
 - **Missing is explicit.** NULL plus a `missing_reason` where the table has one; never zero.
 - **Extensible.** Team statistics are long-format (`team_match_stat.stat`), so corners, cards or
   xG need no schema change. Player tables exist now and stay empty until M6.

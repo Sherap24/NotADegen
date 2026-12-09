@@ -1,49 +1,36 @@
-"""Download EPL season CSVs from football-data.co.uk into the snapshot store and print the
-field-by-season availability matrix.
+"""Print the field-by-season availability matrix for football-data.co.uk CSVs the owner has
+downloaded personally into a local folder.
 
-NOT RUN IN M0: football-data.co.uk is blocked by the M0 session's network policy, and its terms
-say the data is for private individuals and not for automated commercial or data-training use.
-Run only after Asahi confirms this private, non-commercial research use is acceptable, from an
-environment that allows the host. It is polite by design: one request at a time, a pause between
-requests, a generic User-Agent, and files already in the store are not fetched again.
+This script does not download anything. football-data.co.uk's terms exclude automated (bot,
+scraper or AI) collection for commercial or data-training products, so the project only reads
+files a person saved by hand. Files are expected to be named by season code, e.g. ``E0_2425.csv``
+or ``2425.csv`` (the four digits are the season). Nothing is copied into git.
 
-Usage: uv run python scripts/football_data_matrix.py --seasons 0001 1213 1920 2425 2526
+Usage: uv run python scripts/football_data_matrix.py --dir C:\\path\\to\\football-data
 """
 
 from __future__ import annotations
 
 import argparse
-import time
-import urllib.request
+import re
 from pathlib import Path
 
 from notadegen.audit.coverage import matrix_markdown, profile_csv
-from notadegen.snapshots import SnapshotStore
-from notadegen.timeutil import utc_now
-
-BASE = "https://www.football-data.co.uk/mmz4281/{season}/E0.csv"
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--seasons", nargs="+", required=True, help="e.g. 1920 for 2019/20")
-    ap.add_argument("--data-dir", default="data")
-    ap.add_argument("--pause", type=float, default=3.0)
+    ap.add_argument("--dir", required=True, help="folder with personally downloaded CSVs")
     args = ap.parse_args()
-
-    store = SnapshotStore(Path(args.data_dir))
-    have = {s.source_url: s for s in store.list()}
     profiles = {}
-    for code in args.seasons:
-        url = BASE.format(season=code)
-        snap = have.get(url)
-        if snap is None:
-            req = urllib.request.Request(url, headers={"User-Agent": "notadegen-research/0.0"})
-            with urllib.request.urlopen(req, timeout=60) as resp:
-                snap = store.save(resp.read(), url, utc_now(), content_type="text/csv")
-            time.sleep(args.pause)
-        label = f"20{code[:2]}/{code[2:]}" if code[:2] < "90" else f"19{code[:2]}/{code[2:]}"
-        profiles[label] = profile_csv(store.read(snap))
+    for path in sorted(Path(args.dir).glob("*.csv")):
+        m = re.search(r"(\d{2})(\d{2})", path.stem)
+        if not m:
+            print(f"skip {path.name}: no season code in the name")
+            continue
+        a, b = m.groups()
+        century = "19" if a > "90" else "20"
+        profiles[f"{century}{a}/{b}"] = profile_csv(path.read_bytes())
     print(matrix_markdown(profiles))
 
 
