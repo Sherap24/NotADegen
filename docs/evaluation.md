@@ -7,19 +7,20 @@ before the cut-off, kickoff − 24h. They are not prospective, live results.
 
 ## Headline
 
-- On **match outcome (1X2)** and **exact score**, Poisson, Dixon-Coles and Elo all beat the naive
-  league-average baseline in every split. 95% week-block bootstrap intervals of the paired
-  difference exclude zero in development, validation and the untouched 2025/26 test season.
+- On **match outcome (1X2)** and **exact score**, Poisson, Dixon-Coles and Elo beat the naive
+  league-average baseline in development, validation and the untouched 2025/26 test season: the
+  95% week-block bootstrap interval of every paired difference excludes zero. In the 60-match
+  2026/27 hold-out only Elo's interval excludes zero; Poisson's and Dixon-Coles' include it.
 - On **total goals, over 2.5 and both-teams-to-score**, no model reliably beats the naive
-  league rate: most intervals include zero. Elo is marginally better in development only. The
-  team-strength models are *over-confident* on totals (calibration slope about 0.5 for Poisson and
-  Dixon-Coles in development), so their totals/BTTS probabilities should not be trusted beyond the
+  league rate: in validation and test every interval includes zero (Elo is marginally better in
+  development only). Poisson and Dixon-Coles are *over-confident* on totals (calibration slope
+  about 0.5 in development), so their totals/BTTS probabilities should not be trusted beyond the
   league rate.
-- The three team models are statistically indistinguishable from each other (1X2 log loss means
-  within 0.002 in each split). Dixon-Coles adds nothing measurable over independent Poisson here:
-  its low-score correction rho is about -0.09 in fits at August 2010 and 2018 and about 0 at
-  August 2025, and moves few probabilities. The fitted home advantage also fell (log-rate 0.39 in
-  2010, 0.29 in 2018, 0.14 in 2025).
+- The three team models cannot be separated: every paired 1X2 log-loss interval between them
+  includes zero in every split (largest gap: Elo 0.006 worse than Poisson in validation,
+  interval -0.002 to +0.013). Dixon-Coles adds nothing measurable over independent Poisson. Its
+  low-score correction rho is about -0.09 in fits at August 2010 and 2018 and about 0 at August
+  2025. The fitted home advantage also fell (log-rate 0.39 in 2010, 0.29 in 2018, 0.14 in 2025).
 - 2025/26 (test) is harder than the validation seasons for every model, naive included (1X2 log
   loss 1.028 vs 0.956 for Dixon-Coles). The gap to naive shrinks from about 0.11 to 0.056 but stays
   significant. No claim of superiority over anything stronger than naive is made: no market odds
@@ -39,6 +40,15 @@ before the cut-off, kickoff − 24h. They are not prospective, live results.
 | Tuning | Grid on development only, objective = mean 1X2 log loss (`evaluation/protocol.py` `GRIDS`) |
 | Frozen config | `config/models.json`, hash `0d925f8ec499f73f`: naive 3-year window; Poisson and Dixon-Coles half-life 365 days, ridge 4; Elo K=15, HFA=50 |
 | Uncertainty | Paired differences vs naive with 95% percentile intervals from 1,000 bootstrap resamples of ISO-week blocks |
+
+**Test-set handling, stated plainly.** The configuration was frozen at 19:25:45 UTC; validation
+ran at 19:26:12 and the test split at 19:26:28, so the validation results were not inspected
+before the test split was opened (no decision depended on them). The test split was evaluated
+once, and nothing was tuned afterwards. After an independent review, reporting-only changes were
+made: pairwise model comparisons, no calibration slope for near-constant forecasts, and outcome
+columns hidden from `predict_matrix` (a no-op, re-verified bit-for-bit on validation). The test
+metrics were then re-summarised from the saved forecasts (`notadegen report`) without refitting.
+Future test runs also log a code fingerprint, the data content hash and the policy.
 
 Development metrics are in-sample for model selection (the grid was chosen on them); validation and
 test are not. Tuning results: Poisson/Dixon-Coles half-lives of 180/365/730 days and ridge 1/4 span
@@ -70,9 +80,17 @@ its forecasts barely vary.
 | ECE over 2.5 (slope) | 0.003 (0.65) | 0.038 (0.51) | 0.038 (0.52) | 0.011 (0.81) |
 | ECE BTTS (slope) | 0.016 (-0.18) | 0.031 (0.56) | 0.026 (0.57) | 0.016 (0.69) |
 
+Paired 1X2 log-loss differences between team models (week-block bootstrap):
+
+| Pair | Mean | 95% CI |
+| --- | --- | --- |
+| dixon_coles minus elo | +0.0002 | [-0.0022, +0.0027] |
+| dixon_coles minus poisson | +0.0000 | [-0.0008, +0.0009] |
+| elo minus poisson | -0.0002 | [-0.0024, +0.0020] |
+
 Observed: home 45.9%, draw 24.8%, away 29.3%, over 2.5 50.6%, BTTS 50.3%, 2.69 goals per match.
 
-**validation**: 760 fixtures, seasons 2023/24 to 2024/25; config `0d925f8ec499f73f`; test-set status: untouched.
+**validation**: 760 fixtures, seasons 2023/24 to 2024/25; config `0d925f8ec499f73f`; test-set status: evaluated 1 time(s) with this frozen configuration only.
 
 | Metric | naive | poisson | dixon_coles | elo |
 | --- | --- | --- | --- | --- |
@@ -85,10 +103,18 @@ Observed: home 45.9%, draw 24.8%, away 29.3%, over 2.5 50.6%, BTTS 50.3%, 2.69 g
 | Total-goals log loss | 1.8866 | 1.8858 (-0.0009 [-0.0157, +0.0126]) | 1.8861 (-0.0005 [-0.0153, +0.0133]) | 1.8844 (-0.0023 [-0.0103, +0.0051]) |
 | Over 2.5 Brier | 0.2426 | 0.2411 (-0.0015 [-0.0075, +0.0042]) | 0.2411 (-0.0015 [-0.0075, +0.0041]) | 0.2419 (-0.0006 [-0.0033, +0.0020]) |
 | BTTS log loss | 0.6839 | 0.6824 (-0.0015 [-0.0103, +0.0076]) | 0.6829 (-0.0010 [-0.0099, +0.0082]) | 0.6828 (-0.0011 [-0.0047, +0.0025]) |
-| ECE home (slope) | 0.016 (-2.29) | 0.030 (1.14) | 0.035 (1.14) | 0.029 (1.09) |
-| ECE draw (slope) | 0.005 (-6.74) | 0.009 (1.20) | 0.017 (1.25) | 0.010 (1.06) |
+| ECE home (slope) | 0.016 (n/a) | 0.030 (1.14) | 0.035 (1.14) | 0.029 (1.09) |
+| ECE draw (slope) | 0.005 (n/a) | 0.009 (1.20) | 0.017 (1.25) | 0.010 (1.06) |
 | ECE over 2.5 (slope) | 0.044 (-1.61) | 0.061 (0.48) | 0.058 (0.48) | 0.050 (0.22) |
 | ECE BTTS (slope) | 0.053 (-1.07) | 0.053 (0.38) | 0.062 (0.36) | 0.049 (-0.31) |
+
+Paired 1X2 log-loss differences between team models (week-block bootstrap):
+
+| Pair | Mean | 95% CI |
+| --- | --- | --- |
+| dixon_coles minus elo | -0.0059 | [-0.0132, +0.0007] |
+| dixon_coles minus poisson | -0.0003 | [-0.0017, +0.0010] |
+| elo minus poisson | +0.0056 | [-0.0015, +0.0128] |
 
 Observed: home 43.4%, draw 23.0%, away 33.6%, over 2.5 60.7%, BTTS 59.5%, 3.11 goals per match.
 
@@ -105,10 +131,18 @@ Observed: home 43.4%, draw 23.0%, away 33.6%, over 2.5 60.7%, BTTS 59.5%, 3.11 g
 | Total-goals log loss | 1.8482 | 1.8456 (-0.0026 [-0.0279, +0.0213]) | 1.8444 (-0.0038 [-0.0297, +0.0213]) | 1.8398 (-0.0084 [-0.0191, +0.0029]) |
 | Over 2.5 Brier | 0.2486 | 0.2500 (+0.0014 [-0.0077, +0.0101]) | 0.2500 (+0.0014 [-0.0077, +0.0101]) | 0.2482 (-0.0004 [-0.0035, +0.0025]) |
 | BTTS log loss | 0.6865 | 0.6852 (-0.0013 [-0.0131, +0.0107]) | 0.6847 (-0.0019 [-0.0138, +0.0098]) | 0.6856 (-0.0009 [-0.0050, +0.0032]) |
-| ECE home (slope) | 0.020 (-0.90) | 0.070 (1.01) | 0.063 (1.01) | 0.035 (1.03) |
-| ECE draw (slope) | 0.041 (3.48) | 0.040 (0.88) | 0.038 (0.83) | 0.050 (0.82) |
-| ECE over 2.5 (slope) | 0.032 (-2.79) | 0.064 (0.30) | 0.064 (0.30) | 0.010 (0.11) |
-| ECE BTTS (slope) | 0.014 (-0.92) | 0.020 (0.56) | 0.017 (0.58) | 0.001 (0.64) |
+| ECE home (slope) | 0.020 (n/a) | 0.070 (1.01) | 0.063 (1.01) | 0.035 (1.03) |
+| ECE draw (slope) | 0.041 (n/a) | 0.040 (0.88) | 0.038 (0.83) | 0.050 (0.82) |
+| ECE over 2.5 (slope) | 0.032 (n/a) | 0.064 (0.30) | 0.064 (0.30) | 0.010 (0.11) |
+| ECE BTTS (slope) | 0.014 (n/a) | 0.020 (0.56) | 0.017 (0.58) | 0.001 (0.64) |
+
+Paired 1X2 log-loss differences between team models (week-block bootstrap):
+
+| Pair | Mean | 95% CI |
+| --- | --- | --- |
+| dixon_coles minus elo | +0.0007 | [-0.0126, +0.0141] |
+| dixon_coles minus poisson | -0.0014 | [-0.0046, +0.0015] |
+| elo minus poisson | -0.0021 | [-0.0144, +0.0105] |
 
 Observed: home 42.6%, draw 27.4%, away 30.0%, over 2.5 55.0%, BTTS 56.1%, 2.75 goals per match.
 
@@ -125,22 +159,55 @@ Observed: home 42.6%, draw 27.4%, away 30.0%, over 2.5 55.0%, BTTS 56.1%, 2.75 g
 | Total-goals log loss | 1.9597 | 1.9681 (+0.0084 [-0.0517, +0.0843]) | 1.9648 (+0.0051 [-0.0506, +0.0671]) | 1.9554 (-0.0043 [-0.0353, +0.0299]) |
 | Over 2.5 Brier | 0.2460 | 0.2514 (+0.0054 [-0.0183, +0.0306]) | 0.2509 (+0.0049 [-0.0181, +0.0301]) | 0.2460 (-0.0000 [-0.0073, +0.0093]) |
 | BTTS log loss | 0.6907 | 0.6944 (+0.0037 [-0.0291, +0.0392]) | 0.6921 (+0.0014 [-0.0260, +0.0336]) | 0.6892 (-0.0015 [-0.0131, +0.0104]) |
-| ECE home (slope) | 0.048 (-72.56) | 0.168 (0.71) | 0.158 (0.68) | 0.119 (1.30) |
-| ECE draw (slope) | 0.069 (-11.95) | 0.111 (4.25) | 0.081 (3.83) | 0.102 (4.14) |
-| ECE over 2.5 (slope) | 0.018 (-8.73) | 0.099 (0.14) | 0.119 (0.18) | 0.028 (0.58) |
-| ECE BTTS (slope) | 0.031 (-43.54) | 0.125 (0.20) | 0.111 (0.30) | 0.012 (-1.02) |
+| ECE home (slope) | 0.048 (n/a) | 0.168 (0.71) | 0.158 (0.68) | 0.119 (1.30) |
+| ECE draw (slope) | 0.069 (n/a) | 0.111 (4.25) | 0.081 (3.83) | 0.102 (4.14) |
+| ECE over 2.5 (slope) | 0.018 (n/a) | 0.099 (0.14) | 0.119 (0.18) | 0.028 (0.58) |
+| ECE BTTS (slope) | 0.031 (n/a) | 0.125 (0.20) | 0.111 (0.30) | 0.012 (n/a) |
+
+Paired 1X2 log-loss differences between team models (week-block bootstrap):
+
+| Pair | Mean | 95% CI |
+| --- | --- | --- |
+| dixon_coles minus elo | +0.0015 | [-0.0588, +0.0831] |
+| dixon_coles minus poisson | -0.0045 | [-0.0171, +0.0120] |
+| elo minus poisson | -0.0060 | [-0.0738, +0.0428] |
 
 Observed: home 38.3%, draw 31.7%, away 30.0%, over 2.5 56.7%, BTTS 55.0%, 2.95 goals per match.
-
 
 ## Limitations
 
 - Results-only inputs: no line-ups, injuries, transfers, xG, shots or market odds.
 - Promoted teams start from a prior (the three weakest established teams' strength), shrunk away as
   they play; early-season forecasts for promoted sides lean on that prior.
+- Elo regresses ratings between seasons toward the mean of every club ever rated (46, including
+  clubs long out of the league), not the current league's mean. This is not leakage but a known
+  bias, left unchanged to keep the frozen test result valid; fix it in the next sprint and
+  re-evaluate on 2026/27 onward.
 - Retrospective availability assumes results are final 3 hours after kickoff and that today's
   values equal the values published at the time; revisions are not reconstructible.
-- One source (openfootball) underlies all seasons; 2000/01-2009/10 have no second source.
+- Both data sources are openfootball exports and probably not independent, so their 100%
+  full-time agreement checks the export, not the facts. 2000/01-2009/10 have one source only.
 - Week-block bootstrap treats weeks as independent; season-level shifts (2025/26) are larger than
   the within-season intervals suggest.
-- 2026/27 hold-out has 60 matches; its intervals are wide.
+- The 2026/27 hold-out stops at 2026-10-12 (source lag; 80 later fixtures lack results) and has
+  60 matches; its intervals are wide.
+
+## Independent review (2026-12-09)
+
+A separate reviewer with no part in writing the code found **no leakage**. On real data it
+randomised, shuffled and deleted every result available at or after the anchor for 18 fixtures
+across five seasons and the 2020 restart; no forecast probability changed (max difference 0.0).
+It independently recomputed log loss and RPS from the saved forecasts and confirmed the
+formulas, the bootstrap pairing, the probability coherence and the data checks. Its findings and
+their resolution:
+
+| Finding | Resolution |
+| --- | --- |
+| "Means within 0.002" claim was wrong and model-vs-model differences were not computed | Pairwise intervals added; claim corrected |
+| Test-run log did not record code or data version; validation not inspected before the test | Fingerprint, data hash and policy now logged; timing disclosed above |
+| Calibration slope meaningless for near-constant naive forecasts | Reported as n/a |
+| Outcome columns passed to `predict_matrix` | Removed (verified no-op) |
+| `summarize` assumed one row per model and fixture | Now asserted |
+| Duplicate fixtures were flagged but not excluded | Every copy is flagged and excluded |
+| Dixon-Coles tau can go negative above rate 4 at rho -0.25; optimiser success not checked | Not reached in data (max rate ~3, refits within 5.5e-5); listed for the next sprint |
+| Elo between-season regression target | Documented limitation (above) |

@@ -96,7 +96,9 @@ def walk_forward(
             model = build_model({k: v for k, v in cfg.items() if k != "label"})
             try:
                 model.fit(train, anchor)
-                rows = prediction_rows(name, tgt, model.predict_matrix(tgt))
+                # Models never see the targets' outcomes, even by accident.
+                blind = tgt.drop(columns=["fthg", "ftag", "status", "result_available_utc"])
+                rows = prediction_rows(name, tgt, model.predict_matrix(blind))
                 rows["abstained"] = False
                 rows["abstain_reason"] = None
             except (ValueError, FloatingPointError) as exc:

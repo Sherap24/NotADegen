@@ -187,6 +187,7 @@ def cmd_evaluate(args) -> int:
     from notadegen.evaluation.metrics import summarize
     from notadegen.evaluation.protocol import (
         SPLITS,
+        code_fingerprint,
         config_hash,
         guard_test,
         load_config,
@@ -205,13 +206,16 @@ def cmd_evaluate(args) -> int:
     df = load_frame(args)
     preds = walk_forward(df, cfg["models"], SPLITS[args.split])
     summary = summarize(preds, n_boot=args.n_boot)
+    data_hash = _data_content_hash(args)
     summary.update({"split": args.split, "config_hash": cfg["config_hash"],
+                    "code_fingerprint": code_fingerprint(), "data_content_hash": data_hash,
                     "availability_policy": RETRO_V1.name, "horizon": "T-24h",
                     "label": "retrospective backtest on data downloaded after the fact",
                     "generated_at_utc": datetime.now(UTC).isoformat(timespec="seconds")})
     body = json.dumps(summary, indent=1, default=_json_default, sort_keys=True)
     if args.split == "test":
-        log_test_run(cfg, hashlib.sha256(body.encode()).hexdigest()[:16])
+        log_test_run(cfg, hashlib.sha256(body.encode()).hexdigest()[:16],
+                     data_content_hash=data_hash, policy=RETRO_V1.name)
     summary["test_set_status"] = test_status(config_hash(cfg["models"]))
     out = reports_dir(args) / f"eval_{args.split}.json"
     out.write_text(json.dumps(summary, indent=1, default=_json_default), encoding="utf-8")
@@ -221,6 +225,32 @@ def cmd_evaluate(args) -> int:
               f"[{r['logloss_1x2']['ci95'][0]:.4f}, {r['logloss_1x2']['ci95'][1]:.4f}]  "
               f"rps {r['rps_1x2']['mean']:.4f}  total {r['logloss_total']['mean']:.4f}")
     print(f"n={summary['n_fixtures']} -> {out}")
+    return 0
+
+
+def _data_content_hash(args) -> str | None:
+    rep = data_dir(args) / "reports" / "ingest_report.json"
+    if not rep.exists():
+        return None
+    return json.loads(rep.read_text(encoding="utf-8"))["run"]["content_hash"]
+
+
+def cmd_report(args) -> int:
+    """Re-summarise saved predictions (no refitting, no new forecasts): for metric changes."""
+    import pandas as pd
+
+    from notadegen.evaluation.metrics import summarize
+    path = reports_dir(args) / f"eval_{args.split}.json"
+    old = json.loads(path.read_text(encoding="utf-8"))
+    preds = pd.read_csv(reports_dir(args) / f"predictions_{args.split}.csv",
+                        parse_dates=["kickoff_utc", "forecast_time_utc", "anchor_utc"])
+    summary = summarize(preds, n_boot=args.n_boot)
+    keep = ("split", "config_hash", "code_fingerprint", "data_content_hash",
+            "availability_policy", "horizon", "label", "generated_at_utc", "test_set_status")
+    summary.update({k: old[k] for k in keep if k in old})
+    summary["resummarized_at_utc"] = datetime.now(UTC).isoformat(timespec="seconds")
+    path.write_text(json.dumps(summary, indent=1, default=_json_default), encoding="utf-8")
+    print(f"re-summarised {len(preds)} saved forecasts -> {path}")
     return 0
 
 
@@ -267,6 +297,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--confirm-frozen", default=None)
     p.add_argument("--n-boot", type=int, default=1000)
     p.set_defaults(func=cmd_evaluate)
+    p = sub.add_parser("report", help="re-summarise saved predictions without refitting")
+    p.add_argument("--split", choices=["dev", "validation", "test", "holdout_2026"],
+                   required=True)
+    p.add_argument("--n-boot", type=int, default=1000)
+    p.set_defaults(func=cmd_report)
     p = sub.add_parser("reconcile-football-data")
     p.add_argument("--dir", required=True)
     p.set_defaults(func=cmd_reconcile_fd)

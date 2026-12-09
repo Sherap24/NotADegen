@@ -128,10 +128,11 @@ def build(pairs: list[tuple[SourceFile, bytes, Snapshot]]) -> BuildResult:
         excluded = {i["fixture_id"] for i in sb.issues if i["severity"] == "error"}
         rec_results = [r for r in sb.results if r["fixture_id"] not in excluded]
         tables["fixture"].extend(sb.fixtures)
+        league = check_league_season(sb.fixtures, rec_results, season_id=sid, label=label)
+        issues.extend(league)
+        dup = {i["fixture_id"] for i in league if i["check_name"].startswith("duplicate")}
+        rec_results = [r for r in rec_results if r["fixture_id"] not in dup]
         tables["result"].extend(rec_results)
-        if len({f["fixture_id"] for f in sb.fixtures}) > 0:
-            issues.extend(check_league_season(sb.fixtures, rec_results, season_id=sid,
-                                              label=label))
         dates = [f["kickoff_date_local"] for f in sb.fixtures]
         tables["season"].append({"season_id": sid, "competition_id": COMPETITION_ID,
                                  "label": label, "start_date": min(dates),

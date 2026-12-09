@@ -1,32 +1,43 @@
 # Repository structure
 
 ```
-.github/workflows/ci.yml     Lint, schema-doc drift check, pytest on every push and PR
+.github/workflows/ci.yml     Lint, schema-doc drift, pytest; real-data job: ingest pinned
+                             openfootball, verify rebuild, check content hash, validation eval
+app/
+  dashboard_data.py          Dashboard logic (pure functions, unit-tested)
+  streamlit_app.py           Streamlit UI (AppTest smoke tests in CI)
+config/
+  models.json                Frozen model configuration (hash recorded)
+  test_runs.jsonl            Every evaluation of the 2025/26 test split
 src/notadegen/
   schema.py                  Canonical tables (single source of truth) + DuckDB DDL
-  ids.py                     Stable internal IDs (entity:uuid5 of a canonical key)
-  timeutil.py                Local-to-UTC conversion; rejects naive datetimes
-  snapshots.py               Immutable, content-addressed raw store + as-of filtering
-  db.py                      DuckDB connection, schema creation, row inserts
-  ingest/openfootball.py     openfootball JSON parser with phase validation
-  audit/coverage.py          Field-by-season availability matrix for CSV sources
-scripts/
-  gen_schema_doc.py          Regenerates docs/schema.md (CI fails if it drifts)
-  football_data_matrix.py    Builds the football-data.co.uk matrix (not run in M0: blocked)
-  check_staged.py            Pre-commit scan: data files, >1 MB files, .env, secret patterns
+  ids.py, timeutil.py        Stable IDs; local-to-UTC conversion
+  snapshots.py               Immutable, content-addressed raw store
+  availability.py            Retrospective vs prospective availability policies
+  ingest/sources.py          Pinned source registry; HTTPS fetch or local-clone import
+  ingest/openfootball_txt.py openfootball text parser (primary)
+  ingest/openfootball.py     openfootball JSON parser (cross-check)
+  ingest/football_data.py    Manual, local-only football-data.co.uk reconciliation
+  quality.py                 Reconciliation, league integrity checks, coverage rows
+  pipeline.py                Snapshots -> reconciled canonical tables -> hashes
+  store.py, db.py            DuckDB persistence
+  matches.py                 Model-ready match frame with result availability times
+  models/                    naive, Poisson / Dixon-Coles (goals.py), Elo; coherent score matrices
+  evaluation/                walkforward.py, metrics.py, protocol.py (splits, freeze, test guard)
+  cli.py                     `notadegen` command
+  audit/coverage.py          Field-by-season matrix for CSV sources
+scripts/                     gen_schema_doc, check_staged, football_data_matrix (local files),
+                             eval_markdown (docs tables)
 tests/                       pytest; fixtures/synthetic/ holds invented data only
-docs/                        Plan, audit, schema, licensing, security, handoff
+docs/                        Handoff, plan, availability, evaluation, audit, schema, licensing
 data/                        Git-ignored local data (only README.md is tracked)
-pyproject.toml, uv.lock      Dependencies locked with uv; Python 3.12 (.python-version)
-.env.example                 Placeholders only
 ```
 
-## Data flow (target)
+## Data flow
 
-`source -> snapshots (raw, immutable, sha256) -> parsers -> canonical DuckDB/Parquet tables ->
-as-of feature views -> models -> frozen forecasts -> evaluation -> reports/dashboard`.
-
-M0 implements the first three steps and the schema; models start in M2.
+`source -> snapshots (raw, immutable, sha256) -> parsers -> reconciled canonical DuckDB tables ->
+as-of match frame (availability policy) -> models -> walk-forward forecasts -> evaluation ->
+reports/dashboard`. Frozen prospective forecasts (the `forecast` table) start in M3/M4.
 
 ## Design choices
 

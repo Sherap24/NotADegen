@@ -167,11 +167,12 @@ def check_league_season(
                             f"{label}: {len(fixtures)} fixtures, expected {expected}",
                             season_id=season_id))
     pairs = Counter((f["home_team_id"], f["away_team_id"]) for f in fixtures)
-    for (h, a), n in pairs.items():
+    for f in fixtures:  # every copy is flagged by its own id, so the build excludes them all
+        n = pairs[(f["home_team_id"], f["away_team_id"])]
         if n > 1:
             issues.append(issue("duplicate_fixture", "error",
-                                f"{label}: home/away pair appears {n} times",
-                                season_id=season_id, fixture_id=f"{h}|{a}"))
+                                f"{label}: home/away pair appears {n} times ({f.get('round')})",
+                                season_id=season_id, fixture_id=f["fixture_id"]))
     ids = Counter(f["fixture_id"] for f in fixtures)
     for fid, n in ids.items():
         if n > 1:

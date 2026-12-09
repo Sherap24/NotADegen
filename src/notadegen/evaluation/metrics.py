@@ -92,6 +92,8 @@ def calibration(prob: np.ndarray, obs: np.ndarray, n_bins: int = 10) -> dict:
             ece += m.mean() * abs(prob[m].mean() - obs[m].mean())
     # Calibration slope/intercept: logistic regression of the outcome on logit(p) (Newton).
     z = np.log(np.clip(prob, 1e-6, 1 - 1e-6) / np.clip(1 - prob, 1e-6, 1))
+    if np.std(z) < 0.05:  # near-constant forecasts (e.g. naive): slope is not identifiable
+        return {"ece": float(ece), "intercept": None, "slope": None, "table": table}
     beta = np.array([0.0, 1.0])
     X = np.column_stack([np.ones_like(z), z])
     for _ in range(50):
@@ -109,6 +111,8 @@ def calibration(prob: np.ndarray, obs: np.ndarray, n_bins: int = 10) -> dict:
 def summarize(preds: pd.DataFrame, *, baseline: str = "naive", n_boot: int = 1000) -> dict:
     """Metrics per model on the fixtures every model forecast (identical sets)."""
     ok = preds[~preds["abstained"]]
+    if ok.duplicated(["model", "fixture_id"]).any():
+        raise ValueError("more than one forecast per (model, fixture): pairing would be wrong")
     models = sorted(ok["model"].unique())
     common = set.intersection(*(set(ok.loc[ok["model"] == m, "fixture_id"]) for m in models))
     abst = preds[preds["abstained"]].groupby("model")["fixture_id"].nunique().to_dict()
@@ -137,6 +141,14 @@ def summarize(preds: pd.DataFrame, *, baseline: str = "naive", n_boot: int = 100
                 d = v - losses[baseline][k].to_numpy()
                 dlo, dhi = bootstrap(d, blocks, n_boot=n_boot)
                 res[k]["diff_vs_" + baseline] = {"mean": float(d.mean()), "ci95": [dlo, dhi]}
+        res["pairwise_logloss_1x2"] = {}
+        for other in models:
+            if baseline in (m, other) or other <= m:
+                continue
+            d = L["logloss_1x2"].to_numpy() - losses[other]["logloss_1x2"].to_numpy()
+            dlo, dhi = bootstrap(d, blocks, n_boot=n_boot)
+            res["pairwise_logloss_1x2"][f"minus_{other}"] = {"mean": float(d.mean()),
+                                                             "ci95": [dlo, dhi]}
         cal = {}
         for col, obs in (("p_home", y == 0), ("p_draw", y == 1), ("p_away", y == 2),
                          ("p_over_2_5", hg + ag > 2.5), ("p_btts", (hg > 0) & (ag > 0))):

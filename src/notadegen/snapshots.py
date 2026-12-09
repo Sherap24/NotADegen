@@ -85,7 +85,7 @@ class SnapshotStore:
             source_url=source_url,
             observed_at_utc=require_utc(observed_at_utc),
             bytes=len(content),
-            raw_path=str(rel),
+            raw_path=rel.as_posix(),  # same on every OS, so hashes match across machines
             published_at_utc=require_utc(published_at_utc) if published_at_utc else None,
             event_time_utc=require_utc(event_time_utc) if event_time_utc else None,
             content_type=content_type,

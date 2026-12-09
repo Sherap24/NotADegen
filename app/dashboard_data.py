@@ -457,8 +457,11 @@ def calibration_summary(report: dict) -> pd.DataFrame:
         for key, label in CALIBRATION_LABELS.items():
             c = (res.get("calibration") or {}).get(key)
             if c:
+                slope, icpt = c.get("slope"), c.get("intercept")
                 rows.append({"Model": model, "Market": label, "ECE": round(c["ece"], 4),
-                             "Slope": round(c["slope"], 3), "Intercept": round(c["intercept"], 3)})
+                             # None: forecasts too constant for a slope (e.g. naive)
+                             "Slope": None if slope is None else round(slope, 3),
+                             "Intercept": None if icpt is None else round(icpt, 3)})
     return pd.DataFrame(rows)
 
 

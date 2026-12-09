@@ -20,15 +20,16 @@ execution, stake sizing or betting-recommendation optimisation.
 | Milestone | Acceptance criteria |
 | --- | --- |
 | **M0 Foundations** | Real samples where permitted, audit marking verified vs unverified; multi-competition schema with provenance, UTC and snapshots; public-repo safeguards, pytest and CI on a dedicated branch; HANDOFF.md. Stops for review. |
-| M1 EPL data pipeline | EPL 2000/01 to 2025/26 loaded from football-data.co.uk; a rebuild from raw gives identical hashes; results agree with openfootball on at least 99.5% of shared matches, mismatches listed; 380 matches a season, no duplicates, every team mapped; field-by-season matrix from real files. |
-| M2 Chronological baselines | Naive, independent Poisson, Dixon-Coles and Elo on identical fixtures and horizons; walk-forward development to 2022/23, validation 2023/24-2024/25, **2025/26 untouched** until a model is frozen; log loss, Brier, RPS, calibration with bootstrap intervals; gap to de-vigged odds only for seasons whose odds columns support it. |
+| M1 EPL data pipeline (**done**, amended) | EPL 2000/01 to 2025/26 (+2026/27 to date) from openfootball (CC0) instead of football-data.co.uk, whose terms exclude automated collection; a rebuild from raw gives identical hashes (also across machines in CI); text and JSON sources agree on 100% of 6,130 shared full-time scores, conflicts in dates/times listed; 380 matches a season, no duplicates, every team mapped. football-data.co.uk only as a manual local reconciliation. |
+| M2 Chronological baselines (**done**) | Naive, independent Poisson, Dixon-Coles and Elo on identical fixtures at T-24h; development 2001/02-2022/23, validation 2023/24-2024/25, 2025/26 test evaluated once after freezing; log loss, Brier, RPS, calibration, week-block bootstrap intervals (docs/evaluation.md). No odds comparison: no permitted odds source. |
 | M3 Fixtures and dashboard | Upcoming fixtures with source, fetch time and freshness; local Streamlit dashboard; abstain on missing or stale inputs; permitted current-data snapshot collection running. |
 | M4 Paper-only comparison | Forecasts frozen and hashed before kickoff; Kalshi prices captured read-only after its terms and fees are confirmed; report net of fees with volume and spread. |
 | M5 Champions League | UCL results with cross-league ratings; beats an Elo-only baseline on log loss in walk-forward. |
 | M6 Event-data feasibility | Licence and coverage report for corners, cards and player events; models only where data passes the M1 quality checks. |
 
-Each milestone ends with an updated `docs/HANDOFF.md`, review by ChatGPT for major milestones, and
-the owner's approval before the next starts.
+Each milestone ends with an updated `docs/HANDOFF.md`. For M1/M2 the owner authorised proceeding
+through both milestones without an intermediate review (2026-12-09); a minimal Streamlit
+dashboard was delivered early (part of M3's scope).
 
 ## Evaluation protocol
 

@@ -36,6 +36,20 @@ GRIDS: dict[str, list[dict]] = {
 }
 
 
+FINGERPRINT_FILES = ("availability.py", "matches.py", "models/base.py", "models/goals.py",
+                     "models/elo.py", "models/naive.py", "evaluation/walkforward.py")
+
+
+def code_fingerprint() -> str:
+    """Hash of the source files that determine forecasts (not metrics or reporting)."""
+    pkg = Path(__file__).resolve().parents[1]
+    h = hashlib.sha256()
+    for rel in FINGERPRINT_FILES:
+        h.update(rel.encode())
+        h.update((pkg / rel).read_bytes().replace(b"\r\n", b"\n"))
+    return h.hexdigest()[:16]
+
+
 def config_hash(models: list[dict]) -> str:
     return hashlib.sha256(json.dumps(models, sort_keys=True).encode()).hexdigest()[:16]
 
@@ -73,8 +87,13 @@ def guard_test(cfg: dict) -> None:
         raise RuntimeError("config/models.json was edited after freezing; re-freeze first")
 
 
-def log_test_run(cfg: dict, summary_hash: str, path: Path = TEST_LOG) -> None:
+def log_test_run(cfg: dict, summary_hash: str, path: Path = TEST_LOG, *,
+                 data_content_hash: str | None = None, policy: str | None = None) -> None:
+    """Append one test-split evaluation. Entries before 2026-12-09T19:40Z lack the code
+    fingerprint, data hash and policy fields (added after the independent review)."""
     with path.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps({"run_at_utc": datetime.now(UTC).isoformat(timespec="seconds"),
                              "config_hash": cfg["config_hash"],
+                             "code_fingerprint": code_fingerprint(),
+                             "data_content_hash": data_content_hash, "policy": policy,
                              "summary_hash": summary_hash}) + "\n")

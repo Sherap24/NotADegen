@@ -29,6 +29,24 @@ def fmt(v: dict) -> str:
     return out
 
 
+def cal(c: dict) -> str:
+    slope = "n/a" if c.get("slope") is None else f"{c['slope']:.2f}"
+    return f"{c['ece']:.3f} ({slope})"
+
+
+def pairwise(r: dict, models: list[str]) -> list[str]:
+    rows = []
+    for m in models:
+        for other, d in r["models"][m].get("pairwise_logloss_1x2", {}).items():
+            lo, hi = d["ci95"]
+            rows.append(f"| {m} {other.replace('minus_', 'minus ')} | {d['mean']:+.4f} | "
+                        f"[{lo:+.4f}, {hi:+.4f}] |")
+    if not rows:
+        return []
+    return ["", "Paired 1X2 log-loss differences between team models (week-block bootstrap):",
+            "", "| Pair | Mean | 95% CI |", "| --- | --- | --- |", *rows]
+
+
 def render(r: dict) -> str:
     models = [m for m in ORDER if m in r["models"]]
     lines = [f"**{r['split']}**: {r['n_fixtures']} fixtures, seasons "
@@ -42,8 +60,8 @@ def render(r: dict) -> str:
     for mk, label in (("p_home", "ECE home"), ("p_draw", "ECE draw"),
                       ("p_over_2_5", "ECE over 2.5"), ("p_btts", "ECE BTTS")):
         lines.append(f"| {label} (slope) | " + " | ".join(
-            f"{r['models'][m]['calibration'][mk]['ece']:.3f} "
-            f"({r['models'][m]['calibration'][mk]['slope']:.2f})" for m in models) + " |")
+            cal(r["models"][m]["calibration"][mk]) for m in models) + " |")
+    lines += pairwise(r, models)
     o = r["observed"]
     lines += ["", f"Observed: home {o['home']:.1%}, draw {o['draw']:.1%}, away {o['away']:.1%}, "
               f"over 2.5 {o['over_2_5']:.1%}, BTTS {o['btts']:.1%}, "
