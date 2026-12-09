@@ -16,6 +16,8 @@ collect            record prospective forecasts (or abstentions) in the append-o
 record-outcomes    append observed results for ledger fixtures
 ledger             verify the ledger hash chain and print prospective metrics
 tune-v2            dev-split selection of the Baseline v2 totals shrinkage
+cl-ingest          Champions League history 2011/12-2025/26 (separate from the PL tables)
+cl-evaluate        Champions League backtest (own splits, config and test log)
 audit-current      live football-data.org data vs history: conflicts, identity, freshness
 scheduled-run      one unattended run: lock, fetch, collect, verify, back up, log
 """
@@ -453,6 +455,77 @@ def cmd_tune_v2(args) -> int:
     return 0
 
 
+def cmd_cl_ingest(args) -> int:
+    from notadegen.cl.build import build_frame, save_frame
+    from notadegen.cl.source import CL_PINNED_REF, CL_REPO, cl_files
+    from notadegen.ingest.sources import acquire
+
+    store = _store(args)
+    local = {CL_REPO: Path(args.cl_dir)} if args.cl_dir else {}
+    pairs = acquire(store, cl_files(), refs={CL_REPO: CL_PINNED_REF}, local_dirs=local)
+    frame, report = build_frame([(f.season_label, store.read(s)) for f, s in pairs])
+    report["snapshot_ids"] = [s.snapshot_id for _, s in pairs]
+    report["source_urls"] = sorted({s.source_url.rsplit("/", 2)[0] for _, s in pairs})
+    save_frame(frame, data_dir(args) / "cl" / "cl_matches.csv")
+    (reports_dir(args) / "cl_ingest.json").write_text(
+        json.dumps(report, indent=1, default=_json_default), encoding="utf-8")
+    print(json.dumps({k: v for k, v in report.items()
+                      if k not in ("issues", "snapshot_ids", "aliases_used")}, indent=1,
+                     default=_json_default))
+    for i in report["issues"]:
+        print(i["severity"].upper(), i["season"], i["message"])
+    errors = [i for i in report["issues"] if i["severity"] == "error"]
+    return 1 if errors else 0
+
+
+def cmd_cl_evaluate(args) -> int:
+    from notadegen.cl.build import content_hash, load_frame
+    from notadegen.cl.evaluate import (
+        CL_SPLITS,
+        cl_code_fingerprint,
+        cl_test_status,
+        cl_walk_forward,
+        load_cl_config,
+        log_cl_test_run,
+    )
+    from notadegen.evaluation.metrics import summarize
+
+    cfg = load_cl_config()
+    if args.split == "test" and args.confirm_frozen != cfg["config_hash"]:
+        sys.exit("the CL test split is evaluated only for the frozen config: pass "
+                 f"--confirm-frozen {cfg['config_hash']} after re-reading "
+                 "config/models_cl_v1.json")
+    path = data_dir(args) / "cl" / "cl_matches.csv"
+    if not path.exists():
+        sys.exit("no CL data: run `notadegen cl-ingest` first")
+    df = load_frame(path)
+    preds = cl_walk_forward(df, cfg["models"], CL_SPLITS[args.split])
+    summary = summarize(preds, n_boot=args.n_boot)
+    summary.update({"competition": "UEFA Champions League", "split": args.split,
+                    "target": "90-minute score, non-neutral matches",
+                    "model_version": cfg["version"], "config_hash": cfg["config_hash"],
+                    "code_fingerprint": cl_code_fingerprint(),
+                    "data_content_hash": content_hash(df), "horizon": "T-24h",
+                    "label": "retrospective backtest on data downloaded after the fact",
+                    "generated_at_utc": datetime.now(UTC).isoformat(timespec="seconds")})
+    body = json.dumps(summary, indent=1, default=_json_default, sort_keys=True)
+    if args.split == "test":
+        log_cl_test_run(cfg, hashlib.sha256(body.encode()).hexdigest()[:16],
+                        summary["data_content_hash"])
+    summary["test_set_status"] = cl_test_status(cfg["config_hash"])
+    out = reports_dir(args) / f"cl_eval_{args.split}.json"
+    out.write_text(json.dumps(summary, indent=1, default=_json_default), encoding="utf-8")
+    preds.to_csv(reports_dir(args) / f"cl_predictions_{args.split}.csv", index=False)
+    for m, r in summary["models"].items():
+        d = r["logloss_1x2"].get("diff_vs_naive")
+        extra = f"  vs naive {d['mean']:+.4f} [{d['ci95'][0]:+.4f}, {d['ci95'][1]:+.4f}]" \
+            if d else ""
+        print(f"{m:16s} logloss_1x2 {r['logloss_1x2']['mean']:.4f}{extra}  "
+              f"rps {r['rps_1x2']['mean']:.4f}  total {r['logloss_total']['mean']:.4f}")
+    print(f"n={summary['n_fixtures']} -> {out}")
+    return 0
+
+
 def cmd_audit_current(args) -> int:
     from notadegen.audit.current import audit_current
     from notadegen.timeutil import utc_now
@@ -533,6 +606,14 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--n-boot", type=int, default=500)
     p.set_defaults(func=cmd_ledger)
     sub.add_parser("tune-v2").set_defaults(func=cmd_tune_v2)
+    p = sub.add_parser("cl-ingest", help="Champions League history (openfootball, CC0)")
+    p.add_argument("--cl-dir", default=None, help="local clone of openfootball/champions-league")
+    p.set_defaults(func=cmd_cl_ingest)
+    p = sub.add_parser("cl-evaluate", help="Champions League walk-forward backtest")
+    p.add_argument("--split", choices=["dev", "validation", "test"], required=True)
+    p.add_argument("--confirm-frozen", default=None)
+    p.add_argument("--n-boot", type=int, default=1000)
+    p.set_defaults(func=cmd_cl_evaluate)
     p = sub.add_parser("audit-current", help="live data vs history: conflicts, identity, time")
     p.add_argument("--competition", default="PL")
     p.set_defaults(func=cmd_audit_current)

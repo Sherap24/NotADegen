@@ -67,6 +67,19 @@ jobs:
         run: uv run notadegen evaluate --split validation --model-version baseline_v2_1 --n-boot 200
       - name: Paired v2.1 - v1 comparison on validation
         run: uv run python scripts/compare_versions.py validation baseline_v2_1
+      - name: Champions League ingest (pinned CC0 commit; content hash must match)
+        run: |
+          uv run notadegen cl-ingest
+          uv run python -c "
+          import json
+          r = json.load(open('data/reports/cl_ingest.json'))
+          want = '0d675e4753a4e4fd47b844316e23a92a4067405a89c3bab9b0f63225079a2bf6'
+          assert r['content_hash'] == want, r['content_hash']
+          assert not [i for i in r['issues'] if i['severity'] == 'error']
+          print('CL content hash ok', r['n_matches'])
+          "
+      - name: Champions League validation-split evaluation (frozen CL v1)
+        run: uv run notadegen cl-evaluate --split validation --n-boot 200
       - name: Prospective collection smoke test (no API key in CI; must abstain or skip, ledger must verify)
         run: |
           uv run notadegen collect

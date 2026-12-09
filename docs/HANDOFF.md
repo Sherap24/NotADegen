@@ -28,6 +28,13 @@ The previous handoff, for M1/M2, is in git history at `418d999:docs/HANDOFF.md`.
 | 8. Windows setup | README and below |
 | 9-10. Handoff, sanitized push | This file. `scripts/check_staged.py` was run before every commit |
 
+### Champions League (CL v1), Sprint 3
+- `cl-ingest` / `cl-evaluate`: openfootball CC0, 1,997 matches 2011/12-2025/26, 108 clubs
+  (28 renames mapped), 90-minute target, ties/legs/neutral derived and checked.
+- Frozen `config/models_cl_v1.json` (`fbdb0585cfb75265`); test (2024/25-2025/26) run once.
+  All team-aware models beat naive on 1X2 (test about -0.07 to -0.08 log loss); no reliable
+  difference between them. Details and limits: docs/champions_league.md.
+
 ### Owner action requested
 Run `uv run notadegen audit-current` on Windows after a fetch, and share the printed summary (or
 `data/reports/current_audit.json`; it holds no credentials). This is the first check of the live
@@ -200,7 +207,7 @@ prospective forecasts. After each collection week, note the head hash printed by
 | Prospective evaluation | Ledger works; 0 resolved forecasts. Without the API key every forecast abstains because openfootball lags | Key, then hourly collection; meaningful metrics after roughly 100+ fixtures |
 | Cup and European fixtures in rest/congestion | Not in the data; labelled in the UI | Track A path (openfootball UCL) |
 | Corners, shots, players and injuries data | No free licensed automated source | Owner decision on a manual CSV loader (football-data.co.uk, private use) or a paid API trial |
-| Champions League modelling | Feasibility only | Parser, alias table, schema extension (track A) |
+| Champions League modelling | CL v1 historical backtest done (docs/champions_league.md): 90-minute models beat naive on 1X2; no model beats another; no advancement or live CL forecasts yet | Tie simulator; live CL via football-data.org after owner check; domestic-league strength |
 | GitHub-hosted scheduled collection | Not done: it would need the key stored in GitHub and persistent ledger storage | Owner decision; the local Windows task is provided |
 | Temporary branch `tmp-relock-m1m2` | Still present | Owner can delete it on GitHub |
 | Code licence | Not chosen | Owner decision |

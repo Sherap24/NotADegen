@@ -14,6 +14,7 @@ No real data is committed to this repository.
 | --- | --- | --- | --- |
 | openfootball/england `1-premierleague.txt` | **Primary** EPL results 2000/01-2026/27 | CC0 **[sample: LICENSE.md]** | In use, pinned to commit `c889666` |
 | openfootball/football.json `en.1.json` | Cross-source reconciliation 2010/11+ | CC0 **[sample]** | In use, pinned to commit `e0819dc` |
+| openfootball/champions-league `cl.txt` | UEFA Champions League 2011/12-2025/26 (separate CL path, docs/champions_league.md) | CC0 **[sample: LICENSE.md]** | In use, pinned to commit `abfaedd` |
 | football-data.co.uk | Optional reconciliation only, from files the owner downloads personally | Private individuals; excludes automated (bot, scraper, AI) collection for commercial or data-training products **[docs]** | **Not downloaded by this project.** `notadegen reconcile-football-data --dir` compares local files; nothing from them is stored in tables, committed or republished |
 | Kalshi, football-data.org | M3/M4 | Unreviewed | Not used |
 

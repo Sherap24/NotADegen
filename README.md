@@ -41,6 +41,11 @@ uv run streamlit run app/streamlit_app.py
 uv run notadegen collect
 uv run notadegen ledger
 powershell -ExecutionPolicy Bypass -File scripts\register_collect_task.ps1
+
+# 7. Checks and the Champions League backtest (separate from the PL data)
+uv run notadegen audit-current     # live football-data.org data vs history
+uv run notadegen cl-ingest
+uv run notadegen cl-evaluate --split validation
 ```
 
 macOS/Linux: the same commands, with `curl -LsSf https://astral.sh/uv/install.sh | sh` for step 1.
