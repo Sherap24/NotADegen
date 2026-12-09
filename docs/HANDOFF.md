@@ -14,7 +14,7 @@ The previous handoff, for M1/M2, is in git history at `418d999:docs/HANDOFF.md`.
 | 4. Prospective ledger and evaluation page | **Done.** Append-only, hash-chained ledger, `collect`, `record-outcomes`, `ledger`, *Prospective ledger* page. No resolved prospective forecasts yet |
 | 5. Research evidence layer | **Done.** `import-research` (JSON/CSV, source required), shown per fixture, never a model input |
 | 6. Feasibility reports | **Done.** `docs/research/track_a_champions_league.md`, `track_b_corners_players.md`, `track_c_open_source_research.md` |
-| 7. Tests and CI | 207 tests pass locally (pytest, ruff, schema doc, AppTests). GitHub Actions results: see "Tests and CI" |
+| 7. Tests and CI | 206 tests pass locally (pytest, ruff, schema doc, AppTests). GitHub Actions run [48408085742](https://github.com/Sherap24/NotADegen/actions/runs/48408085742) on `5da574c` succeeded (`test` and `real-data` jobs) |
 | 8. Windows setup | README and below |
 | 9-10. Handoff, sanitized push | This file. `scripts/check_staged.py` was run before every commit |
 
@@ -134,7 +134,7 @@ the dashboard helpers. It confirmed that v1 matrices are bit-identical to `418d9
 ## Tests and CI
 
 - **Local (this session):**
-  - 207 pytest tests pass, including DuckDB, CLI and Streamlit AppTests on synthetic data.
+  - 206 pytest tests pass, including DuckDB, CLI and Streamlit AppTests on synthetic data.
   - ruff is clean and the schema doc is in sync.
   - Licences checked: no GPL or AGPL packages, and no new dependencies.
 - **Real-data checks (local):**
@@ -143,8 +143,11 @@ the dashboard helpers. It confirmed that v1 matrices are bit-identical to `418d9
   - `collect` on openfootball-only inputs abstained on 80 forecasts (stale source) and the
     ledger verified.
 - **CI changes.** New steps: licence gate, repository-hygiene tests, v2.1 validation evaluation,
-  the paired comparison, and a `collect`/`ledger` smoke test. The GitHub Actions result for the
-  pushed commit is reported in the project thread. If it failed, the failure is listed there.
+  the paired comparison, and a `collect`/`ledger` smoke test.
+- **GitHub Actions run [48408085742](https://github.com/Sherap24/NotADegen/actions/runs/48408085742)
+  on `5da574c`: success.** Both jobs passed: `test` (lint, schema doc, pytest, licence gate,
+  hygiene) and `real-data` (ingest, verify, content hash, v1 and v2.1 validation evaluations,
+  paired comparison, collect/ledger smoke test). This handoff commit only changes the docs.
 
 ## Setup and launch on Windows (PowerShell)
 
