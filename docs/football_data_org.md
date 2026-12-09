@@ -5,10 +5,26 @@ Module: `src/notadegen/ingest/football_data_org.py`. Commands: `notadegen fetch-
 
 ## Status
 
-**Built and tested only on synthetic files in the documented v4 format. Not yet verified
-against live authenticated responses.** No API key had been supplied when this was written, and
-this cloud session's network policy blocks `api.football-data.org`. When it is first run with a real key, check
-the items in "First live run" below before relying on it.
+| Evidence | Who ran it | Result |
+| --- | --- | --- |
+| Unit and integration tests on synthetic files in the documented v4 format | Claude, cloud session, and GitHub Actions | Pass |
+| **Live authenticated run, 2026-12-09** | **Owner, Windows, local `.env` key (owner-reported)** | Pass, details below |
+| Live run from the cloud session | Not possible | The session's proxy blocks `api.football-data.org`; no key is held there |
+
+**Owner-reported live validation (2026-12-09).** Asahi's report, not reproduced by Claude:
+- Authentication succeeded. `fetch-current` retrieved 380 fixtures and 20 standings rows in
+  2 requests. The snapshot was retrieved at 2026-12-09 22:54:09 UTC.
+- `current-status`: ok=True, fixtures=380, teams=20, played=140, postponed=0,
+  results_pending=0, new_teams=[].
+- All 20 club names reconciled with the historical team ids without aliases.
+- The history build on the same machine reproduced content hash `ff72d212…` and the verify step
+  passed from 44 snapshots.
+- The Streamlit dashboard showed the upcoming fixtures and forecasts.
+
+What this does **not** yet establish, and what the live-data audit checks next:
+- agreement between football-data.org and openfootball scores on the 2026/27 matches both have;
+- reschedule handling on real data;
+- the response-header names used for rate limiting.
 
 ## Sources used for the schema (read 2026-12-09)
 
@@ -76,4 +92,5 @@ Check that:
 3. Finished scores match the dashboard.
 4. `data/raw/manifest.jsonl` contains no key.
 
-Report the output (not the key) so the integration can be marked verified.
+Report the output (not the key) so the integration can be marked verified. Done by the owner on
+2026-12-09; see Status.

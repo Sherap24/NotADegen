@@ -1,5 +1,15 @@
 # Handoff: Sprint 2 (M3 current fixtures + M4 prospective evaluation)
 
+> **Update 2026-12-09 23:00 UTC: owner-reported live validation.** These results come from
+> Asahi's Windows run. Claude did not reproduce them, because this cloud session cannot reach
+> football-data.org and holds no key.
+> - Setup: `uv sync`, ingest and verify passed (44 snapshots); content hash `ff72d212…` matched.
+> - football-data.org: authentication worked, and 380 fixtures plus 20 standings rows came back
+>   in 2 requests (snapshot at 22:54:09 UTC).
+> - `current-status`: ok=True, 20 teams, 140 played, 0 postponed, 0 results pending, no new
+>   teams.
+> - The dashboard ran with upcoming fixtures and forecasts.
+
 Date: 2026-12-09. Branch: **`claude/project-thread-phdiqe`**, built on `m1-m2-mvp` at the reviewed
 commit `418d999`. Nothing was rewritten; M1/M2 history is intact. Not merged to `main`.
 The previous handoff, for M1/M2, is in git history at `418d999:docs/HANDOFF.md`.
@@ -9,7 +19,7 @@ The previous handoff, for M1/M2, is in git history at `418d999:docs/HANDOFF.md`.
 | Deliverable | Status |
 | --- | --- |
 | 1. Current-fixture dashboard | **Done.** New start page, *Upcoming fixtures*: forecasts from v1 and v2.1, form, ratings, schedule, team news. Works today on openfootball data but abstains while that source lags |
-| 2. Current results integration | **Built, live use unverified.** football-data.org adapter tested only on synthetic files in the documented schema. No API key yet, and this cloud session's proxy blocks `api.football-data.org` |
+| 2. Current results integration | **Live use verified by the owner (owner-reported, 2026-12-09):** 380 fixtures, 20 teams, 140 played, no unmapped clubs. Claude's own tests are on synthetic files only; this cloud session cannot reach the API. See docs/football_data_org.md |
 | 3. Corrected, versioned models | **Done.** Baseline v1 frozen and unchanged. v2 superseded after review. **Baseline v2.1** (`628cf4e238dd97f4`) |
 | 4. Prospective ledger and evaluation page | **Done.** Append-only, hash-chained ledger, `collect`, `record-outcomes`, `ledger`, *Prospective ledger* page. No resolved prospective forecasts yet |
 | 5. Research evidence layer | **Done.** `import-research` (JSON/CSV, source required), shown per fixture, never a model input |
@@ -180,7 +190,7 @@ prospective forecasts. After each collection week, note the head hash printed by
 
 | Item | Status | Next step |
 | --- | --- | --- |
-| Live football-data.org integration | **Unverified.** No key, and the network is blocked here | Owner registers a free key and runs the "First live run" checks in docs/football_data_org.md, then reports the output (never the key) |
+| Live football-data.org integration | **Owner-verified 2026-12-09** (Windows, local key). Not reproducible from the cloud session | Live-data audit (score conflicts, reschedules) on the owner's machine |
 | football-data.org terms (storage, attribution) | Not read; the pages are not in the public docs | Owner reads them at registration |
 | Prospective evaluation | Ledger works; 0 resolved forecasts. Without the API key every forecast abstains because openfootball lags | Key, then hourly collection; meaningful metrics after roughly 100+ fixtures |
 | Cup and European fixtures in rest/congestion | Not in the data; labelled in the UI | Track A path (openfootball UCL) |
