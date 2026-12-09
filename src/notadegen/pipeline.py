@@ -20,7 +20,6 @@ from notadegen.ingest.openfootball import parse_matches as parse_json
 from notadegen.ingest.openfootball_txt import parse_league_txt
 from notadegen.ingest.sources import COMPETITION_KEY, KICKOFF_TZ, SourceFile, ref_of
 from notadegen.quality import (
-    RECONCILED,
     ReconcileStats,
     check_league_season,
     issue,
