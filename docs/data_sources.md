@@ -1,51 +1,67 @@
-# Data-source audit (M0)
+# Data-source audit
 
-Audit date: 2026-12-09. Every finding is labelled:
+M0 audit date: 2026-12-09; updated in M1 (same date). Every finding is labelled:
 
-- **[sample]** confirmed by downloading and inspecting real files on 2026-12-09.
+- **[sample]** confirmed by downloading and inspecting real files.
 - **[docs]** taken from the provider's own documentation or web pages, not confirmed by a sample.
 - **[unverified]** a claim we could not check; do not rely on it.
 
-No real data is committed to this repository. Samples were inspected in a scratch directory and
-discarded.
+No real data is committed to this repository.
 
-## Network status in M0
+## M1 decisions
 
-The M0 cloud session runs in an environment whose network policy allows only package registries
-and GitHub. Requests to `www.football-data.co.uk` and `api.elections.kalshi.com` were refused by
-the session's egress proxy (HTTP 403 at CONNECT) before reaching those sites; the same refusal
-happened from the linked desktop VM. This is a policy block on our side, not a block by those
-sites, and nothing was done to work around it. A personal environment named `notadegen` that
-allows `football-data.co.uk`, `www.football-data.co.uk` and `api.elections.kalshi.com` was created
-on 2026-12-09; the M0 session could not move onto it, so the next session must start there.
-
-| Source | Sample retrieval | Blocked checks |
-| --- | --- | --- |
-| football-data.co.uk | **Blocked** (environment policy) | Field-by-season matrix, missingness, schema changes |
-| openfootball football.json / champions-league | **Done** | none |
-| StatsBomb open data | **Done** (metadata only) | none needed |
-| Kalshi API | **Blocked** (environment policy) | Soccer series, contract types, history depth, liquidity |
-| football-data.org API | Not attempted (needs an API key) | Rate limits, history depth |
-
-## Summary
-
-| Source | Role | Licence / redistribution | Decision |
+| Source | Role from M1 | Licence | Status |
 | --- | --- | --- | --- |
-| football-data.co.uk | Primary EPL results, stats, odds | Private individuals only; not for commercial or data-training use via bots/scrapers/AI **[docs]** | Use for private research after Asahi signs off; never commit or republish files |
-| openfootball | Results cross-check; UCL results | CC0 **[sample: LICENSE.md]** | Use; validate, do not trust blindly |
-| StatsBomb open data | Event-level research only | No redistribution, logo on published analysis **[sample: LICENSE.pdf]** | Not for baselines |
-| football-data.org | Upcoming fixtures fallback (M3) | Account terms **[unverified]** | Evaluate in M3 |
-| Kalshi | Paper-only price comparison (M4) | Data terms **[unverified]** | Evaluate in M4 |
-| FBref | None | Advanced stats removed Jan 2026 **[docs]** | Not used |
-| Understat | None | No published licence or API **[docs]** | Not used unless terms become clear |
+| openfootball/england `1-premierleague.txt` | **Primary** EPL results 2000/01-2026/27 | CC0 **[sample: LICENSE.md]** | In use, pinned to commit `c889666` |
+| openfootball/football.json `en.1.json` | Cross-source reconciliation 2010/11+ | CC0 **[sample]** | In use, pinned to commit `e0819dc` |
+| football-data.co.uk | Optional reconciliation only, from files the owner downloads personally | Private individuals; excludes automated (bot, scraper, AI) collection for commercial or data-training products **[docs]** | **Not downloaded by this project.** `notadegen reconcile-football-data --dir` compares local files; nothing from them is stored in tables, committed or republished |
+| Kalshi, football-data.org | M3/M4 | Unreviewed | Not used |
+
+Why football-data.co.uk is not used automatically: its terms exclude automated and AI-driven
+collection, and this pipeline is built and run by an AI agent. The owner's authorisation does not
+override those terms. Its odds columns (the only free historical odds) therefore remain out of
+scope until the owner downloads files personally; models do not need them.
+
+Network in the M1 session: `raw.githubusercontent.com`, `www.football-data.co.uk` and PyPI were
+refused by the session's egress policy; GitHub over git was allowed, so the CC0 openfootball
+repositories were read from git clones at the pinned commits. CI fetches the same commits over
+HTTPS and reproduces the identical content hash (see HANDOFF).
+
+## M1 findings from the real files [sample]
+
+- Every season 2000/01-2025/26: 380 fixtures, 20 clubs, each home/away pair once, no duplicate
+  fixtures, every match with a full-time score and a kickoff time. 46 distinct clubs; club names
+  in both sources map to one stable ID (FC/AFC affixes stripped).
+- Half-time scores are missing for 3-11% of matches per season (`ht_missing` info issues).
+- **Full-time scores: 6,130 of 6,130 shared matches agree** between the text and JSON sources
+  (2010/11-2026/27).
+- **JSON date defect:** 66 matches of the 2019/20 COVID restart are dated June-July *2019*
+  instead of 2020 in `en.1.json`; the text source is correct. Rule: dates from the text source.
+- **Text kickoff-time defect:** 23 kickoffs in the 2025/26 text file are in UTC (its
+  `-full.txt` companion labels them `UTC+0`), e.g. Liverpool v Bournemouth 19:00 vs the real
+  20:00 UK. Rule: kickoff time from the JSON where both sources share the date.
+- **Kickoff time zone resolved:** times are UK local (Europe/London). All 14:00 kickoffs in
+  2021/22 and 2024/25 fall on Sundays (the broadcast slot), final days kick off at 16:00, and
+  spot checks match published UK kickoffs. 2000/01-2009/10 have one source only, so their times
+  are unreconciled.
+- **Freshness:** at the pinned commits the text file has 2026/27 results up to 2026-10-12 (60
+  played) and the JSON up to 2026-09-20 (50). As of 2026-12-09, 80 past 2026/27 fixtures have no
+  result in either source: openfootball is not a current-results source.
+- Newer text files (2025/26 on) changed layout (`# Dates`, `▪ Regular Season - N`, goal-scorer
+  notes); the parser handles both layouts and is tested on each.
+
+## Network status in M0 (historical)
+
+The M0 session's network policy allowed only package registries and GitHub. Requests to
+`www.football-data.co.uk` and `api.elections.kalshi.com` were refused by the egress proxy
+(HTTP 403 at CONNECT); nothing was done to work around it.
 
 ---
 
 ## football-data.co.uk
 
-- **Sample retrieval:** blocked by this environment (see above). `scripts/football_data_matrix.py`
-  is ready to build the field-by-season matrix once the host is allowed and the terms question is
-  answered; it is tested against synthetic CSVs only.
+- **Sample retrieval:** not performed. `scripts/football_data_matrix.py` builds the
+  field-by-season matrix from files the owner downloads personally (it no longer downloads).
 - **Historical coverage [docs]** ([data page](https://football-data.co.uk/data),
   [downloads](https://football-data.co.uk/downloadm.php)):
   - EPL results from 1993/94 (full-time only in the earliest seasons).
@@ -69,9 +85,8 @@ on 2026-12-09; the M0 session could not move onto it, so the next session must s
 - **Update frequency [docs]:** page showed "Last updated: 07/12/26"; no stated schedule.
 - **Data quality [docs]:** the publisher disclaims accuracy; Pinnacle warning above.
 - **Licensing:** free, but "for private individuals" and not for commercial or data-training
-  products using automated bots, scrapers or AI **[docs]**. No redistribution licence. Our use is
-  private, non-commercial research; raw files stay local and out of git. Automated download of a
-  handful of CSVs needs Asahi's sign-off.
+  products using automated bots, scrapers or AI **[docs]**. No redistribution licence. Decision
+  (M1): no automated download by this project; manual local reconciliation only.
 - **API limits and cost:** static CSV files, free; no API, no documented rate limit. We fetch one
   file at a time with a pause.
 - **Integration complexity:** low (one CSV per league-season, header-driven parsing, team-name
@@ -159,7 +174,7 @@ on 2026-12-09; the M0 session could not move onto it, so the next session must s
 
 | Project | What it offers | Licence | Decision |
 | --- | --- | --- | --- |
-| [penaltyblog](https://penaltyblog.readthedocs.io/en/latest/models/overview.html) | Poisson, Dixon-Coles, bivariate Poisson, zero-inflated, negative binomial, Weibull-copula and Bayesian goal models; scrapers | **[unverified]** PyPI metadata (1.13.2) states no licence and no LICENSE file was found at the repo root | Reference implementation to cross-check our M2 fits; not a dependency until its licence is confirmed |
+| [penaltyblog](https://github.com/martineastwood/penaltyblog) | Poisson, Dixon-Coles, bivariate Poisson, zero-inflated, negative binomial, Weibull-copula and Bayesian goal models; scrapers | **MIT [sample]**: the repository's `LICENCE` file (British spelling, which M0 missed), tag v1.13.2, commit `622b91f`; `pyproject.toml` declares `license-files = ["LICENCE"]` | Licence permits use. Not a dependency: our models are small, analytically differentiated and tested; penaltyblog remains a candidate cross-check |
 | [soccerdata](https://github.com/probberechts/soccerdata) | Scrapers for ClubElo, ESPN, FBref, football-data.co.uk, Sofascore, SoFIFA, Understat, WhoScored | Apache-2.0 **[sample: PyPI metadata]**; each site's terms still apply | Not used: our two sources are simple static files, and its scrapers target sites whose terms we have not accepted |
 | [openfootball](https://github.com/openfootball) | Results datasets | CC0 | Used as data (above) |
 | [StatsBomb open data](https://github.com/hudl/open-data) | Event data | Restrictive agreement | Research only |
@@ -167,6 +182,5 @@ on 2026-12-09; the M0 session could not move onto it, so the next session must s
 
 What we build ourselves and why: a small header-driven loader per source, the canonical schema,
 the snapshot store and the evaluation harness. These are small, and owning them keeps provenance
-and as-of guarantees testable. Goal models will be written in M2 and checked against penaltyblog
-on the same inputs rather than imported, unless its licence is confirmed and Asahi prefers to
-depend on it.
+and as-of guarantees testable. The M2 goal models are our own (analytic gradients, tested against
+numerical gradients); penaltyblog (MIT) could be added later as an independent cross-check.

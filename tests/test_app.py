@@ -8,7 +8,6 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
-
 from conftest import make_synthetic_league
 from test_pipeline import _json, _pairs
 
