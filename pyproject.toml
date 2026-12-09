@@ -1,13 +1,21 @@
 [project]
 name = "notadegen"
-version = "0.0.1"
+version = "0.2.0"
 description = "Soccer analytics, statistical forecasting and paper-only research platform."
 readme = "README.md"
 requires-python = ">=3.12,<3.14"
 dependencies = [
     "duckdb>=1.1",
     "pyarrow>=17",
+    "numpy>=2.0",
+    "scipy>=1.13",
+    "pandas>=2.2",
+    "streamlit>=1.40",
+    "pytz>=2024.1",  # DuckDB needs it to return TIMESTAMPTZ as aware datetimes
 ]
+
+[project.scripts]
+notadegen = "notadegen.cli:main"
 
 [dependency-groups]
 dev = [
