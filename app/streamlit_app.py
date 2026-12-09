@@ -106,7 +106,7 @@ def pick_fixture(df: pd.DataFrame, mode: str, now: pd.Timestamp):
             st.info("No played fixtures in the data.")
             return None
         season = st.selectbox("Season", seasons)
-        fx = dd.played_fixtures(df, season)
+        fx = dd.played_fixtures(df, season).iloc[::-1]  # most recent first
     else:
         fx = dd.scheduled_fixtures(df, now)
         if fx.empty:
