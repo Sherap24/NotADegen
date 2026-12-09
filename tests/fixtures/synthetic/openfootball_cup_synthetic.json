@@ -1,0 +1,10 @@
+{
+  "name": "SYNTHETIC Cup 2030/31",
+  "matches": [
+    {"round": "League, Matchday 1", "date": "2030-09-16", "time": "21:00", "team1": "Synthetic Rovers FC (AAA)", "team2": "Example Sport Club (BBB)", "score": {"ht": [0, 0], "ft": [1, 1]}},
+    {"round": "Finals, Round of 16", "date": "2031-03-11", "time": "21:00", "team1": "Synthetic Rovers FC (AAA)", "team2": "Example Sport Club (BBB)", "score": {"ht": [0, 1], "ft": [0, 1], "et": [0, 1], "p": [1, 4]}},
+    {"round": "Finals, Round of 16", "date": "2031-03-12", "time": "21:00", "team1": "Mock Real (CCC)", "team2": "Dummy Atlético (CCC)", "score": {"ht": [1, 0], "ft": [1, 0], "et": [1, 0], "p": [4, 4]}},
+    {"round": "Finals, Quarter-finals", "date": "2031-04-08", "time": "21:00", "team1": "Example Sport Club (BBB)", "team2": "Mock Real (CCC)", "score": {"ft": [2, 2], "p": [5, 3]}},
+    {"round": "Finals, Quarter-finals", "date": "2031-04-09", "time": "21:00", "team1": "Dummy Atlético (CCC)", "team2": "Synthetic Rovers FC (AAA)", "score": {"ft": ["2", 1]}}
+  ]
+}
