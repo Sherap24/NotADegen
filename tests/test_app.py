@@ -1,0 +1,317 @@
+"""Dashboard data helpers (pure) and Streamlit AppTest smoke tests. Synthetic data only."""
+
+import json
+import sys
+from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from conftest import make_synthetic_league
+from test_pipeline import _json, _pairs
+
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO))
+
+from app import dashboard_data as dd  # noqa: E402
+from notadegen.evaluation.metrics import summarize  # noqa: E402
+from notadegen.evaluation.walkforward import walk_forward  # noqa: E402
+from notadegen.pipeline import build  # noqa: E402
+
+TEAMS = ["Alpha Town", "Bravo City", "Charlie Rovers", "Delta United", "Echo Athletic",
+         "Foxtrot Wanderers", "Golf Albion", "Hotel County", "India Borough", "Juliet Rangers"]
+N_ROUNDS_PLAYED = 16
+MODELS = [{"model": m} for m in ("naive", "poisson", "dixon_coles", "elo")]
+
+
+def synth_txt(n_played_rounds: int = N_ROUNDS_PLAYED) -> str:
+    """One synthetic 2030/31 season: 18 rounds of 5 matches; later rounds are unplayed."""
+    rng = np.random.default_rng(3)
+    n = len(TEAMS)
+    ring = list(range(n))
+    rounds = []
+    for _ in range(n - 1):
+        rounds.append([(ring[i], ring[n - 1 - i]) for i in range(n // 2)])
+        ring = [ring[0], ring[-1], *ring[1:-1]]
+    rounds = rounds + [[(a, h) for h, a in r] for r in rounds]
+    lines = ["= Synthetic League 2030/31", "",
+             "# Date       Sat Aug 10 2030 - Sun May 18 2031 (281d)", ""]
+    for i, rnd in enumerate(rounds):
+        day = date(2030, 8, 10) + timedelta(days=7 * i)
+        lines += [f"▪ Matchday {i + 1}", f"{day:%a %b} {day.day}"]
+        for h, a in rnd:
+            if i < n_played_rounds:
+                score = f"{rng.poisson(1.6)}-{rng.poisson(1.2)}"
+            else:
+                score = "v"
+            lines.append(f"  15:00  {TEAMS[h]:<22} {score}  {TEAMS[a]}")
+    return "\n".join(lines) + "\n"
+
+
+@pytest.fixture
+def built(store, t0):
+    return build(_pairs(store, t0, synth_txt(), _json([])))
+
+
+@pytest.fixture
+def frame(built) -> pd.DataFrame:
+    return dd.build_frame(built.tables)
+
+
+def last_played_fixture(df: pd.DataFrame) -> str:
+    return dd.played_fixtures(df, "2030/31").iloc[-1]["fixture_id"]
+
+
+def test_synthetic_season_parses(frame):
+    assert len(frame) == 90
+    assert frame["fthg"].notna().sum() == 80
+    assert frame["home"].nunique() == 10
+
+
+# --- configuration and files -------------------------------------------------------------------
+def test_missing_config_falls_back_with_warning(tmp_path):
+    models, frozen, warns = dd.load_models_config(tmp_path / "nope.json")
+    assert [m["model"] for m in models] == ["naive", "poisson", "dixon_coles", "elo"]
+    assert frozen is None
+    assert any("not frozen" in w for w in warns)
+
+
+def test_frozen_config_is_read(tmp_path):
+    from notadegen.evaluation.protocol import freeze
+
+    freeze([{"model": "naive", "window_days": 365}], "test", tmp_path / "models.json")
+    models, frozen, warns = dd.load_models_config(tmp_path / "models.json")
+    assert models == [{"model": "naive", "window_days": 365}]
+    assert frozen and warns == []
+
+
+def test_missing_reports_degrade_gracefully(tmp_path):
+    assert dd.load_ingest_report(tmp_path) is None
+    assert dd.load_eval_reports(tmp_path) == {}
+    assert dd.coverage_table(None).empty
+    assert dd.issues_table(None).empty
+    assert dd.run_summary(None) == {}
+
+
+def test_ingest_report_helpers():
+    rep = {"run": {"started_at_utc": "2030-08-01T12:00:00+00:00", "content_hash": "abc",
+                   "source_refs": json.dumps({"openfootball/england": "deadbeef"})},
+           "full_hash": "def", "coverage": [{"season": "2030/31", "fixtures": 5}],
+           "issues_by_check": {"reconcile_time:warning": 2, "parse_txt:error": 1}}
+    run = dd.run_summary(rep)
+    assert run["source_refs"] == {"openfootball/england": "deadbeef"}
+    assert run["content_hash"] == "abc" and run["full_hash"] == "def"
+    assert list(dd.coverage_table(rep)["season"]) == ["2030/31"]
+    it = dd.issues_table(rep)
+    assert set(it["severity"]) == {"warning", "error"} and it["count"].sum() == 3
+
+
+# --- freshness ---------------------------------------------------------------------------------
+def test_freshness_counts_past_fixtures_without_results(frame):
+    now = pd.Timestamp("2030-12-20", tz="UTC")  # after every fixture of the synthetic season
+    f = dd.freshness(frame, now)
+    assert f["past_without_result"] == 10
+    assert f["overdue_by_season"] == {"2030/31": 10}
+    assert f["latest_result_date"] == date(2030, 11, 23)
+    assert f["days_since"] == 27 and f["stale"]
+    assert "10 past fixtures" in dd.freshness_message(f)
+
+
+def test_freshness_not_stale_when_lag_is_small(frame):
+    f = dd.freshness(frame, pd.Timestamp("2030-11-25 12:00", tz="UTC"))
+    assert f["past_without_result"] == 0 and f["days_since"] == 2 and not f["stale"]
+
+
+# --- forecast contexts -------------------------------------------------------------------------
+def test_retro_context_uses_only_results_before_anchor(frame):
+    fid = last_played_fixture(frame)
+    ctx = dd.retro_context(frame, fid)
+    kick = ctx.fixture.iloc[0]["kickoff_utc"]
+    assert ctx.cutoff == kick - pd.Timedelta(hours=24)
+    assert ctx.anchor == ctx.cutoff.floor("D") and ctx.anchor <= ctx.cutoff
+    assert (ctx.train["result_available_utc"] < ctx.anchor).all()
+    assert fid not in set(ctx.train["fixture_id"])
+    assert len(ctx.train) == 75  # rounds 1-15 (the target is in round 16, a week later)
+    assert "downloaded after the fact" in ctx.label
+
+
+def test_scheduled_fixtures_are_real_and_future(frame):
+    now = pd.Timestamp("2030-11-25 12:00", tz="UTC")
+    sch = dd.scheduled_fixtures(frame, now)
+    assert len(sch) == 10 and sch["fthg"].isna().all()
+    assert (sch["kickoff_utc"] > now).all()
+    assert dd.scheduled_fixtures(frame, pd.Timestamp("2031-01-01", tz="UTC")).empty
+    ctx = dd.scheduled_context(frame, sch.iloc[0]["fixture_id"], now)
+    assert ctx.cutoff == ctx.anchor <= now
+    assert (ctx.train["result_available_utc"] < ctx.anchor).all() and len(ctx.train) == 80
+
+
+def test_forecast_tables_and_distributions(frame):
+    ctx = dd.retro_context(frame, last_played_fixture(frame))
+    fits = dd.fit_models(ctx.train, ctx.anchor, MODELS)
+    table, mats, abstained = dd.forecast(fits, ctx.fixture)
+    assert abstained == {} and list(table.columns) == dd.MARKET_COLUMNS
+    assert list(table["Model"]) == ["naive", "poisson", "dixon_coles", "elo"]
+    np.testing.assert_allclose(table[["P(home)", "P(draw)", "P(away)"]].sum(axis=1), 1.0)
+    assert (table["P(over 1.5)"] >= table["P(over 2.5)"]).all()
+    assert (table["P(over 2.5)"] >= table["P(over 3.5)"]).all()
+    shown = dd.format_market_table(table)
+    assert shown["P(home)"].str.endswith("%").all()
+    m = mats["poisson"]
+    grid = dd.score_grid(m)
+    assert grid.shape == (7, 7) and 0.9 < grid.to_numpy().sum() <= 1.0
+    assert len(dd.grid_long(m)) == 49
+    d = dd.goal_distributions(m)
+    assert d["total"].index[-1] == "8+" and d["home"].index[-1] == "6+"
+    for v in d.values():
+        assert v["Probability"].sum() == pytest.approx(1.0)
+    assert dd.actual_result(ctx.fixture) is not None
+
+
+def test_models_abstain_when_training_data_is_missing(frame):
+    now = pd.Timestamp("2030-08-01", tz="UTC")
+    fid = dd.scheduled_fixtures(frame, now).iloc[0]["fixture_id"]
+    ctx = dd.scheduled_context(frame, fid, now)
+    assert ctx.train.empty
+    table, mats, abstained = dd.forecast(dd.fit_models(ctx.train, ctx.anchor, MODELS),
+                                         ctx.fixture)
+    assert table.empty and mats == {} and set(abstained) == {m["model"] for m in MODELS}
+    assert dd.actual_result(ctx.fixture) is None
+
+
+def test_thin_data_flag_for_teams_with_little_recent_history(frame):
+    ctx = dd.retro_context(frame, last_played_fixture(frame))
+    assert dd.limitations(ctx)["thin"] == []
+    later = dd.Context(ctx.mode, ctx.fixture, ctx.cutoff, ctx.anchor + pd.Timedelta(days=800),
+                       ctx.train, ctx.label)
+    lim = dd.limitations(later)
+    assert len(lim["thin"]) == 2 and lim["n_train"] == 75
+
+
+# --- team history ------------------------------------------------------------------------------
+def test_team_history(frame):
+    teams = dd.team_options(frame)
+    assert set(teams) == set(TEAMS)
+    tid = teams["Alpha Town"]
+    m = dd.team_matches(frame, tid)
+    assert len(m) == 16 and m["date"].is_monotonic_increasing
+    s = dd.season_summary(m).iloc[0]
+    assert s["P"] == 16 and s["W"] + s["D"] + s["L"] == 16
+    assert s["Pts"] == 3 * s["W"] + s["D"] and s["GD"] == s["GF"] - s["GA"]
+    assert s["GF"] == m["gf"].sum()
+    last = dd.last_results(m, 10)
+    assert len(last) == 10 and last["Date"].is_monotonic_decreasing
+    assert set(last["Result"]) <= {"W", "D", "L"}
+    roll = dd.rolling_goals(m, 10)
+    assert list(roll.columns) == ["Goals for", "Goals against"] and len(roll) > 5
+    cut = dd.team_matches(frame, tid, pd.Timestamp("2030-09-15", tz="UTC"))
+    assert 0 < len(cut) < 16
+    assert dd.season_summary(dd.team_matches(frame, tid, pd.Timestamp("2020-01-01", tz="UTC"))
+                             ).empty
+
+
+# --- evaluation reports ------------------------------------------------------------------------
+@pytest.fixture(scope="module")
+def eval_report() -> dict:
+    df = make_synthetic_league(n_teams=8, seasons=3)
+    preds = walk_forward(df, MODELS, ["2032/33"])
+    rep = json.loads(json.dumps(summarize(preds, n_boot=40), default=str))
+    rep.update({"split": "dev", "config_hash": "abc123", "label": "retrospective backtest",
+                "test_set_status": "untouched"})
+    return rep
+
+
+def test_eval_tables(eval_report):
+    h = dd.eval_header(eval_report)
+    assert h["n_fixtures"] == eval_report["n_fixtures"] and h["test_set_status"] == "untouched"
+    mt = dd.metrics_table(eval_report)
+    assert list(mt["Model"]) == sorted(eval_report["models"])
+    assert "Log loss 1X2" in mt.columns and "[" in mt.iloc[0]["Log loss 1X2"]
+    diff = dd.diff_table(eval_report)
+    assert "naive" not in set(diff["Model"]) and len(diff) == 3
+    pairs = dd.ci_includes_zero(eval_report)
+    flagged = sum("CI includes 0" in str(v) for v in diff.to_numpy().ravel())
+    assert flagged == len(pairs)
+    cal = dd.calibration_summary(eval_report)
+    assert set(cal["Market"]) == set(dd.CALIBRATION_LABELS.values())
+    assert not dd.by_season_frame(eval_report).empty
+    rates = dd.base_rate_table(eval_report)
+    assert rates.loc[rates["Market"] == "Draw", "Observed"].iloc[0] == pytest.approx(
+        eval_report["observed"]["draw"])
+    mean_home = rates.loc[rates["Market"] == "Home win", "poisson"].iloc[0]
+    assert 0.0 < mean_home < 1.0
+
+
+def test_load_eval_reports_reads_available_splits(tmp_path, eval_report):
+    (tmp_path / "reports").mkdir()
+    (tmp_path / "reports" / "eval_validation.json").write_text(json.dumps(eval_report))
+    (tmp_path / "reports" / "eval_test.json").write_text("not json")
+    assert list(dd.load_eval_reports(tmp_path)) == ["validation"]
+
+
+# --- Streamlit AppTest (CI only: needs streamlit and duckdb) ----------------------------------
+def write_data_dir(base: Path, built, eval_report) -> None:
+    from notadegen import cli
+    from notadegen.quality import coverage_rows
+    from notadegen.store import DB_NAME, write_build
+
+    t = datetime(2030, 8, 1, 12, 0, tzinfo=UTC)
+    run = built.ingest_run_row(t)
+    write_build(base / DB_NAME, built, run)
+    reports = base / "reports"
+    reports.mkdir(parents=True, exist_ok=True)
+    report = {"run": run, "full_hash": built.full_hash,
+              "coverage": coverage_rows(built.tables, built.stats, t.date()),
+              "issues_by_check": cli._issue_counts(built.tables["data_issue"])}
+    (reports / "ingest_report.json").write_text(
+        json.dumps(report, default=cli._json_default), encoding="utf-8")
+    (reports / "eval_dev.json").write_text(json.dumps(eval_report), encoding="utf-8")
+
+
+def app_test(monkeypatch, data_dir: Path):
+    from streamlit.testing.v1 import AppTest
+
+    monkeypatch.setenv("NOTADEGEN_DATA_DIR", str(data_dir))
+    return AppTest.from_file(str(REPO / "app" / "streamlit_app.py"), default_timeout=180)
+
+
+def test_app_renders_every_section(monkeypatch, tmp_path, built, eval_report):
+    pytest.importorskip("streamlit")
+    pytest.importorskip("duckdb")
+    write_data_dir(tmp_path, built, eval_report)
+    at = app_test(monkeypatch, tmp_path)
+    at.run(timeout=180)
+    assert not at.exception
+    for section in ["Fixture forecast", "Team history", "Model evaluation",
+                    "Limitations & warnings", "Data coverage & freshness"]:
+        at.sidebar.radio(key="section").set_value(section).run(timeout=180)
+        assert not at.exception, section
+    # forecast, retrospective default: a table of model probabilities is shown
+    at.sidebar.radio(key="section").set_value("Fixture forecast").run(timeout=180)
+    assert len(at.dataframe) >= 1
+    at.radio(key="mode").set_value("Scheduled fixtures (2026/27)").run(timeout=180)
+    assert not at.exception
+
+
+def test_app_without_database_shows_commands(monkeypatch, tmp_path):
+    pytest.importorskip("streamlit")
+    at = app_test(monkeypatch, tmp_path / "empty")
+    at.run(timeout=60)
+    assert not at.exception
+    assert any("uv run notadegen ingest" in c.value for c in at.code)
+    assert len(at.error) == 1
+
+
+def test_app_without_reports_degrades_gracefully(monkeypatch, tmp_path, built, eval_report):
+    pytest.importorskip("streamlit")
+    pytest.importorskip("duckdb")
+    write_data_dir(tmp_path, built, eval_report)
+    for p in (tmp_path / "reports").iterdir():
+        p.unlink()
+    at = app_test(monkeypatch, tmp_path)
+    at.run(timeout=180)
+    assert not at.exception
+    at.sidebar.radio(key="section").set_value("Model evaluation").run(timeout=180)
+    assert not at.exception and len(at.info) >= 1
