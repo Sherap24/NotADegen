@@ -94,3 +94,26 @@ Check that:
 
 Report the output (not the key) so the integration can be marked verified. Done by the owner on
 2026-12-09; see Status.
+
+## Auditing live data against history (`audit-current`)
+
+```
+uv run notadegen audit-current
+```
+
+This compares the latest football-data.org snapshot with the openfootball history and writes
+`data/reports/current_audit.json`. The report holds no credentials, so it can be shared. Nothing is
+discarded or auto-corrected: every finding is listed for review.
+
+| Check | What it reports |
+|---|---|
+| Team identity | provider name → historical name, match method, any two provider teams mapped to one name |
+| Coverage | fixtures only in one source |
+| Result conflicts | same fixture, different score in the two sources |
+| One-sided results | finished only in football-data.org (expected while openfootball lags) vs finished only in openfootball (suspicious) |
+| Kickoff differences | ~1 h is flagged "time zone / DST", anything else "reschedule or data error" |
+| Changes across snapshots | kickoff/status changes between every held snapshot |
+| Temporal integrity | snapshot in the future, `lastUpdated` after observation, finished matches with kickoff after observation |
+| Ingest warnings | all `data_issue` rows from openfootball ingest, counted by kind, current season listed |
+
+Status: tested on synthetic data in CI only. The owner has not yet run it on the live snapshot.

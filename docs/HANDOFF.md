@@ -28,6 +28,11 @@ The previous handoff, for M1/M2, is in git history at `418d999:docs/HANDOFF.md`.
 | 8. Windows setup | README and below |
 | 9-10. Handoff, sanitized push | This file. `scripts/check_staged.py` was run before every commit |
 
+### Owner action requested
+Run `uv run notadegen audit-current` on Windows after a fetch, and share the printed summary (or
+`data/reports/current_audit.json`; it holds no credentials). This is the first check of the live
+data against history; it has only been tested on synthetic data so far.
+
 ## What was built
 
 **Code**

@@ -16,6 +16,7 @@ collect            record prospective forecasts (or abstentions) in the append-o
 record-outcomes    append observed results for ledger fixtures
 ledger             verify the ledger hash chain and print prospective metrics
 tune-v2            dev-split selection of the Baseline v2 totals shrinkage
+audit-current      live football-data.org data vs history: conflicts, identity, freshness
 scheduled-run      one unattended run: lock, fetch, collect, verify, back up, log
 """
 
@@ -452,6 +453,26 @@ def cmd_tune_v2(args) -> int:
     return 0
 
 
+def cmd_audit_current(args) -> int:
+    from notadegen.audit.current import audit_current
+    from notadegen.timeutil import utc_now
+    rep = audit_current(load_tables(args), _store(args), utc_now(), competition=args.competition)
+    path = reports_dir(args) / "current_audit.json"
+    path.write_text(json.dumps(rep, indent=1, default=_json_default), encoding="utf-8")
+    if "error" in rep:
+        sys.exit(rep["error"])
+    print(json.dumps(rep["summary"], indent=1))
+    for k in ("result_conflicts", "kickoff_differences"):
+        for r in rep[k][:20]:
+            print(k.upper(), r)
+    for name in ("only_football_data_org", "only_openfootball"):
+        for r in rep["coverage"][name][:20]:
+            print(name.upper(), r)
+    print("TEMPORAL", "; ".join(rep["temporal_integrity"]))
+    print(f"full report: {path} (safe to share: contains no credentials)")
+    return 0
+
+
 def cmd_scheduled_run(args) -> int:
     from notadegen.scheduled import scheduled_run
     st = scheduled_run(data_dir(args), fetch=not args.no_fetch)
@@ -512,6 +533,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--n-boot", type=int, default=500)
     p.set_defaults(func=cmd_ledger)
     sub.add_parser("tune-v2").set_defaults(func=cmd_tune_v2)
+    p = sub.add_parser("audit-current", help="live data vs history: conflicts, identity, time")
+    p.add_argument("--competition", default="PL")
+    p.set_defaults(func=cmd_audit_current)
     p = sub.add_parser("scheduled-run", help="lock, fetch, collect, verify, back up, log")
     p.add_argument("--no-fetch", action="store_true", help="skip the football-data.org refresh")
     p.set_defaults(func=cmd_scheduled_run)
