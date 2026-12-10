@@ -35,19 +35,18 @@ The previous handoff, for M1/M2, is in git history at `418d999:docs/HANDOFF.md`.
 | 1. Record the live validation | Done: banner above and the Status table in docs/football_data_org.md |
 | 2. One consolidated PR | [PR 1](https://github.com/Sherap24/NotADegen/pull/1) into `main`, CI green, left open for review |
 | 3. Reliable Windows collection | Done: `scheduled-run` with a run lock and stale-lock takeover, catch-up after missed runs (StartWhenAvailable plus AtLogOn), continuing past fetch failures, DB retries, rotating log, verified ledger backups, `last_run.json`. See docs/prospective.md |
-| 4. Live integration audit | Built: `audit-current` (conflicts, one-sided results, kickoff/DST differences, identity, cross-snapshot changes, temporal checks, all ingest warnings). **Synthetic tests only; owner run pending** |
+| 4. Live integration audit | Built: `audit-current` (conflicts, one-sided results, kickoff/DST differences, identity, cross-snapshot changes, temporal checks, all ingest warnings). **Owner ran it live on 2026-12-10:** 0 result conflicts, 0 identity problems, temporal checks ok, 80 results only in football-data.org (expected openfootball lag). The 73 kickoff differences are openfootball's provisional Saturday 15:00 slots, now labelled as such. football-data.org is the authority for current kickoffs |
 | 5. Champions League | CL v1 historical backtest done (docs/champions_league.md): openfootball CC0, 1,997 matches, 108 clubs (28 renames), 90-minute target. Frozen `fbdb0585cfb75265`, test run once. All team-aware models beat naive on 1X2 (test about −0.07 to −0.08); none reliably beats another. No advancement or live CL forecasts yet |
-| 6. Richer statistics | docs/research/stats_coverage.md. `probe-fields` measures your plan's lineup/statistics fields with one request. **Owner run pending** |
+| 6. Richer statistics | docs/research/stats_coverage.md. **Verified on the owner's key (2026-12-10): the free plan has no lineups, events or match statistics.** The only free historical shots/corners path is the owner's own football-data.co.uk files |
 | 7. Methods | docs/research/methods_sprint3.md. The Elo + Dixon-Coles pool showed no reliable gain on PL dev. Next: shots data, domestic strength for the CL, pi-ratings |
 | 8. Dashboard | Sidebar status (last scheduled run, live-data age, CL loaded), CL reports in *Model evaluation* with a model-set filter, limitations updated |
 
-### Owner action requested
-Run `uv run notadegen audit-current` on Windows after a fetch, and share the printed summary (or
-`data/reports/current_audit.json`; it holds no credentials). This is the first check of the live
-data against history; it has only been tested on synthetic data so far.
-Also run `uv run notadegen probe-fields` (one API request). It reports which lineup and statistics
-fields your football-data.org plan returns, as statuses without any values
-(docs/research/stats_coverage.md).
+### Owner actions (none blocking)
+- The audit and field probe are done (2026-12-10, see docs/football_data_org.md).
+- Optional: register the hourly task (`scripts/register_collect_task.ps1`) so the prospective
+  ledger starts collecting.
+- Decision only if you want richer statistics: a paid football-data.org add-on, or your own
+  football-data.co.uk CSVs for private research (docs/research/stats_coverage.md).
 
 ## What was built
 

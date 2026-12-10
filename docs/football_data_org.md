@@ -9,6 +9,7 @@ Module: `src/notadegen/ingest/football_data_org.py`. Commands: `notadegen fetch-
 | --- | --- | --- |
 | Unit and integration tests on synthetic files in the documented v4 format | Claude, cloud session, and GitHub Actions | Pass |
 | **Live authenticated run, 2026-12-09** | **Owner, Windows, local `.env` key (owner-reported)** | Pass, details below |
+| **Live audit and field probe, 2026-12-10** | **Owner, Windows (owner-reported output)** | Pass, details below |
 | Live run from the cloud session | Not possible | The session's proxy blocks `api.football-data.org`; no key is held there |
 
 **Owner-reported live validation (2026-12-09).** Asahi's report, not reproduced by Claude:
@@ -116,4 +117,42 @@ discarded or auto-corrected: every finding is listed for review.
 | Temporal integrity | snapshot in the future, `lastUpdated` after observation, finished matches with kickoff after observation |
 | Ingest warnings | all `data_issue` rows from openfootball ingest, counted by kind, current season listed |
 
-Status: tested on synthetic data in CI only. The owner has not yet run it on the live snapshot.
+### First live audit (owner's run, 2026-12-10 01:05 UTC snapshot)
+
+| Check | Result | Reading |
+|---|---|---|
+| Result conflicts | 0 | The two sources agree on every match both have finished |
+| Finished only in football-data.org | 80 | Expected: the pinned openfootball file lags the live season |
+| Finished only in openfootball | 0 | No result that the live source lacks |
+| Fixtures only in one source, new teams, identity collisions | 0, none, 0 | Team mapping is complete |
+| Temporal integrity | ok | No snapshot, `lastUpdated` or result after its observation time |
+| Kickoff differences | 73 | All the listed ones had an openfootball kickoff of **Saturday 15:00 UK** |
+
+**Why the kickoffs differ.** openfootball lists fixtures at the traditional Saturday 15:00 UK
+slot until broadcast picks move them, and its file is not updated for every pick.
+football-data.org then shows the confirmed slots: Friday 20:00, Saturday 12:30/17:30, and Sunday
+or Monday. These are not reschedules or errors. Since this run, `audit-current` labels them
+`openfootball provisional Saturday 15:00 slot` when the Saturday 15:00 UK slot moved by three days
+or less. It reports counts by cause and prints only the unexplained differences. The full list
+stays in the JSON report.
+
+**Authority for kickoff times.** football-data.org is authoritative for the current season:
+`merge_current` replaces the whole current season's rows with the provider's, so forecasts,
+forecast horizons and ledger keys use the confirmed kickoffs. Without a provider snapshot (no key,
+or the fetch failed), openfootball's provisional times are used. In that case the dashboard and
+`collect` flag the source as openfootball-only, and horizons for weekend fixtures may be off by up
+to about three days.
+
+### Field probe (owner's run, 2026-12-10, free plan, 1 request)
+
+| Field | Status on the free plan |
+|---|---|
+| Lineups, bench, formation, coach | absent |
+| Team match statistics (shots, corners) | absent |
+| Goals, bookings, substitutions, penalty events | absent |
+| Half-time score, referees | present |
+| Odds | present (not used: paper-only project) |
+| Venue | null; attendance absent |
+
+**Verified: the free plan returns no lineups, player events or match statistics.** This confirms
+the secondary claims recorded in docs/research/stats_coverage.md.

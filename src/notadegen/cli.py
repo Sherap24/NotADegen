@@ -563,9 +563,13 @@ def cmd_audit_current(args) -> int:
     if "error" in rep:
         sys.exit(rep["error"])
     print(json.dumps(rep["summary"], indent=1))
-    for k in ("result_conflicts", "kickoff_differences"):
-        for r in rep[k][:20]:
-            print(k.upper(), r)
+    for r in rep["result_conflicts"][:20]:
+        print("RESULT_CONFLICT", r)
+    # Explained differences (openfootball placeholder slots, DST) are counted in the summary;
+    # only the unexplained ones are listed here. All are in the JSON report.
+    odd = [r for r in rep["kickoff_differences"] if r["likely"] == "reschedule or data error"]
+    for r in odd[:20]:
+        print("KICKOFF_UNEXPLAINED", r)
     for name in ("only_football_data_org", "only_openfootball"):
         for r in rep["coverage"][name][:20]:
             print(name.upper(), r)

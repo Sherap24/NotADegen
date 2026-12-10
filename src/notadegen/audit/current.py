@@ -23,6 +23,7 @@ Nothing is discarded or corrected here: every finding is listed with its evidenc
 from __future__ import annotations
 
 import json
+from collections import Counter
 from datetime import datetime
 
 import pandas as pd
@@ -31,6 +32,27 @@ from notadegen.availability import RETRO_V1
 from notadegen.ingest import football_data_org as fdo
 from notadegen.matches import match_frame
 from notadegen.snapshots import SnapshotStore
+
+PLACEHOLDER = "openfootball provisional Saturday 15:00 slot"
+UK_TZ = "Europe/London"
+
+
+def kickoff_cause(openfootball_utc: pd.Timestamp, provider_utc: pd.Timestamp) -> str:
+    """Most likely reason two kickoff times differ.
+
+    openfootball lists a fixture at the traditional Saturday 15:00 UK slot until the broadcast
+    picks move it; its file is not updated for every pick. Seen on the owner's first live audit
+    (2026-12-10): all 73 differences had an openfootball kickoff of Saturday 15:00 UK, and the
+    provider moved them to Friday-Monday TV slots. football-data.org is the authority for
+    current-season kickoffs (``merge_current`` already replaces those rows).
+    """
+    gap = (provider_utc - openfootball_utc).total_seconds() / 3600
+    if abs(abs(gap) - 1) < 0.01:
+        return "time zone / DST"
+    local = openfootball_utc.tz_convert(UK_TZ)
+    if local.weekday() == 5 and (local.hour, local.minute) == (15, 0) and abs(gap) <= 72:
+        return PLACEHOLDER
+    return "reschedule or data error"
 
 
 def audit_current(tables: dict, store: SnapshotStore, now: datetime, *,
@@ -87,8 +109,7 @@ def audit_current(tables: dict, store: SnapshotStore, now: datetime, *,
                 kickoff.append({"fixture": label, "openfootball_utc": str(x["kickoff_utc"]),
                                 "football_data_org_utc": str(y["kickoff_utc"]),
                                 "hours": round(gap, 2),
-                                "likely": "time zone / DST" if abs(abs(gap) - 1) < 0.01
-                                else "reschedule or data error"})
+                                "likely": kickoff_cause(x["kickoff_utc"], y["kickoff_utc"])})
     out["result_conflicts"] = conflicts
     out["finished_in_one_source_only"] = one_sided
     out["kickoff_differences"] = kickoff
@@ -140,6 +161,7 @@ def audit_current(tables: dict, store: SnapshotStore, now: datetime, *,
         # suspicious (a result the live source does not have):
         "finished_only_in_openfootball": sum(r["openfootball_finished"] for r in one_sided),
         "kickoff_differences": len(kickoff),
+        "kickoff_differences_by_cause": dict(Counter(k["likely"] for k in kickoff)),
         "only_in_one_source": len(out["coverage"]["only_football_data_org"])
         + len(out["coverage"]["only_openfootball"]),
         "new_teams": a.new_teams, "identity_collisions": len(out["identity_collisions"]),

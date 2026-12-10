@@ -10,7 +10,7 @@ track B (`track_b_corners_players.md`). Nothing has been integrated into any mod
 | openfootball (PL, CL) | No | No. Goal scorers are in the newer text files (2025/26 on for the PL) but are not parsed | CC0 | Verified in the files |
 | StatsBomb open data | Yes (event level) | Yes | Research use with attribution (README read; LICENSE.pdf not read) | Verified: only 2 PL seasons, so it does not support current PL forecasting |
 | football-data.co.uk CSVs | Yes: `HS AS HST AST HC AC` plus fouls and cards, PL back to the 2000s | No | Private use; automated collection excluded | Not fetched by this project. `scripts/football_data_matrix.py` measures column coverage per season in files the owner downloads by hand |
-| football-data.org (your key) | Unknown for your plan | Unknown for your plan | Terms not read | **New:** `notadegen probe-fields` measures it with one request |
+| football-data.org (free plan) | **No** (verified) | **No** lineups, goals, bookings or substitutions (verified) | Terms not read | Owner's `probe-fields` run, 2026-12-10: only half-time score, referees and odds come back |
 
 ## Secondary claims, not verified
 
@@ -27,10 +27,9 @@ track B (`track_b_corners_players.md`). Nothing has been integrated into any mod
 
 ## Recommended order (no cost, no new dependency)
 
-1. **Owner runs `uv run notadegen probe-fields`.** It sends one request with your key. The output
-   lists field names and statuses only, so it is safe to share. If lineups or statistics come back
-   filled on the free tier, a parser follows. If they are `absent`, the secondary claims are
-   confirmed and the data needs a paid add-on, which is your decision.
+1. **Done (2026-12-10):** the owner's `probe-fields` run confirmed the free plan has no lineups,
+   events or statistics. Getting them from football-data.org needs a paid add-on, which is the
+   owner's decision.
 2. **Optional: football-data.co.uk.** If you download PL season CSVs by hand, run
    `uv run python scripts/football_data_matrix.py --dir <folder>`. It gives verified shots and
    corners coverage by season. A model experiment would read the files locally and never commit

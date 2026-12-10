@@ -75,3 +75,21 @@ def test_audit_flags_future_results(tmp_path, built):  # noqa: F811
 
 
 pytest.importorskip("pandas")
+
+
+def test_kickoff_cause_classifies_openfootball_placeholder():
+    from notadegen.audit.current import PLACEHOLDER, kickoff_cause
+    ts = pd.Timestamp
+    sat3pm = ts("2026-11-07 15:00", tz="UTC")  # Saturday 15:00 UK (GMT)
+    # Real cases from the owner's audit (2026-12-10): TV picks moved from the 15:00 slot
+    assert kickoff_cause(sat3pm, ts("2026-11-08 14:00", tz="UTC")) == PLACEHOLDER
+    assert kickoff_cause(sat3pm, ts("2026-11-06 20:00", tz="UTC")) == PLACEHOLDER
+    assert kickoff_cause(ts("2026-11-21 15:00", tz="UTC"),
+                         ts("2026-11-23 20:00", tz="UTC")) == PLACEHOLDER
+    assert kickoff_cause(sat3pm, ts("2026-11-07 16:00", tz="UTC")) == "time zone / DST"
+    sat_bst = ts("2026-09-12 14:00", tz="UTC")  # 15:00 BST
+    assert kickoff_cause(sat_bst, ts("2026-09-13 15:30", tz="UTC")) == PLACEHOLDER
+    # not a Saturday 15:00 slot, or moved by more than three days: unexplained
+    assert kickoff_cause(ts("2026-11-08 14:00", tz="UTC"),
+                         ts("2026-11-09 20:00", tz="UTC")) == "reschedule or data error"
+    assert kickoff_cause(sat3pm, ts("2026-12-02 19:30", tz="UTC")) == "reschedule or data error"
