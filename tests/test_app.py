@@ -395,17 +395,41 @@ def test_status_summary_reads_local_files_only(tmp_path):
 
     dd_mod = dd
 
+    def no_task():
+        return None
+
     now = datetime(2030, 10, 1, 12, tzinfo=UTC)
-    rows = dict((a, (b, c)) for a, b, c in dd_mod.status_summary(tmp_path, now))
-    assert rows["Scheduled run"][1] == "info" and rows["Live fixtures"][1] == "info"
+    rows = dict((a, (b, c)) for a, b, c in dd_mod.status_summary(tmp_path, now,
+                                                                  task_state=no_task))
+    assert rows["Last scheduled run"][1] == "info" and rows["Live data retrieved"][1] == "info"
     (tmp_path / "reports").mkdir()
     (tmp_path / "reports" / "last_run.json").write_text(_json.dumps(
-        {"started_at_utc": "2030-10-01T11:05:00+00:00", "ok": True}))
-    rows = dict((a, (b, c)) for a, b, c in dd_mod.status_summary(tmp_path, now))
-    assert rows["Scheduled run"] == ("ok, 55 min ago", "ok")
+        {"started_at_utc": "2030-10-01T11:05:00+00:00", "ok": True,
+         "competitions": {"PL": {"collect": {"abstain_reasons": []}}, "CL": {}},
+         "blocked_competitions": {"CL": ["error: 9 CL fixtures ... without a result ..."]}}))
+    rows = dict((a, (b, c)) for a, b, c in dd_mod.status_summary(tmp_path, now,
+                                                                  task_state=no_task))
+    assert rows["Last scheduled run"][1] == "ok"
+    assert "past run" in rows["Last scheduled run"][0]
+    assert rows["PL forecast readiness"][1] == "ok"
+    assert rows["CL forecast readiness"] == (
+        "BLOCKED at last run: results incomplete (forecasts abstain)", "warn")
     (tmp_path / "reports" / "last_run.json").write_text(_json.dumps(
         {"started_at_utc": "2030-09-29T11:05:00+00:00", "ok": False}))
-    assert dd_mod.status_summary(tmp_path, now)[0][2] == "warn"
+    assert dd_mod.status_summary(tmp_path, now, task_state=no_task)[0][2] == "warn"
+    rows = dict((a, (b, c)) for a, b, c in dd_mod.status_summary(
+        tmp_path, now, task_state=lambda: "disabled"))
+    assert rows["Windows task"] == ("registered but DISABLED", "warn")
+
+
+def test_windows_task_state_parses_schtasks():
+    from types import SimpleNamespace as NS
+    xml = "<Task><Settings><Enabled>false</Enabled></Settings></Task>".encode("utf-16")
+    assert dd.windows_task_state(runner=lambda a: NS(returncode=0, stdout=xml)) == "disabled"
+    ok = b"<Task><Settings><Enabled>true</Enabled></Settings></Task>"
+    assert dd.windows_task_state(runner=lambda a: NS(returncode=0, stdout=ok)) == "enabled"
+    assert dd.windows_task_state(runner=lambda a: NS(returncode=1, stdout=b"")) == \
+        "not registered"
 
 
 def test_report_groups():
@@ -441,6 +465,20 @@ def test_app_champions_league_pages(monkeypatch, tmp_path, built, eval_report):
     at.selectbox[0].set_value("cl_v1").run(timeout=300)
     assert not at.exception
     assert len(at.dataframe) >= 1
+    # Inadequate inputs (a later clock: MD7 results missing): override off by default, no
+    # probabilities; switching it on shows the override warning beside the forecasts.
+    monkeypatch.setenv("NOTADEGEN_NOW", "2031-01-22T12:00:00+00:00")
+    at.run(timeout=300)
+    assert not at.exception
+    box = [c for c in at.checkbox if c.key == "cl_force"]
+    assert box and box[0].value is False
+    assert any("Abstaining" in i.value for i in at.info)
+    assert not any("override is ON" in w.value for w in at.warning)
+    box[0].check().run(timeout=300)
+    assert not at.exception
+    assert any("override is ON" in w.value for w in at.warning)
+    monkeypatch.setenv("NOTADEGEN_NOW", cl_fx.AS_OF.isoformat())
+    at.run(timeout=300)
     for section in ["Data coverage & freshness", "Model evaluation", "Prospective ledger",
                     "Limitations & warnings"]:
         at.sidebar.radio(key="section_CL").set_value(section).run(timeout=180)

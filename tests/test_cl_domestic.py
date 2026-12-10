@@ -270,6 +270,6 @@ def test_stale_domestic_data_abstains(synth):
     GlobalEloModel(_cfg(path, max_domestic_age_days=30)).fit(
         cl[cl["result_available_utc"] < ok], ok)
     late = last + pd.Timedelta(days=45)
-    with pytest.raises(DomesticDataStale, match="refresh"):
+    with pytest.raises(DomesticDataStale, match="newer domestic source"):
         GlobalEloModel(_cfg(path, max_domestic_age_days=30)).fit(
             cl[cl["result_available_utc"] < late], late)

@@ -95,10 +95,11 @@ def section_cl_upcoming(base: Path, now: pd.Timestamp, show_df, heatmap) -> None
 
     tabs = st.tabs(["90-minute forecast", "Qualification", "Form & head-to-head"])
     with tabs[0]:
-        if inputs.errors and not st.checkbox("Show forecasts despite inadequate inputs",
-                                             key="cl_force"):
+        if inputs.errors and not st.checkbox(dd.OVERRIDE_LABEL, value=False, key="cl_force"):
             st.info("Abstaining: no probabilities are shown while inputs are inadequate.")
         else:
+            if inputs.errors:
+                st.warning(dd.OVERRIDE_WARNING)
             rows = view.forecasts[view.forecasts["fixture_id"] == fid]
             table = intel.market_table_from_rows(rows)
             if table.empty:
@@ -136,6 +137,8 @@ def section_cl_upcoming(base: Path, now: pd.Timestamp, show_df, heatmap) -> None
         elif tie.iloc[0].get("note"):
             st.info(f"Not computed: {tie.iloc[0]['note']}.")
         else:
+            if inputs.errors:
+                st.warning(dd.OVERRIDE_WARNING)
             t = tie.iloc[0]
             cols = [c for c in tie.columns if c.startswith("p_advance_a::")]
             out = pd.DataFrame({"Model": [c.split("::", 1)[1] for c in cols],
@@ -199,6 +202,9 @@ def section_cl_data(base: Path, show_df) -> None:
         st.markdown(f"- Domestic leagues for CL v2: **{dom.get('n_matches')}** matches, "
                     f"{dom.get('n_cl_clubs_matched')} CL clubs matched; source "
                     f"{', '.join(dom.get('source_urls', []))}")
+        st.caption("The pinned domestic source ends on 2026-09-20, so CL v2's global Elo "
+                   "abstains on current fixtures (30-day freshness rule). Rerunning "
+                   "`cl-ingest-domestic` cannot add newer results from that unchanged source.")
     audit = dd.read_json(base / "reports" / "current_audit_CL.json")
     if audit and "summary" in audit:
         st.caption("Latest live audit (`audit-current --competition CL`)")

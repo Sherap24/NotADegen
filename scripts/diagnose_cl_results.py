@@ -16,7 +16,7 @@ from collections import Counter
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from notadegen.cl.live import RESULT_GRACE, matches_url
+from notadegen.cl.live import RESULT_GRACE, matches_url, standings_url
 from notadegen.snapshots import SnapshotStore
 
 FINAL_OR_EXCUSED = {"FINISHED", "AWARDED", "POSTPONED", "CANCELLED", "SUSPENDED"}
@@ -57,6 +57,31 @@ def main(argv: list[str] | None = None, now: datetime | None = None) -> int:
               f"{m.get('awayTeam', {}).get('name')}  status={m.get('status')}  "
               f"stage={m.get('stage')} md={m.get('matchday')}  "
               f"lastUpdated={m.get('lastUpdated')}  fullTime={json.dumps(sc.get('fullTime'))}")
+    played = {}
+    ssnaps = sorted((x for x in store.list() if x.source_url == standings_url()
+                     and not x.is_synthetic), key=lambda x: x.observed_at_utc)
+    if ssnaps:
+        sdata = json.loads(store.read(ssnaps[-1]))
+        print(f"standings snapshot retrieved {ssnaps[-1].observed_at_utc:%Y-%m-%d %H:%M:%S} UTC")
+        for block in sdata.get("standings", []):
+            if block.get("type", "TOTAL") != "TOTAL":
+                continue
+            for row in block.get("table", []):
+                played[(row.get("team") or {}).get("id")] = row.get("playedGames")
+    counted = 0
+    for _ko, m in late:
+        h = played.get((m.get("homeTeam") or {}).get("id"))
+        a = played.get((m.get("awayTeam") or {}).get("id"))
+        md = m.get("matchday")
+        inc = md is not None and h is not None and a is not None and h >= md and a >= md
+        counted += inc
+        print(f"  standings playedGames: {m.get('homeTeam', {}).get('name')} {h}, "
+              f"{m.get('awayTeam', {}).get('name')} {a} (matchday {md}"
+              f"{', already counted' if inc else ''})")
+    if late and counted:
+        print(f"-> {counted} of these matches are already counted in the provider's standings "
+              "but not marked finished in its matches feed: the two endpoints disagree "
+              "(provider-side, or the two snapshots were taken at different times)")
     if late:
         newest_ko = max(k for k, _ in late)
         retrieved = snap.observed_at_utc

@@ -11,6 +11,9 @@ or your judgement.
 - [x] Ledger OK, 32 records, head `593702102ccb5754`.
 - [x] Key check: 380 files scanned, 0 containing the key.
 - [x] The registration script stops on failure instead of reporting success.
+- [x] Dashboard: PL (all eight model rows, probabilities, expected goals, heatmaps, goal
+      distributions) and CL (switching, model selection, standings, fixture selection,
+      90-minute labels); CL global Elo abstains because domestic data ends 2026-09-20.
 
 ## Release blockers (must pass before merging)
 
@@ -24,6 +27,12 @@ or your judgement.
 - [ ] CL results: either no `BLOCKING REASON`, or the diagnostic shows the provider had not
       marked those matches finished (an upstream delay, below), and a later run clears it.
 - [ ] `ledger` prints `OK`, with at least 32 records.
+- [ ] Dashboard override: on a blocked competition the box "Research/debug override …" is
+      unticked; ticking it shows the orange "override is ON" warning above the forecast,
+      qualification and ratings views. It never changes the ledger.
+- [ ] Sidebar: "Last scheduled run" says it is a past run; "Windows task" shows registered and
+      enabled; "Live data retrieved" is retrieval only; "CL forecast readiness" shows BLOCKED
+      while the stale-results rule applies.
 
 ## Open review items (visible, not blockers)
 
@@ -77,7 +86,14 @@ Get-ScheduledTaskInfo -TaskName NotADegenCollect | Select-Object LastRunTime, La
 Get-Content data\logs\collect.log -Tail 30
 Get-Content data\reports\last_run.json
 uv run notadegen ledger
+# 4. Dashboard checks (override, sidebar); Ctrl+C to stop
+uv run streamlit run app/streamlit_app.py
 ```
+
+`diagnose_cl_results.py` also compares each overdue match with the provider's standings
+(`playedGames`), which explains standings showing six played matches while the matches feed has
+nine overdue fixtures: either the two endpoints disagree on the provider side, or the snapshots
+were taken at different times. It prints which.
 
 Send back: both `diagnose_cl_results.py` outputs, the `collect --competition CL` output, the
 registration output (and `data\logs\task_definition_redacted.xml` only if registration failed:

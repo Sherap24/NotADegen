@@ -345,10 +345,12 @@ def section_upcoming(key: tuple, base: Path) -> None:
 
     tabs = st.tabs(["Forecast", "Form & ratings", "Schedule", "Team news & research"])
     with tabs[0]:
-        if inputs.errors and not st.checkbox("Show forecasts despite inadequate inputs",
+        if inputs.errors and not st.checkbox(dd.OVERRIDE_LABEL, value=False,
                                              key="force_upcoming"):
             st.info("Abstaining: no probabilities are shown while inputs are inadequate.")
         else:
+            if inputs.errors:
+                st.warning(dd.OVERRIDE_WARNING)
             fits = fit_cached(key + (now.isoformat()[:13],), anchor.isoformat(),
                               json.dumps(models, sort_keys=True), train)
             table, mats, abstained = dd.forecast(fits, fx)
@@ -411,6 +413,8 @@ def section_upcoming(key: tuple, base: Path) -> None:
             if not inputs.errors or st.session_state.get("force_upcoming") else pd.DataFrame()
         if inputs.errors and not st.session_state.get("force_upcoming"):
             st.caption("Model ratings are hidden while inputs are inadequate.")
+        elif inputs.errors and not rt.empty:
+            st.warning(dd.OVERRIDE_WARNING)
         if not rt.empty:
             names = {r["home_team_id"]: r["home"], r["away_team_id"]: r["away"]}
             rt["Team"] = rt.pop("team_id").map(names)

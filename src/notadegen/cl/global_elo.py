@@ -544,8 +544,10 @@ class GlobalEloModel(EloModel):
         if max_age is not None and last is not None and as_of - last > pd.Timedelta(days=max_age):
             raise DomesticDataStale(
                 f"elo_global: newest domestic result is from {last:%Y-%m-%d}, more than "
-                f"{max_age} days before {as_of:%Y-%m-%d}; refresh the domestic data "
-                "(`notadegen cl-ingest-domestic`)")
+                f"{max_age} days before {as_of:%Y-%m-%d}. Rerunning `cl-ingest-domestic` only "
+                "helps if its source has newer results; the pinned openfootball/football.json "
+                "commit (and, at the 2026-12-10 check, its newest commit) ends on 2026-09-20, "
+                "so this needs a newer domestic source (planned for v1.1)")
         self.domestic_used = dom["frame"].iloc[:n_dom]
         _assert_before(self.domestic_used["result_available_utc"], as_of, "domestic rows")
         if n_dom < len(dom["avail"]) and dom["avail"][n_dom] < as_of.to_datetime64():

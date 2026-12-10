@@ -66,6 +66,15 @@ key check (0 of 380 files), and that registration now stops on failure.
 | "0 abstained" next to an ABSTAIN REASON | Confirmed output defect | No CL fixture was inside a forecast window (next matches are in January), so no record was due; the reasons were competition-level | `collect` prints `COMPETITION BLOCKED` and `BLOCKING REASON`; `scheduled-run` writes `blocked_competitions`; the dashboard sidebar shows blocked competitions |
 | Seven unrecognised clubs | 1 identity defect, 6 genuine newcomers | "PAE AEK" is AEK Athens, in the history as "AEK Athen (GRE)" (2018/19). Como 1907, Fenerbahçe SK, LASK Linz, Real Betis Balompié, Sabah FK and Viking FK have no CL match in 2011/12–2025/26 | Alias added; the six listed under `confirmed_new` and reported as reviewed newcomers |
 
+### Dashboard checks from the owner's review (same pass)
+
+| Item | Change |
+| --- | --- |
+| "Show forecasts despite inadequate inputs" | Relabelled as a research/debug override, unticked by default, display only. An orange "override is ON" warning sits above every overridden view (PL forecast and ratings, CL forecast and qualification). Ledger collection never reads it (AppTest checks both states) |
+| Sidebar implied health from a past run | Separate rows: last scheduled run (marked as a past run), Windows task state (read-only `schtasks /Query` on Windows), live-data retrieval age (retrieval only), and per-competition forecast readiness from the last run's input checks (BLOCKED with the reason) |
+| Domestic message suggested re-ingesting | The message now says rerunning `cl-ingest-domestic` cannot add results the pinned source does not have (it ends 2026-09-20) |
+| Standings show 6 played vs 9 overdue fixtures | Not resolvable without the owner's snapshots. `diagnose_cl_results.py` now prints each overdue match's teams' `playedGames` from the held standings snapshot and says whether the two provider endpoints disagree |
+
 ## Changes in the v1.0 release phase
 
 - **Champions League live path**: `cl/live.py`, `cl/ties.py`, competition profiles in the

@@ -117,24 +117,75 @@ def _age(then: datetime, now: datetime) -> str:
     return f"{mins // 1440} days ago"
 
 
-def status_summary(base: Path, now: datetime) -> list[tuple[str, str, str]]:
+OVERRIDE_LABEL = ("Research/debug override: show forecasts despite inadequate inputs "
+                  "(display only; never recorded in the ledger)")
+OVERRIDE_WARNING = ("Research/debug override is ON: inputs failed the checks listed above, so "
+                    "these probabilities are not valid forecasts. The ledger and scheduled "
+                    "collection still abstain.")
+
+
+def windows_task_state(task: str = "NotADegenCollect", runner=None) -> str | None:
+    """'enabled', 'disabled' or 'not registered' from the local Task Scheduler (read-only
+    ``schtasks /Query``); None when not on Windows or the query cannot run."""
+    import subprocess
+    import sys
+    if runner is None:
+        if sys.platform != "win32":
+            return None
+
+        def runner(args):
+            return subprocess.run(args, capture_output=True, timeout=5, check=False)
+    try:
+        r = runner(["schtasks", "/Query", "/TN", task, "/XML"])
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if r.returncode != 0:
+        return "not registered"
+    xml = r.stdout.decode("utf-16", "replace") if r.stdout[:2] in (b"\xff\xfe", b"\xfe\xff") \
+        else r.stdout.decode("utf-8", "replace")
+    settings = xml.split("<Settings>", 1)[-1].split("</Settings>", 1)[0]
+    return "disabled" if "<Enabled>false</Enabled>" in settings else "enabled"
+
+
+def _reason_tag(reasons: list[str]) -> str:
+    text = " ".join(reasons)
+    if "without a result" in text:
+        return "results incomplete"
+    if "resembles" in text or "identity" in text:
+        return "club identity unresolved"
+    if " old" in text or "stale" in text:
+        return "data stale"
+    return "inputs inadequate"
+
+
+def status_summary(base: Path, now: datetime, *, task_state=windows_task_state
+                   ) -> list[tuple[str, str, str]]:
     """(label, text, level) rows for the sidebar; level is ok, warn or info. Reads local files
-    only and never contacts any service."""
+    (and, on Windows, the scheduled task's state) only and never contacts any service.
+
+    The rows are deliberately separate: the last run is history and does not show that the task
+    is still scheduled; retrieval freshness says nothing about whether results are complete;
+    forecast readiness comes from the last run's input checks."""
     from notadegen.snapshots import SnapshotStore
 
     rows: list[tuple[str, str, str]] = []
     last = read_json(Path(base) / "reports" / "last_run.json")
     if last is None:
-        rows.append(("Scheduled run", "never run on this data folder", "info"))
+        rows.append(("Last scheduled run", "never run on this data folder", "info"))
     else:
         when = datetime.fromisoformat(str(last.get("started_at_utc")))
-        stale = (now - when).total_seconds() > 6 * 3600
-        state = "ok" if last.get("ok") else "skipped" if last.get("skipped") else "failed"
-        rows.append(("Scheduled run", f"{state}, {_age(when, now)}",
-                     "ok" if state == "ok" and not stale else "warn"))
-        for comp, reasons in (last.get("blocked_competitions") or {}).items():
-            rows.append((f"{comp} inputs", f"blocked: {len(reasons)} reason(s); forecasts "
-                         "abstain (see the competition page)", "warn"))
+        stale = (now - when).total_seconds() > 2 * 3600
+        state = "completed" if last.get("ok") else "skipped" if last.get("skipped") \
+            else "failed"
+        rows.append(("Last scheduled run", f"{state} {_age(when, now)} (a past run, not proof "
+                     "the task is still scheduled)",
+                     "ok" if state == "completed" and not stale else "warn"))
+    ts = task_state()
+    if ts is not None:
+        rows.append(("Windows task", {"enabled": "registered and enabled",
+                                      "disabled": "registered but DISABLED",
+                                      "not registered": "NOT registered"}[ts],
+                     "ok" if ts == "enabled" else "warn"))
     try:
         snaps = [x for x in SnapshotStore(base).list()
                  if "api.football-data.org" in x.source_url and not x.is_synthetic]
@@ -143,10 +194,24 @@ def status_summary(base: Path, now: datetime) -> list[tuple[str, str, str]]:
     if snaps:
         newest = max(x.observed_at_utc for x in snaps)
         hours = (now - newest).total_seconds() / 3600
-        rows.append(("Live fixtures", f"fetched {_age(newest, now)}",
-                     "ok" if hours < 6 else "warn"))
+        rows.append(("Live data retrieved", f"{_age(newest, now)} (retrieval only, not "
+                     "result completeness)", "ok" if hours < 6 else "warn"))
     else:
-        rows.append(("Live fixtures", "no football-data.org snapshot yet", "info"))
+        rows.append(("Live data retrieved", "no football-data.org snapshot yet", "info"))
+    if last is not None:
+        blocked = last.get("blocked_competitions") or {}
+        for comp, steps in (last.get("competitions") or {}).items():
+            coll = steps.get("collect") if isinstance(steps, dict) else None
+            reasons = blocked.get(comp) or (coll or {}).get("abstain_reasons") or []
+            if reasons:
+                rows.append((f"{comp} forecast readiness", f"BLOCKED at last run: "
+                             f"{_reason_tag(reasons)} (forecasts abstain)", "warn"))
+            elif coll is None:
+                rows.append((f"{comp} forecast readiness", "unknown: no collection at last run",
+                             "warn"))
+            else:
+                rows.append((f"{comp} forecast readiness", "inputs passed checks at last run",
+                             "ok"))
     cl = (Path(base) / "cl" / "cl_matches.csv").exists()
     rows.append(("Champions League", "history loaded" if cl else "not loaded (cl-ingest)",
                  "ok" if cl else "info"))
