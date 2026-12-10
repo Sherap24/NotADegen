@@ -6,8 +6,8 @@ evaluates them on historical data (backtests) and on forecasts recorded before k
 prospective ledger), and shows them in a local dashboard. It does not place wagers, execute
 orders, or recommend bets.
 
-**Version 1.0.0** on branch `claude/project-thread-phdiqe` ([PR 1](https://github.com/Sherap24/NotADegen/pull/1)),
-not yet merged to `main`. Start with [docs/HANDOFF.md](docs/HANDOFF.md) and the
+**Version 1.0.0** on `main` (released via [PR 1](https://github.com/Sherap24/NotADegen/pull/1)).
+Start with [docs/HANDOFF.md](docs/HANDOFF.md) and the
 [release acceptance checklist](docs/release_checklist.md).
 
 ## What you get
@@ -33,7 +33,6 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
 # 2. Get the code (pick a folder without spaces if you can, e.g. C:\code)
 git clone https://github.com/Sherap24/NotADegen.git
 cd NotADegen
-git checkout claude/project-thread-phdiqe
 uv sync --locked
 
 # 3. Historical data (small CC0 files pinned to fixed commits) and its integrity check

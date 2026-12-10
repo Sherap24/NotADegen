@@ -1,6 +1,6 @@
 # Release acceptance checklist: v1.0.0
 
-Tick each item on your Windows PC before merging PR 1. Items marked **(CI)** are checked by
+Release acceptance for PR 1 (merged after these checks passed). Items marked **(CI)** are checked by
 GitHub Actions on every push (Linux and `windows-latest`); the rest need your machine, your key
 or your judgement.
 
@@ -17,8 +17,8 @@ or your judgement.
 
 ## Release blockers: all passed (owner-reported, daebcc4, 2026-12-10)
 
-Results below are as reported by the owner from a non-admin Windows PC; Claude did not reproduce
-them (the cloud session has no key and no Windows desktop).
+Results below are as reported by the owner from a non-admin Windows PC; they were not
+reproduced in the cloud development session (it has no key and no Windows desktop).
 
 - [x] (CI) `test`, `real-data` and `windows` jobs green on `daebcc4`, including registration
       by a standard (non-admin) local user.

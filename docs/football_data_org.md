@@ -7,12 +7,12 @@ Module: `src/notadegen/ingest/football_data_org.py`. Commands: `notadegen fetch-
 
 | Evidence | Who ran it | Result |
 | --- | --- | --- |
-| Unit and integration tests on synthetic files in the documented v4 format | Claude, cloud session, and GitHub Actions | Pass |
+| Unit and integration tests on synthetic files in the documented v4 format | Cloud development session and GitHub Actions | Pass |
 | **Live authenticated run, 2026-12-09** | **Owner, Windows, local `.env` key (owner-reported)** | Pass, details below |
 | **Live audit and field probe, 2026-12-10** | **Owner, Windows (owner-reported output)** | Pass, details below |
 | Live run from the cloud session | Not possible | The session's proxy blocks `api.football-data.org`; no key is held there |
 
-**Owner-reported live validation (2026-12-09).** Asahi's report, not reproduced by Claude:
+**Owner-reported live validation (2026-12-09).** The owner's report, not reproduced in the cloud development session:
 - Authentication succeeded. `fetch-current` retrieved 380 fixtures and 20 standings rows in
   2 requests. The snapshot was retrieved at 2026-12-09 22:54:09 UTC.
 - `current-status`: ok=True, fixtures=380, teams=20, played=140, postponed=0,

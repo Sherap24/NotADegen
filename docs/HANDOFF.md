@@ -1,8 +1,8 @@
 # Handoff: NotADegen v1.0
 
-Date: 2026-12-10. Branch **`claude/project-thread-phdiqe`**, [PR 1](https://github.com/Sherap24/NotADegen/pull/1)
-into `main`, **not merged**: the owner reviews and merges. Earlier handoffs (M1/M2, Sprint 2,
-Sprint 3) are in git history: `418d999:docs/HANDOFF.md` and `396c062:docs/HANDOFF.md`.
+Date: 2026-12-10. Released to `main` through [PR 1](https://github.com/Sherap24/NotADegen/pull/1)
+after the owner's final validation and approval. Earlier handoffs (M1/M2, Sprint 2, Sprint 3)
+are in the pre-release branch history of PR 1 (commits `418d999` and `396c062`).
 
 Scope: paper-only analytics. Nothing in the code places wagers, executes orders or ranks bets.
 
@@ -42,7 +42,7 @@ non-neutral matches, T-24h.
 
 ## Final owner validation (daebcc4, 2026-12-10, owner-reported)
 
-Reported by the owner from a non-admin Windows PC; not reproduced by Claude. All release
+Reported by the owner from a non-admin Windows PC; not reproduced in the cloud development session. All release
 blockers in the [release checklist](release_checklist.md) passed:
 
 - Task registration succeeded with all hourly triggers and the log-on trigger, no fallback and no
@@ -68,7 +68,7 @@ matched exactly (elo_cl 0.9128, 248 matches); ledger OK, 32 records, head `59370
 
 | Defect | Cause | Fix |
 | --- | --- | --- |
-| Task registration failed ("The parameter is incorrect", UserId `asahi`) yet printed success | A bare `$env:USERNAME` that Task Scheduler could not resolve; errors were not terminating | The script uses the signed-in identity (SID for the task, DOMAIN\name for the log-on trigger), stops on any error, re-enables a disabled task, and prints success only after reading the task back. CI registers, disables, re-registers and removes a test task on `windows-latest` |
+| Task registration failed ("The parameter is incorrect", UserId set to the account's short name) yet printed success | A bare `$env:USERNAME` that Task Scheduler could not resolve; errors were not terminating | The script uses the signed-in identity (SID for the task, DOMAIN\name for the log-on trigger), stops on any error, re-enables a disabled task, and prints success only after reading the task back. CI registers, disables, re-registers and removes a test task on `windows-latest` |
 | CL content hash `f3cb6143…` on Windows vs `0d675e47…` on Linux | pandas wrote the hash input with the platform line ending (CRLF on Windows). Re-serialising the same rows with CRLF reproduces `f3cb6143…` exactly, so the data were identical | Hash input and every CSV the project writes use LF and UTF-8. The documented hash is unchanged. `.gitattributes` keeps checkouts LF. Windows CI asserts the PL, CL and domestic hashes and the CL v1 validation numbers |
 
 Frozen models and test splits were not touched; no test split was re-run.
