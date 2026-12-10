@@ -335,6 +335,9 @@ def _cl_row(m: dict, snap: Snapshot, teams: ClTeamReconciler, issues: list[str])
                     f"error: club {ident.provider_name!r} matches no history name but resembles "
                     f"{ident.suggestion!r}; add an alias or list it under confirmed_new in "
                     f"config/{ALIAS_PATH.name}")
+            elif ident.provider_name in teams.confirmed_new:
+                issues.append(f"note: club {ident.provider_name!r} is a reviewed newcomer (no "
+                              "Champions League history since 2011/12)")
             else:
                 issues.append(f"warning: club {ident.provider_name!r} has no Champions League "
                               "history (newcomer or an unmapped name)")
@@ -565,8 +568,16 @@ def build_cl_inputs(data_dir: Path, store: SnapshotStore, as_of: datetime):
                                              "suspended"])
                      & ko.notna() & (ko < pd.Timestamp(as_of) - RESULT_GRACE)]
     if len(pending):
+        # name the fixtures, their provider status and the snapshot time so the cause (provider
+        # not yet updated, an old snapshot, a status we do not treat as final) can be seen
+        held_at = snap.observed_at_utc.isoformat() if got is not None else "none held"
+        listed = "; ".join(
+            f"{r.home} v {r.away} {r.kickoff_utc:%Y-%m-%d %H:%M} UTC status={r.status}"
+            for r in pending.head(12).itertuples())
+        more = f"; +{len(pending) - 12} more" if len(pending) > 12 else ""
         errors.append(f"error: {len(pending)} CL fixtures of {newest} kicked off more than "
-                      f"{RESULT_GRACE} ago without a result in the inputs (stale data)")
+                      f"{RESULT_GRACE} ago without a result in the inputs (stale data; "
+                      f"provider snapshot observed {held_at}): {listed}{more}")
     unknown90 = season[season["status"].isin(["played", "awarded"]) & season["fthg"].isna()]
     if len(unknown90):
         warnings.append(f"warning: {len(unknown90)} finished CL matches have no 90-minute "

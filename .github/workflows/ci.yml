@@ -152,7 +152,7 @@ jobs:
             [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $f), [ref]$null, [ref]$errs) | Out-Null
             if ($errs) { throw "$f : $errs" }
           }
-      - name: Scheduled task definition, registration, read-back and removal
+      - name: Scheduled task definition, registration, read-back and removal (runner account)
         run: |
           powershell -NoProfile -ExecutionPolicy Bypass -File scripts\register_collect_task.ps1 -ValidateOnly
           if ($LASTEXITCODE -ne 0) { exit 1 }
@@ -165,6 +165,37 @@ jobs:
           $t = Get-ScheduledTask -TaskName NotADegenCollectCI
           if ($t.State -eq "Disabled") { throw "still disabled" }
           Unregister-ScheduledTask -TaskName NotADegenCollectCI -Confirm:$false
+      - name: Non-elevated registration as a standard local user
+        # A throwaway standard (non-admin) user with a random password that exists only for this
+        # step runs the script in its own non-elevated process. The task is never run, the
+        # password is never stored in the task, and the user is deleted afterwards.
+        run: |
+          $name = "ndstd" + (Get-Random -Maximum 99999)
+          $pw = "Aa1!" + [guid]::NewGuid().ToString("N")
+          $sec = ConvertTo-SecureString $pw -AsPlainText -Force
+          New-LocalUser -Name $name -Password $sec -AccountNeverExpires | Out-Null
+          $isAdmin = Get-LocalGroupMember -Group Administrators | Where-Object { $_.Name -like "*\$name" }
+          if ($isAdmin) { throw "test user must not be an administrator" }
+          $work = "C:\Users\Public\ndreg"
+          New-Item -ItemType Directory -Force -Path "$work\scripts" | Out-Null
+          Copy-Item pyproject.toml $work
+          Copy-Item scripts\*.ps1 "$work\scripts"
+          $uv = (Get-Command uv).Source
+          $cred = New-Object System.Management.Automation.PSCredential("$env:COMPUTERNAME\$name", $sec)
+          $argline = "-NoProfile -ExecutionPolicy Bypass -File `"$work\scripts\register_collect_task.ps1`" -TaskName NotADegenCollectStd -Uv `"$uv`""
+          try {
+            $p = Start-Process powershell.exe -Credential $cred -LoadUserProfile -WorkingDirectory $work `
+              -ArgumentList $argline -Wait -PassThru -RedirectStandardOutput "$work\out.txt" -RedirectStandardError "$work\err.txt"
+            Get-Content "$work\out.txt", "$work\err.txt" -ErrorAction SilentlyContinue
+            if ($p.ExitCode -ne 0) { throw "standard-user registration failed with exit code $($p.ExitCode)" }
+            $t = Get-ScheduledTask -TaskName NotADegenCollectStd
+            Write-Host "principal: $($t.Principal.UserId) $($t.Principal.LogonType) $($t.Principal.RunLevel); triggers $(@($t.Triggers).Count); state $($t.State)"
+            if ($t.Principal.UserId -notlike "*$name") { throw "task principal is not the standard user" }
+            if ([string]$t.Principal.LogonType -ne "Interactive" -or [string]$t.Principal.RunLevel -ne "Limited") { throw "unexpected principal" }
+          } finally {
+            Unregister-ScheduledTask -TaskName NotADegenCollectStd -Confirm:$false -ErrorAction SilentlyContinue
+            Remove-LocalUser -Name $name -ErrorAction SilentlyContinue
+          }
       - name: Ledger smoke test
         run: |
           uv run notadegen collect

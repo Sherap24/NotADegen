@@ -132,6 +132,9 @@ def status_summary(base: Path, now: datetime) -> list[tuple[str, str, str]]:
         state = "ok" if last.get("ok") else "skipped" if last.get("skipped") else "failed"
         rows.append(("Scheduled run", f"{state}, {_age(when, now)}",
                      "ok" if state == "ok" and not stale else "warn"))
+        for comp, reasons in (last.get("blocked_competitions") or {}).items():
+            rows.append((f"{comp} inputs", f"blocked: {len(reasons)} reason(s); forecasts "
+                         "abstain (see the competition page)", "warn"))
     try:
         snaps = [x for x in SnapshotStore(base).list()
                  if "api.football-data.org" in x.source_url and not x.is_synthetic]

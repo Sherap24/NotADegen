@@ -1,5 +1,15 @@
 {
   "_note": "football-data.org club name -> Champions League canonical name as in openfootball cl.txt (with the country code). Only for names the shared normalisation cannot match. A club with no history whose name resembles a known club of the same association is an error that stops CL forecasts until it is resolved: add it under 'aliases' if it is that club, or under 'confirmed_new' if it is a different club. `notadegen audit-current --competition CL` lists the candidates ('suggested_aliases'); nothing is applied automatically.",
-  "aliases": {},
-  "confirmed_new": []
+  "aliases": {
+    "PAE AEK": "AEK Athen (GRE)"
+  },
+  "confirmed_new": [
+    "Como 1907",
+    "Fenerbahçe SK",
+    "LASK Linz",
+    "Real Betis Balompié",
+    "Sabah FK",
+    "Viking FK"
+  ],
+  "_review": "2026-12-10, from the owner's live run: 'PAE AEK' is AEK Athens, in the history as 'AEK Athen (GRE)' (2018/19 group stage; the shared normalisation cannot match the two names). The six confirmed_new clubs have no match in the CL history 2011/12-2025/26 (checked by name search of the pinned data); Fenerbahce and Real Betis played CL group stages before 2011/12, which the history does not cover. They start from the newcomer rating."
 }

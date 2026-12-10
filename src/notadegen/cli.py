@@ -466,9 +466,16 @@ def cmd_collect(args) -> int:
     else:
         summary = collect(led, inputs, load_model_sets())
     summary["outcomes_appended"] = n_out
+    summary["inputs_ok"] = not inputs.errors
     print(json.dumps(summary, indent=1))
+    if inputs.errors:
+        # competition-level: every forecast in the window abstains with these reasons, which
+        # is separate from the per-forecast "abstained" count (0 when no fixture is in the
+        # window)
+        print(f"COMPETITION BLOCKED ({inputs.competition}): inputs inadequate; "
+              f"{summary.get('fixtures', 0)} fixtures in the forecast window")
     for e in inputs.errors:
-        print("ABSTAIN REASON", e)
+        print("BLOCKING REASON", e)
     for w in inputs.warnings:
         print("WARNING", w)
     return 0

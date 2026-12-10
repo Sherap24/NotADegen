@@ -291,3 +291,16 @@ def test_lookalike_club_name_is_an_error_until_reviewed():
                                confirmed_new={"SV Birch Rovers"})
     _, issues2 = live.parse_cl_matches({"matches": [m]}, s, ok)
     assert not any(i.startswith("error") and "Birch" in i for i in issues2)
+
+
+def test_stale_results_error_names_fixtures_status_and_snapshot(data):
+    later = datetime(2031, 1, 22, 12, tzinfo=UTC)  # MD7 kicked off 2031-01-21 20:00
+    inputs = live.build_cl_inputs(data, SnapshotStore(data), later)
+    stale = [e for e in inputs.errors if "without a result" in e]
+    assert stale and "status=" in stale[0] and "snapshot observed 2031-01-19" in stale[0]
+
+
+def test_reviewed_aliases_file_maps_aek_and_lists_newcomers():
+    doc = json.loads(live.ALIAS_PATH.read_text(encoding="utf-8"))
+    assert team_key(doc["aliases"]["PAE AEK"])[1] == "GRE"
+    assert "Como 1907" in doc["confirmed_new"]

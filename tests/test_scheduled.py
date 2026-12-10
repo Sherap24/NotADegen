@@ -120,3 +120,10 @@ def test_backup_keeps_one_copy_per_day(data):
         scheduled.backup_ledger(led, data, NOW + timedelta(hours=12 * i), log)
     days = {p.name[10:18] for p in (data / "backups").glob("forecasts-*.jsonl")}
     assert len(days) == 20  # 40 runs over 20 days: every day keeps a copy
+
+
+def test_blocked_competition_is_reported_separately(data):
+    from notadegen.scheduled import scheduled_run
+    st = scheduled_run(data, fetch=False, now_fn=lambda: NOW + timedelta(days=400))
+    blocked = st.get("blocked_competitions", {})
+    assert "PL" in blocked and blocked["PL"]  # stale inputs: every forecast abstains

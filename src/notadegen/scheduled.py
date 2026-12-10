@@ -210,6 +210,11 @@ def scheduled_run(data_dir: Path, *, competitions: tuple[str, ...] = ("PL", "CL"
         status["steps"]["backup"] = backup_ledger(led.path, data_dir, now_fn(), log,
                                                   os.environ.get("NOTADEGEN_BACKUP_DIR"))
         status["ok"] = ok and not status["errors"]
+        # The run can succeed while a competition's inputs are inadequate (every forecast
+        # abstains): report that separately so "ok" is never read as "inputs healthy".
+        status["blocked_competitions"] = {
+            c: st["collect"]["abstain_reasons"] for c, st in status["competitions"].items()
+            if isinstance(st.get("collect"), dict) and not st["collect"].get("inputs_ok", True)}
     except Exception as exc:  # noqa: BLE001 - an unattended run must always report
         status["errors"].append(f"{type(exc).__name__}: {exc}")
         log.error("run failed: %s\n%s", exc, traceback.format_exc())
@@ -235,6 +240,7 @@ def _log_fetch(comp, a, client, steps, log) -> None:
 def _log_collect(comp, summary, inputs, n_out, steps, log) -> None:
     summary["outcomes_appended"] = n_out
     summary["abstain_reasons"] = inputs.errors
+    summary["inputs_ok"] = not inputs.errors  # False: the competition is blocked
     steps["collect"] = summary
     log.info("%s collect: %s", comp, json.dumps({k: v for k, v in summary.items()
                                                  if k != "abstain_reasons"}))
