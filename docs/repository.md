@@ -1,5 +1,9 @@
 # Repository structure
 
+> For v1.0 components, data flow and guarantees see [architecture.md](architecture.md). The tree
+> below is the M1/M2 core; v1.0 adds `cl/`, `prospective.py`, `ledger.py`, `scheduled.py`,
+> `match_stats.py`, `research.py`, `audit/` and the dashboard modules in `app/`.
+
 ```
 .github/workflows/ci.yml     Lint, schema-doc drift, pytest; real-data job: ingest pinned
                              openfootball, verify rebuild, check content hash, validation eval

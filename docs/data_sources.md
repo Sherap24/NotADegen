@@ -102,6 +102,10 @@ The M0 session's network policy allowed only package registries and GitHub. Requ
 
 ## openfootball (football.json and champions-league)
 
+> **v1.0 note (2026-12-10).** football.json's master equals the pinned commit `e0819dc`, and all
+> its 2026/27 domestic files end on 2026-09-20. CL v2's `elo_global` therefore abstains live
+> (30-day freshness rule). A fresher free domestic feed is planned for v1.1.
+
 - **Sample retrieval [sample]:** EPL `en.1.json` for 2010/11, 2024/25, 2025/26 and 2026/27; UCL
   `uefa.cl.json` 2024/25; UCL `cl.txt` 2024/25 and 2025/26; README and LICENSE.md.
 - **Historical coverage:** EPL 2010/11 onward **[docs]**; UCL 2011/12 to 2025/26 **[docs]**. Each

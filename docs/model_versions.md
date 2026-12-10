@@ -117,3 +117,22 @@ Validation O2.5 calibration slopes rose from 0.48 to 0.57: still over-confident.
 
 **Simpler models retained.** v1 is unchanged and stays collected. Nothing more complex was added,
 because the evidence for further complexity is not there.
+
+## Champions League model sets (v1.0)
+
+| Set | Config | Hash | Models | Status |
+| --- | --- | --- | --- | --- |
+| CL v1 | `config/models_cl_v1.json` | `fbdb0585cfb75265` | naive, Poisson, Dixon-Coles, elo_cl, elo_cl_noassoc | frozen; test split run once |
+| CL v2 | `config/models_cl_v2.json` | `c83b00e6cf3e94bb` | CL v1 + elo_global (CL plus 7 domestic leagues) | frozen; validated once, test split run once |
+
+Details and results: docs/champions_league.md and docs/research/cl_domestic_strength.md. The
+`selection` note inside `models_cl_v2.json` was written before the test run and cannot be edited
+without changing the frozen hash; the test run is recorded in `config/test_runs_cl.jsonl` and in
+those documents.
+
+Live-only rules, which do not change any backtest (CL v1 and v2 validation reproduced exactly
+after they were added):
+- Models without a neutral-venue term (naive, Poisson, Dixon-Coles) abstain on neutral-venue
+  fixtures (the final).
+- `elo_global` abstains when the domestic file is missing or its newest result is more than 30
+  days before the forecast time.

@@ -139,15 +139,19 @@ The full method, tables and ablations are in `docs/research/cl_domestic_strength
 
 ## Limits and next steps
 
-1. **Advancement** is now estimated by the tie simulator, an approximation (see Live). It is
-   shown in reports and the dashboard only, and it is not scored or recorded in the ledger.
-2. **Current season.** openfootball has no 2026/27 file yet, so the current season comes from
-   football-data.org (see Live). The owner still needs to run the first live CL audit.
-3. **Domestic strength.** Most clubs play 6 to 13 CL matches a season, so ratings are noisy. Next
-   is the track A plan: openfootball domestic leagues (CC0) with per-league offsets learned from
-   UEFA matches, evaluated on these same splits.
-4. **Neutral venues.** The shared Poisson and Dixon-Coles models have no neutral-venue term. Neutral
-   matches are not scored for that reason.
+1. **Advancement** is estimated by the tie simulator, an approximation (see Live). It is shown
+   in the dashboard only, and it is not scored or recorded in the ledger.
+2. **Club identity.** The owner still needs to run the first live CL audit. A provider club with
+   no CL history whose name resembles a known club stops CL forecasts (abstention) until it is
+   aliased or confirmed as new (see Club identity).
+3. **Domestic data is stale.** openfootball/football.json, the free CC0 domestic source, ends on
+   2026-09-20 for every 2026/27 league. `elo_global` abstains when the newest domestic result is
+   more than 30 days old, so **CL v2's elo_global abstains live today**; CL v1 and the other CL
+   v2 models still forecast. A fresher domestic feed (for example football-data.org's free
+   domestic competitions) is the v1.1 path.
+4. **Neutral venues.** naive, Poisson and Dixon-Coles have no neutral-venue term. They abstain
+   on the final in the ledger and dashboard; elo_cl and elo_global forecast it without home
+   advantage. Neutral matches are not scored in backtests.
 5. **COVID 2020/21 relocations** are not marked as neutral, and those matches were also played
    behind closed doors. This affects the development split only.
 
@@ -218,10 +222,14 @@ only SYNTHETIC provider JSON.
 
 ### Forecasts and the ledger
 
-- Forecasts come from the frozen `config/models_cl_v1.json` (hash `fbdb0585cfb75265`). They cover
-  the 90-minute markets only (1X2, totals), and every record is labelled with that.
-- Ledger records use model set `cl_v1` and carry `"competition": "CL"`. PL records carry
-  `"PL"`.
+- Forecasts come from both frozen CL model sets: `config/models_cl_v1.json` (`fbdb0585cfb75265`)
+  and `config/models_cl_v2.json` (`c83b00e6cf3e94bb`). They cover the 90-minute markets only
+  (1X2, totals, BTTS, exact score), and every record is labelled with that.
+- Ledger records use model versions `cl_v1` and `cl_v2` and carry `"competition": "CL"`. PL
+  records carry `"PL"`. CL records also list the domestic file's sha256 among their inputs.
+- Abstentions specific to the CL: models without a neutral-venue term on the final;
+  `elo_global` when the domestic file is missing or more than 30 days old; every model when a
+  look-alike club name is unresolved or the usual freshness checks fail.
 - `collect`, `record-outcomes` and `ledger` share the one hash-chained ledger.
   `prospective_summary` reports results per competition, and its PL-only `by_horizon` view is
   unchanged.
