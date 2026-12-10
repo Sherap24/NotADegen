@@ -11,11 +11,11 @@ Scope: paper-only analytics. Nothing in the code places wagers, executes orders 
 | Area | Status |
 | --- | --- |
 | PL live forecasts | Done and owner-verified on Windows (2026-12-09/10): 380 fixtures, 20 clubs, `audit-current` 0 result conflicts, 0 identity problems; the 73 kickoff differences are openfootball's provisional Saturday 15:00 slots, and football-data.org is authoritative |
-| CL live forecasts | Built and tested on synthetic provider data: CL profile (36-club league phase, knockouts, no PL assumptions), stage/leg/tie parsing, 90-minute scores separated from extra time and penalties, identity checks, freshness checks, CL v1 and v2 into the ledger with `competition: "CL"`, qualification estimates (labelled approximation). **Owner's first live CL run pending** |
+| CL live forecasts | Built and tested on synthetic provider data: CL profile (36-club league phase, knockouts, no PL assumptions), stage/leg/tie parsing, 90-minute scores separated from extra time and penalties, identity checks, freshness checks, CL v1 and v2 into the ledger with `competition: "CL"`, qualification estimates (labelled approximation). **Owner-verified live on 2026-12-10 (owner-reported): 144 fixtures, 36 clubs, audit ok** |
 | Dashboard | PL/CL selector; searchable fixtures; overview with the range across models; 1X2, expected goals, score heatmap, total goals, BTTS; form, head-to-head, standings, ratings; team news with sources; freshness, abstention and missing-data notices; qualification tab; model evaluation and prospective ledger pages filtered by competition |
 | Statistics | Manual importer for your football-data.co.uk CSVs (shots, shots on target, corners, fouls, cards, historical odds) with provenance, duplicate, identity, coverage and temporal checks. Research context only. The football-data.org free plan was verified to have no lineups, events or statistics |
 | Modelling | PL v1 and v2.1 frozen; CL v1 frozen and tested once; CL v2 (domestic-strength global Elo) tuned on dev, validated once, tested once. Shot-ratings experiment ready but not run (needs your CSVs) |
-| Reliability | Hourly Windows task, run lock and ledger lock with stale takeover, retries, read-only DB with retries, rotating logs, verified backups that refuse a shrunken ledger, 90-day daily retention, recovery guide |
+| Reliability | Owner-verified non-admin task registration and scheduled run (2026-12-10). Hourly Windows task, run lock and ledger lock with stale takeover, retries, read-only DB with retries, rotating logs, verified backups that refuse a shrunken ledger, 90-day daily retention, recovery guide |
 | Security | No secrets or data in git (staged-file checker and hygiene tests); key only in a header and redacted from errors; malformed-key errors never echo the key |
 | Docs | README (Windows setup, update, launch, troubleshooting), architecture, release checklist, model, CL, data-source, ledger and licensing docs |
 
@@ -39,6 +39,25 @@ non-neutral matches, T-24h.
 - No model is promoted. All frozen sets are collected prospectively, and only the ledger will give
   genuinely out-of-sample evidence. Backtest numbers and prospective numbers are reported
   separately and must not be pooled.
+
+## Final owner validation (daebcc4, 2026-12-10, owner-reported)
+
+Reported by the owner from a non-admin Windows PC; not reproduced by Claude. All release
+blockers in the [release checklist](release_checklist.md) passed:
+
+- Task registration succeeded with all hourly triggers and the log-on trigger, no fallback and no
+  admin rights; state Ready, wrapper exit 0. `scheduled-run`: ok, no errors, no blocked
+  competitions; automatic ledger backup created.
+- CL: fresh fetch 144 fixtures, 36 clubs, 108 completed, 0 overdue. The nine earlier overdue
+  matches were `TIMED` with null scores in the provider response and resolved on a forced
+  refresh, which confirms a provider-side lag rather than a code defect. Audit ok, no errors,
+  no suggested aliases; AEK alias resolved; six reviewed newcomers. Collection `inputs_ok=true`.
+- Ledger intact (32 records, head `593702102ccb5754`); key check 0 of 385 files.
+- Dashboard: both competitions; sidebar separates task state, past run, retrieval and readiness;
+  CL probabilities shown without the override. CL v2 `elo_global` abstains as expected.
+
+Future work noted by the owner: Windows console encoding of accented club names; clearer
+competition-specific retrieval timestamps.
 
 ## Release-fix pass (owner validation, 2026-12-10)
 
@@ -108,8 +127,9 @@ one-hour gap away from a clock change, is counted in `kickoff_unexplained` and p
 
 | Item | Effect | Next step |
 | --- | --- | --- |
+| football-data.org results can lag (owner-confirmed) | CL inputs blocked until a fetch has the results; forecasts abstain meanwhile | None needed; the 6-hour rule stays |
+| Windows console encoding; per-competition retrieval times in the sidebar | Cosmetic (owner observation) | Future release |
 | Free domestic data (openfootball/football.json) ends 2026-09-20 | CL v2 `elo_global` abstains live (by design); CL v1 and the other CL v2 models forecast | v1.1: domestic feed from football-data.org's free competitions |
-| First live CL run not yet done by the owner | CL identity and profile checks verified on synthetic data only | Owner command sequence below; resolve any look-alike club errors |
 | football-data.org terms (storage, attribution) | Not readable from the public docs | Owner reads them in the account area |
 | Tie simulator assumptions (extra time at one third of the 90-minute rates, penalties 50/50) | Qualification probabilities are approximations, never in the ledger | Validate on past knockouts in a later release |
 | Shot-ratings experiment | Ready, not run | Needs your football-data.co.uk CSVs |
@@ -120,13 +140,14 @@ one-hour gap away from a clock change, is counted in `kickoff_unexplained` and p
 
 ## Owner actions
 
-1. Run the [release acceptance checklist](release_checklist.md): its release blockers and its one validation sequence.
-2. Register the hourly task if not done (README, *Prospective forecasts*).
-3. Review and merge PR 1 when satisfied. Nothing else is required before merging.
+1. Final review of PR 1. Merge and tag only on your explicit authorisation; nothing else is
+   required before that decision.
 
 ## Tests and CI
 
-See the PR description for the latest commit, test count and GitHub Actions run. CI has two
-jobs: `test` (ruff, schema-doc drift, pytest on synthetic data, licence gate, hygiene) and
+See the PR description for the latest commit, test count and GitHub Actions runs. CI has three
+jobs: `test` (ruff, schema-doc drift, pytest on synthetic data, licence gate, hygiene),
 `real-data` (pinned ingest with content-hash checks, PL v1 and v2.1 validation, CL ingest and
-v1/v2 validation, domestic ingest, collect and ledger smoke test).
+v1/v2 validation, domestic ingest, collect and ledger smoke test) and `windows` (tests, the same
+hashes as Linux, CL v1 validation numbers, script parsing, task registration as the runner and
+as a standard non-admin user).

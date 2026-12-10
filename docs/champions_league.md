@@ -2,7 +2,8 @@
 
 Status (v1.0): historical backtests for CL v1 and CL v2, plus live current-season forecasts from
 football-data.org into the shared prospective ledger (see *Live* below). The live path is tested
-on synthetic provider data; the owner's first live CL run is part of the release checklist.
+on synthetic provider data and was verified live by the owner on 2026-12-10 (owner-reported:
+144 fixtures, 36 clubs, audit ok; see docs/release_checklist.md).
 Separate from the Premier League data, models and test log. Paper-only, like the rest of the
 project.
 

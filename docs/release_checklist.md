@@ -4,7 +4,7 @@ Tick each item on your Windows PC before merging PR 1. Items marked **(CI)** are
 GitHub Actions on every push (Linux and `windows-latest`); the rest need your machine, your key
 or your judgement.
 
-## Already confirmed by the owner (b0f0494, 2026-12-10)
+## Already confirmed by the owner (b0f0494, 2026-12-10, owner-reported)
 
 - [x] `uv sync`, tests, `verify`, CL hash `0d675e47…`, domestic `file_sha256` `92273e42…`.
 - [x] CL v1 and v2 validation numbers match the documented values.
@@ -15,24 +15,28 @@ or your judgement.
       distributions) and CL (switching, model selection, standings, fixture selection,
       90-minute labels); CL global Elo abstains because domestic data ends 2026-09-20.
 
-## Release blockers (must pass before merging)
+## Release blockers: all passed (owner-reported, daebcc4, 2026-12-10)
 
-- [ ] (CI) `test`, `real-data` and `windows` jobs are green on the PR's latest commit,
-      including registration by a standard (non-admin) local user.
-- [ ] `scripts\register_collect_task.ps1` prints `Registered and verified NotADegenCollect`
-      (with or without the log-on trigger), `Get-ScheduledTask` shows `Ready`, and a manual
-      `Start-ScheduledTask` ends with `LastTaskResult` 0.
-- [ ] CL identity: `collect --competition CL` shows `note: ... reviewed newcomer` for the six
-      new clubs and no warning or error for AEK.
-- [ ] CL results: either no `BLOCKING REASON`, or the diagnostic shows the provider had not
-      marked those matches finished (an upstream delay, below), and a later run clears it.
-- [ ] `ledger` prints `OK`, with at least 32 records.
-- [ ] Dashboard override: on a blocked competition the box "Research/debug override …" is
-      unticked; ticking it shows the orange "override is ON" warning above the forecast,
-      qualification and ratings views. It never changes the ledger.
-- [ ] Sidebar: "Last scheduled run" says it is a past run; "Windows task" shows registered and
-      enabled; "Live data retrieved" is retrieval only; "CL forecast readiness" shows BLOCKED
-      while the stale-results rule applies.
+Results below are as reported by the owner from a non-admin Windows PC; Claude did not reproduce
+them (the cloud session has no key and no Windows desktop).
+
+- [x] (CI) `test`, `real-data` and `windows` jobs green on `daebcc4`, including registration
+      by a standard (non-admin) local user.
+- [x] Task registration: `Registered and verified`, all 16 hourly triggers plus the log-on
+      trigger, no fallback, no admin rights. State `Ready`; wrapper exit 0.
+- [x] `scheduled-run` (via the task): `ok=true`, `errors=[]`, `blocked_competitions={}` for PL
+      and CL; automatic ledger backup created.
+- [x] CL fresh fetch: 144 fixtures, 36 clubs, 108 completed, 0 overdue results.
+- [x] CL audit: `assessment_ok=true`, `temporal_integrity_ok=true`, `errors=[]`,
+      `suggested_aliases=0`; AEK alias resolved; six reviewed-newcomer notes as expected.
+- [x] CL collection: `inputs_ok=true`; 0 eligible fixtures (next matches 19 January 2027).
+- [x] Ledger `OK`: 32 records, head `593702102ccb5754` (unchanged).
+- [x] Key check: 385 files scanned, 0 containing the key.
+- [x] Dashboard: both competitions work; the sidebar separates task state, past execution,
+      retrieval and forecast readiness; CL probabilities show without the override.
+- [x] Override behaviour on blocked inputs (unticked by default, warning when ticked): covered
+      by the automated dashboard test in CI; not exercised by the owner because no competition
+      was blocked at the time.
 
 ## Open review items (visible, not blockers)
 
@@ -42,12 +46,12 @@ or your judgement.
 
 ## Upstream data limitations (not defects in this code)
 
-- **football-data.org free-plan scores may be delayed** (third-party summaries describe them as
-  "delayed"; no official delay figure was found). Suspected, not yet confirmed: the diagnostic
-  in the sequence below confirms or rules it out. When the provider has not marked last night's CL matches
-  finished, CL inputs are blocked by the 6-hour stale-results rule and every CL forecast
-  abstains. The rule is deliberately unchanged. The block clears once a fetch returns the
-  results. It matters only when a fixture is inside a forecast window (T-72h).
+- **football-data.org results can lag** (confirmed, owner-reported 2026-12-10): the nine CL
+  matches of 9 December were still `TIMED` with null scores in the provider response hours after
+  kickoff; a forced refresh later returned all nine as finished. While that happens, CL inputs
+  are blocked by the unchanged 6-hour stale-results rule and forecasts abstain; the block clears
+  on the next fetch that has the results. The earlier "6 played in standings" observation is
+  consistent with the standings endpoint updating before the matches endpoint.
 - Free domestic data ends 2026-09-20, so CL v2 `elo_global` abstains live by design.
 
 ## Documented limitations (future work, not blockers)
@@ -61,41 +65,13 @@ or your judgement.
   standard local account (both local accounts, task not run). A Microsoft or Entra (AzureAD)
   account, and running the task, are tested only on your PC.
 
-## Owner validation sequence (from your current state at b0f0494)
+## Future work noted by the owner (not blockers)
 
-Run once, in order, from your NotADegen folder. It keeps `.env`, the database, snapshots, the
-ledger and backups, and repeats no test, ingestion, hash check or evaluation. Lines starting with
-`#` are notes.
+- Windows console encoding of accented club names (for example "Fenerbahçe") in command output.
+- Clearer competition-specific retrieval timestamps in the sidebar (PL and CL separately).
 
-```powershell
-cd C:\path\to\NotADegen
-git pull
-uv sync --locked
-# 1. CL results evidence: held snapshot, then a fresh fetch, then the same check again
-uv run python scripts/diagnose_cl_results.py
-uv run notadegen fetch-current --competition CL --no-cache
-uv run python scripts/diagnose_cl_results.py
-# 2. CL collection with the reviewed club names
-uv run notadegen collect --competition CL
-# 3. Task registration (no admin, no password); writes a redacted definition for evidence
-powershell -ExecutionPolicy Bypass -File scripts\register_collect_task.ps1 -WriteDiagnostics
-Get-ScheduledTask -TaskName NotADegenCollect | Select-Object TaskName, State
-Start-ScheduledTask -TaskName NotADegenCollect
-Start-Sleep -Seconds 120
-Get-ScheduledTaskInfo -TaskName NotADegenCollect | Select-Object LastRunTime, LastTaskResult
-Get-Content data\logs\collect.log -Tail 30
-Get-Content data\reports\last_run.json
-uv run notadegen ledger
-# 4. Dashboard checks (override, sidebar); Ctrl+C to stop
-uv run streamlit run app/streamlit_app.py
-```
+## Validation sequence (completed)
 
-`diagnose_cl_results.py` also compares each overdue match with the provider's standings
-(`playedGames`), which explains standings showing six played matches while the matches feed has
-nine overdue fixtures: either the two endpoints disagree on the provider side, or the snapshots
-were taken at different times. It prints which.
-
-Send back: both `diagnose_cl_results.py` outputs, the `collect --competition CL` output, the
-registration output (and `data\logs\task_definition_redacted.xml` only if registration failed:
-it has your account replaced by placeholders), the task lines, and the `ledger` line. None of
-these contain your key.
+The owner ran the incremental sequence from `b0f0494` to `daebcc4` on 2026-12-10 (results
+above). It is kept in git history (`daebcc4:docs/release_checklist.md`); nothing remains to run
+before the merge decision.
