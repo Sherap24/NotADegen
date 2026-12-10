@@ -108,12 +108,24 @@ def calibration(prob: np.ndarray, obs: np.ndarray, n_bins: int = 10) -> dict:
             "table": table}
 
 
+def _first_reason(preds: pd.DataFrame, model: str) -> str:
+    col = "abstain_reason" if "abstain_reason" in preds else None
+    if col is None:
+        return "abstained on every fixture"
+    r = preds.loc[preds["model"] == model, col].dropna()
+    return f"abstained on every fixture: {r.iloc[0]}" if len(r) else "abstained on every fixture"
+
+
 def summarize(preds: pd.DataFrame, *, baseline: str = "naive", n_boot: int = 1000) -> dict:
     """Metrics per model on the fixtures every model forecast (identical sets)."""
     ok = preds[~preds["abstained"]]
     if ok.duplicated(["model", "fixture_id"]).any():
         raise ValueError("more than one forecast per (model, fixture): pairing would be wrong")
     models = sorted(ok["model"].unique())
+    # a model that abstained on every fixture must not vanish from the report silently
+    excluded = sorted(set(preds["model"].unique()) - set(models))
+    if not models:
+        raise ValueError("every model abstained on every fixture")
     common = set.intersection(*(set(ok.loc[ok["model"] == m, "fixture_id"]) for m in models))
     abst = preds[preds["abstained"]].groupby("model")["fixture_id"].nunique().to_dict()
     ok = ok[ok["fixture_id"].isin(common)].sort_values(["model", "fixture_id"])
@@ -123,7 +135,8 @@ def summarize(preds: pd.DataFrame, *, baseline: str = "naive", n_boot: int = 100
     hg, ag = first["fthg"].to_numpy(int), first["ftag"].to_numpy(int)
     y = outcome_index(hg, ag)
     out = {"n_fixtures": len(common), "seasons": sorted(first["season"].unique()),
-           "abstentions": {m: int(abst.get(m, 0)) for m in models}, "models": {},
+           "abstentions": {m: int(abst.get(m, 0)) for m in [*models, *excluded]},
+           "excluded_models": {m: _first_reason(preds, m) for m in excluded}, "models": {},
            "observed": {"home": float((y == 0).mean()), "draw": float((y == 1).mean()),
                         "away": float((y == 2).mean()),
                         "over_2_5": float((hg + ag > 2.5).mean()),

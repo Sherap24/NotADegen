@@ -61,7 +61,8 @@ from notadegen.snapshots import LookaheadError, Snapshot, SnapshotStore
 
 ROOT = Path(__file__).resolve().parents[3]
 DOMESTIC_ALIAS_PATH = ROOT / "config" / "team_aliases_domestic_cl.json"
-DEFAULT_DOMESTIC_PATH = ROOT / "data" / "cl" / "domestic_matches.csv"
+# Same default as the CLI and the dashboard: ./data relative to the working directory.
+DEFAULT_DOMESTIC_PATH = Path("data") / "cl" / "domestic_matches.csv"
 DOMESTIC_REPO = FOOTBALL_JSON
 # Cloned and checked on 2026-12-10 (LICENSE.md is CC0 1.0); same commit as PINNED_REFS.
 DOMESTIC_PINNED_REF = "e0819dc1af0f2e38c95e7c402529725d16316b71"
@@ -293,6 +294,9 @@ class GlobalEloConfig:
     goal_half_life_days: float = 1095.0
     safeguards: bool = True
     domestic_path: str | None = None  # None: data/cl/domestic_matches.csv
+    # abstain when the newest domestic result is older than this at the forecast time
+    # (None disables; only for synthetic tests whose leagues end early)
+    max_domestic_age_days: int | None = 30
 
 
 _DOMESTIC_CACHE: dict[tuple, dict] = {}
@@ -302,6 +306,13 @@ _EVENTS_CACHE: dict[tuple, list] = {}
 
 class DomesticDataMissing(ValueError):
     """Raised when the domestic frame is absent: live collection records an abstention."""
+
+
+class DomesticDataStale(ValueError):
+    """Raised when the newest domestic result is older than ``max_domestic_age_days`` (30: longer
+    than any in-season gap of the seven leagues at a CL forecast time, shorter than an
+    unrefreshed file) at the forecast time: the ratings would ignore weeks of domestic form."""
+
 
 
 def _domestic_events(path: Path) -> dict:
@@ -525,6 +536,13 @@ class GlobalEloModel(EloModel):
         _assert_before(train["result_available_utc"], as_of, "CL training rows")
         dom = _domestic_events(self.domestic_path)
         n_dom = int(np.searchsorted(dom["avail"], as_of.to_datetime64(), side="left"))
+        max_age = self.gcfg.max_domestic_age_days
+        last = pd.Timestamp(dom["avail"][n_dom - 1], tz="UTC") if n_dom else None
+        if max_age is not None and last is not None and as_of - last > pd.Timedelta(days=max_age):
+            raise DomesticDataStale(
+                f"elo_global: newest domestic result is from {last:%Y-%m-%d}, more than "
+                f"{max_age} days before {as_of:%Y-%m-%d}; refresh the domestic data "
+                "(`notadegen cl-ingest-domestic`)")
         self.domestic_used = dom["frame"].iloc[:n_dom]
         _assert_before(self.domestic_used["result_available_utc"], as_of, "domestic rows")
         if n_dom < len(dom["avail"]) and dom["avail"][n_dom] < as_of.to_datetime64():

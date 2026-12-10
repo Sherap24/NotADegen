@@ -250,3 +250,29 @@ def test_tie_table_uses_leg1_score():
         "fthg": [3.0, np.nan], "ftag": [0.0, np.nan]})
     t = live.tie_table(season, {("f2", "m"): _point(2, 0)}, ["m"], {"t"})
     assert t.iloc[0]["leg1_score"] == "3-0" and t.iloc[0]["p_advance_a::m"] == 1.0
+
+
+def test_tie_table_refuses_legs_that_do_not_mirror():
+    season = pd.DataFrame({
+        "tie_id": ["t", "t"], "round": ["Round of 16"] * 2, "stage": ["knockout"] * 2,
+        "home": ["A", "A"], "away": ["B", "B"], "fixture_id": ["f1", "f2"],
+        "kickoff_utc": pd.to_datetime(["2031-03-03 20:00", "2031-03-11 20:00"], utc=True),
+        "fthg": [3.0, np.nan], "ftag": [0.0, np.nan]})
+    t = live.tie_table(season, {("f2", "m"): _point(2, 0)}, ["m"], {"t"})
+    assert "mirror" in t.iloc[0]["note"] and "p_advance_a::m" not in t
+
+
+def test_models_without_neutral_term_abstain_on_the_final():
+    from notadegen.cl.models import NEUTRAL_AWARE, build_cl_live_model
+    hist = _history()
+    as_of = hist["kickoff_utc"].max() + pd.Timedelta(days=1)
+    fx = hist.tail(2).copy().reset_index(drop=True)
+    fx["neutral"] = [False, True]
+    for cfg in ({"model": "poisson", "half_life_days": 365}, {"model": "naive"}):
+        m = build_cl_live_model(cfg).fit(hist, as_of)
+        assert m.predict_matrix(fx.iloc[[0]]).shape[0] == 1
+        with pytest.raises(ValueError, match="neutral"):
+            m.predict_matrix(fx)
+    assert "elo_cl" in NEUTRAL_AWARE
+    elo = build_cl_live_model({"model": "elo_cl"}).fit(hist, as_of)
+    assert elo.predict_matrix(fx).shape[0] == 2

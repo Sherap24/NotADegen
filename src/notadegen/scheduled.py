@@ -27,15 +27,17 @@ from __future__ import annotations
 import json
 import logging
 import os
-import shutil
 import time
 import traceback
 from datetime import UTC, datetime, timedelta
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
+from notadegen.ledger import STALE_LOCK as STALE_LEDGER_LOCK
+
 STALE_LOCK = timedelta(minutes=45)
 BACKUP_KEEP = 30
+BACKUP_DAILY_DAYS = 90
 DB_RETRIES = 5
 
 
@@ -80,27 +82,66 @@ def acquire_run_lock(data_dir: Path, now: datetime, log: logging.Logger) -> Path
     return lock
 
 
+def _prune(d: Path, now: datetime) -> None:
+    """Keep the newest ``BACKUP_KEEP`` copies plus the newest copy of each of the last
+    ``BACKUP_DAILY_DAYS`` days, so an hourly schedule cannot rotate away last month's state."""
+    files = sorted(d.glob("forecasts-*.jsonl"))
+    keep = set(files[-BACKUP_KEEP:])
+    by_day: dict[str, Path] = {}
+    for f in files:
+        by_day[f.name[10:18]] = f  # forecasts-YYYYMMDD...; sorted, so the newest wins
+    cutoff = f"{now - timedelta(days=BACKUP_DAILY_DAYS):%Y%m%d}"
+    keep |= {f for day, f in by_day.items() if day >= cutoff}
+    for f in files:
+        if f not in keep:
+            f.unlink(missing_ok=True)
+
+
 def backup_ledger(ledger_path: Path, data_dir: Path, now: datetime, log: logging.Logger,
                   extra_dir: str | None = None) -> list[str]:
-    from notadegen.ledger import Ledger
+    """Copy the verified ledger. The bytes are read under the ledger lock (no half-appended
+    line), each copy is checked against them, and a ledger that is not an extension of the
+    newest backup (truncated or rewritten) is refused, so good copies are never rotated out."""
+    import hashlib
+
+    from notadegen.ledger import Ledger, LedgerError
     if not ledger_path.exists():
         return []
-    ok, msg, head = Ledger(ledger_path).verify()
+    led = Ledger(ledger_path)
+    try:
+        with led._locked():
+            ok, msg, head = led.verify()
+            data = ledger_path.read_bytes() if ok else b""
+    except LedgerError as exc:
+        log.error("backup skipped: %s", exc)
+        return []
     if not ok:
         log.error("ledger failed verification (%s): backups NOT updated", msg)
         return []
+    digest = hashlib.sha256(data).hexdigest()
     name = f"forecasts-{now:%Y%m%dT%H%M%SZ}-{head[:8]}.jsonl"
     out = []
     targets = [data_dir / "backups"] + ([Path(extra_dir)] if extra_dir else [])
     for d in targets:
         try:
             d.mkdir(parents=True, exist_ok=True)
+            prev = sorted(d.glob("forecasts-*.jsonl"))
+            if prev:
+                last = prev[-1].read_bytes()
+                if not data.startswith(last):
+                    log.error("ledger is not an extension of the newest backup %s (records "
+                              "removed or rewritten?): backups in %s NOT updated; compare the "
+                              "two files before doing anything else", prev[-1].name, d)
+                    continue
             dest = d / name
-            shutil.copy2(ledger_path, dest)
+            tmp = d / (name + ".tmp")
+            tmp.write_bytes(data)
+            if hashlib.sha256(tmp.read_bytes()).hexdigest() != digest:
+                tmp.unlink(missing_ok=True)
+                raise OSError("copy does not match the ledger")
+            os.replace(tmp, dest)
             out.append(str(dest))
-            old = sorted(d.glob("forecasts-*.jsonl"))[:-BACKUP_KEEP]
-            for p in old:
-                p.unlink(missing_ok=True)
+            _prune(d, now)
         except OSError as exc:
             log.error("backup to %s failed: %s", d, exc)
     return out
@@ -156,6 +197,9 @@ def scheduled_run(data_dir: Path, *, competitions: tuple[str, ...] = ("PL", "CL"
                                         if comp != "PL" else f"{type(exc).__name__}: {exc}")
                 steps["error"] = str(exc)
                 log.error("%s run failed: %s\n%s", comp, exc, traceback.format_exc())
+        if led.stale_lock_taken_over:
+            log.warning("took over a ledger lock older than %s left by a killed run",
+                        STALE_LEDGER_LOCK)
         if "PL" in status["competitions"]:
             status["steps"].update({k: v for k, v in status["competitions"]["PL"].items()
                                     if k in ("fetch", "collect")})

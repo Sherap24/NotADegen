@@ -127,9 +127,14 @@ def section_cl_upcoming(base: Path, now: pd.Timestamp, show_df, heatmap) -> None
     with tabs[1]:
         tie = view.ties[view.ties["tie_id"] == r.get("tie_id")] if not view.ties.empty and \
             pd.notna(r.get("tie_id")) else pd.DataFrame()
-        if tie.empty:
+        if inputs.errors and not st.session_state.get("cl_force"):
+            st.info("Abstaining: qualification probabilities are built from the same forecasts, "
+                    "so none are shown while inputs are inadequate.")
+        elif tie.empty:
             st.info("League-phase match: no tie to qualify from. Qualification probabilities "
                     "are shown for knockout ties and the final only.")
+        elif tie.iloc[0].get("note"):
+            st.info(f"Not computed: {tie.iloc[0]['note']}.")
         else:
             t = tie.iloc[0]
             cols = [c for c in tie.columns if c.startswith("p_advance_a::")]

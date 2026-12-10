@@ -407,7 +407,10 @@ def section_upcoming(key: tuple, base: Path) -> None:
                     st.caption(r[side])
                     show_df(ts)
             st.caption("Shown for context only; never used by the forecasting models.")
-        rt = intel.ratings(fits, [r["home_team_id"], r["away_team_id"]])
+        rt = intel.ratings(fits, [r["home_team_id"], r["away_team_id"]]) \
+            if not inputs.errors or st.session_state.get("force_upcoming") else pd.DataFrame()
+        if inputs.errors and not st.session_state.get("force_upcoming"):
+            st.caption("Model ratings are hidden while inputs are inadequate.")
         if not rt.empty:
             names = {r["home_team_id"]: r["home"], r["away_team_id"]: r["away"]}
             rt["Team"] = rt.pop("team_id").map(names)

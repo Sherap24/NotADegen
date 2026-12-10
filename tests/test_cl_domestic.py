@@ -161,6 +161,7 @@ def synth(tmp_path):
 
 
 def _cfg(path, **kw) -> GlobalEloConfig:
+    kw.setdefault("max_domestic_age_days", None)  # synthetic leagues end in November
     return GlobalEloConfig(domestic_path=str(path), goal_window_days=3650, **kw)
 
 
@@ -259,3 +260,16 @@ def test_build_via_build_cl_model_and_walk_forward(synth):
     ok = preds[~preds["abstained"]]
     assert (ok["model"] == "elo_global").any()
     assert np.allclose(ok[["p_home", "p_draw", "p_away"]].sum(axis=1), 1.0)
+
+
+def test_stale_domestic_data_abstains(synth):
+    from notadegen.cl.global_elo import DomesticDataStale
+    dom, cl, path = synth
+    last = dom["result_available_utc"].max()
+    ok = last + pd.Timedelta(days=10)
+    GlobalEloModel(_cfg(path, max_domestic_age_days=30)).fit(
+        cl[cl["result_available_utc"] < ok], ok)
+    late = last + pd.Timedelta(days=45)
+    with pytest.raises(DomesticDataStale, match="refresh"):
+        GlobalEloModel(_cfg(path, max_domestic_age_days=30)).fit(
+            cl[cl["result_available_utc"] < late], late)

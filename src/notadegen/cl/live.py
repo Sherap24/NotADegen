@@ -28,6 +28,7 @@ Provider specifics handled here (football-data.org v4, lookup_tables.html):
 
 from __future__ import annotations
 
+import hashlib
 import json
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -541,6 +542,13 @@ def build_cl_inputs(data_dir: Path, store: SnapshotStore, as_of: datetime):
             snaps.append({"snapshot_id": tsnap.snapshot_id, "source": tsnap.source_url,
                           "observed_at_utc": tsnap.observed_at_utc.isoformat()})
         source = fdo.PROVIDER
+    dom = Path(data_dir) / "cl" / "domestic_matches.csv"
+    if dom.exists():  # provenance of the CL v2 elo_global input (a derived file, not a snapshot)
+        mtime = datetime.fromtimestamp(dom.stat().st_mtime, UTC)
+        if mtime < as_of:
+            snaps.append({"snapshot_id": "sha256:" + hashlib.sha256(dom.read_bytes()).hexdigest(),
+                          "source": "derived:cl/domestic_matches.csv (cl-ingest-domestic)",
+                          "observed_at_utc": mtime.isoformat()})
     newest = frame["season"].max()
     season = frame[frame["season"] == newest]
     ko = season["kickoff_utc"]
@@ -589,11 +597,12 @@ class ClView:
 
 def cl_dashboard_view(data_dir: Path, as_of: datetime, *, days_ahead: int = 14,
                       version: str = "cl_v1") -> ClView:
-    """Upcoming CL fixtures (next ``days_ahead`` days) with frozen CL v1 90-minute forecasts,
+    """Upcoming CL fixtures (next ``days_ahead`` days) with the frozen CL model set's
+    (``version``: cl_v1 or cl_v2) 90-minute forecasts,
     knockout qualification probabilities and the data assessment (``view.inputs.errors`` /
     ``.warnings``: forecasts are still computed when inputs are inadequate; the caller must
     show the abstention reasons). Reads local files only."""
-    from notadegen.cl.models import build_cl_model
+    from notadegen.cl.models import NEUTRAL_AWARE, build_cl_live_model
     from notadegen.evaluation.walkforward import prediction_rows
     from notadegen.matches import available_before
     from notadegen.prospective import OUTCOME_COLUMNS, upcoming
@@ -618,15 +627,24 @@ def cl_dashboard_view(data_dir: Path, as_of: datetime, *, days_ahead: int = 14,
     rows = []
     for cfg in doc["models"]:
         name = cfg.get("label", cfg["model"])
+        # models without a neutral-venue term skip the final (see NeutralGuard)
+        keep = np.ones(len(targets), bool) if cfg["model"] in NEUTRAL_AWARE else \
+            ~targets["neutral"].astype(bool).to_numpy()
+        if not keep.all():
+            view.model_errors.setdefault(
+                f"{name} (neutral venue)", "no neutral-venue term: the final is not forecast")
+        if not keep.any():
+            continue
+        tk = targets[keep].reset_index(drop=True)
         try:
-            model = build_cl_model(cfg).fit(train, now)
-            m = model.predict_matrix(blind)
+            model = build_cl_live_model(cfg).fit(train, now)
+            m = model.predict_matrix(blind[keep].reset_index(drop=True))
         except (ValueError, FloatingPointError) as exc:
             view.model_errors[name] = str(exc)
             continue
-        pr = prediction_rows(name, targets.drop(columns=["fthg"]), m)
+        pr = prediction_rows(name, tk.drop(columns=["fthg"]), m)
         rows.append(pr)
-        for i, fid in enumerate(targets["fixture_id"]):
+        for i, fid in enumerate(tk["fixture_id"]):
             view.matrices[(fid, name)] = m[i]
     if rows:
         allp = pd.concat(rows, ignore_index=True)
@@ -649,7 +667,16 @@ def tie_table(season: pd.DataFrame, matrices: dict, models: list[str],
         first = legs.iloc[0]
         row = {"tie_id": tid, "round": first["round"], "stage": first["stage"],
                "club_a": first["home"], "club_b": first["away"], "legs": len(legs),
-               "leg1_score": None}
+               "leg1_score": None, "note": None}
+        hk, ak = ("home_team_id", "away_team_id") if "home_team_id" in legs else ("home", "away")
+        if len(legs) == 2 and (legs.iloc[1][hk] != first[ak] or legs.iloc[1][ak] != first[hk]):
+            row["note"] = "legs do not mirror each other; not computed"
+            out.append(row)
+            continue
+        if len(legs) > 2:
+            row["note"] = f"{len(legs)} matches share this tie; not computed"
+            out.append(row)
+            continue
         for name in models:
             p = np.nan
             if len(legs) == 1 and pd.isna(first["fthg"]):

@@ -210,3 +210,39 @@ def test_reserved_fields_and_lock(setup):
         led.add_forecast(_fc(as_of))
     led.lock_path.unlink()
     assert led.add_forecast(_fc(as_of)) is not None and not led.lock_path.exists()
+
+
+def test_stale_lock_is_taken_over_but_fresh_lock_blocks(setup, tmp_path):
+    import os
+    import time as _t
+    ledger = Ledger(tmp_path / "l.jsonl", lock_timeout=0.3)
+    ledger.lock_path.write_text("999999")
+    with pytest.raises(LedgerError, match="locked"):
+        with ledger._locked():
+            pass
+    old = _t.time() - 3600
+    os.utime(ledger.lock_path, (old, old))
+    with ledger._locked():
+        pass
+    assert ledger.stale_lock_taken_over and not ledger.lock_path.exists()
+
+
+def test_abstention_reason_numbers_do_not_create_duplicates():
+    from notadegen.ledger import reason_code
+    assert reason_code("snapshot is 25.3 h old") == reason_code("snapshot is 31 h old")
+    assert reason_code("no domestic data") != reason_code("snapshot is 31 h old")
+
+
+def test_cache_sees_appends_by_another_instance(setup):
+    df, as_of, led = setup
+    collect(led, _inputs(df, as_of), SETS)
+    n = len(led.records())
+    other = Ledger(led.path, clock=led.clock)
+    assert other.verify()[0] and len(other.records()) == n
+    # tamper through the file: the first instance's cache must not hide it
+    lines = led.path.read_text().splitlines()
+    rec = json.loads(lines[0])
+    rec["markets"]["p_home"] = 0.99
+    lines[0] = json.dumps(rec, sort_keys=True, separators=(",", ":"))
+    led.path.write_text("\n".join(lines) + "\n")
+    assert not led.verify()[0]

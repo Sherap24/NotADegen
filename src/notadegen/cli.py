@@ -585,6 +585,7 @@ def cmd_cl_evaluate(args) -> int:
         load_cl_config,
         log_cl_test_run,
     )
+    from notadegen.cl.global_elo import DomesticDataMissing
     from notadegen.cl.live import CL_MODEL_SETS
     from notadegen.evaluation.metrics import summarize
     cfg_path = CL_MODEL_SETS[args.model_version]
@@ -597,9 +598,19 @@ def cmd_cl_evaluate(args) -> int:
     if not path.exists():
         sys.exit("no CL data: run `notadegen cl-ingest` first")
     df = load_frame(path)
-    preds = cl_walk_forward(df, cfg["models"], CL_SPLITS[args.split])
+    try:
+        preds = cl_walk_forward(df, cfg["models"], CL_SPLITS[args.split])
+    except DomesticDataMissing as exc:
+        sys.exit(f"{exc} (cl-evaluate stops rather than drop a configured model)")
     summary = summarize(preds, n_boot=args.n_boot)
-    summary.update({"competition": "UEFA Champions League", "split": args.split,
+    if summary["excluded_models"]:
+        sys.exit("models produced no forecasts, so no report is written and no test run is "
+                 f"logged: {summary['excluded_models']}")
+    dom = data_dir(args) / "cl" / "domestic_matches.csv"
+    dom_sha = hashlib.sha256(dom.read_bytes()).hexdigest() \
+        if any(m["model"] == "elo_global" for m in cfg["models"]) and dom.exists() else None
+    summary.update({"competition": "UEFA Champions League", "domestic_sha256": dom_sha,
+                    "split": args.split,
                     "target": "90-minute score, non-neutral matches",
                     "model_version": cfg["version"], "config_hash": cfg["config_hash"],
                     "code_fingerprint": cl_code_fingerprint(),
@@ -609,7 +620,7 @@ def cmd_cl_evaluate(args) -> int:
     body = json.dumps(summary, indent=1, default=_json_default, sort_keys=True)
     if args.split == "test":
         log_cl_test_run(cfg, hashlib.sha256(body.encode()).hexdigest()[:16],
-                        summary["data_content_hash"])
+                        summary["data_content_hash"], domestic_sha256=dom_sha)
     summary["test_set_status"] = cl_test_status(cfg["config_hash"])
     sfx = "" if args.model_version == "cl_v1" else f"_{args.model_version}"
     out = reports_dir(args) / f"cl_eval_{args.split}{sfx}.json"
@@ -803,8 +814,8 @@ def main(argv: list[str] | None = None) -> int:
                    help="comma-separated; CL is skipped when no CL history is loaded")
     p.set_defaults(func=cmd_scheduled_run)
     args = ap.parse_args(argv)
-    if args.data_dir:  # one data folder for every component (e.g. the CL v2 domestic file)
-        os.environ["NOTADEGEN_DATA_DIR"] = str(args.data_dir)
+    # one data folder for every component (e.g. the CL v2 domestic file), resolved once
+    os.environ["NOTADEGEN_DATA_DIR"] = str(data_dir(args).resolve())
     return args.func(args)
 
 

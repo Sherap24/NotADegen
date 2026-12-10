@@ -45,6 +45,16 @@ MATRIX_GOALS = 10  # score matrix stored for 0..10 goals each side (rest folded 
 # A forecast's claimed time must match the real wall-clock time at which it is written.
 MAX_CLOCK_SKEW = timedelta(minutes=10)
 RESERVED = {"kind", "schema", "seq", "prev_hash", "record_hash", "recorded_at_utc"}
+# A lock older than this is left over from a killed process: one append holds it for
+# milliseconds. Age is used instead of a pid check because Windows has no safe probe.
+STALE_LOCK = timedelta(minutes=10)
+
+
+def reason_code(reason: str) -> str:
+    """Abstention reason with numbers removed, so "snapshot is 25.3 h old" and "... 26.1 h old"
+    are the same reason and an hourly run during an outage does not re-record it."""
+    import re
+    return re.sub(r"\d+(?:\.\d+)?", "#", reason)
 
 
 class LedgerError(RuntimeError):
@@ -97,6 +107,10 @@ class Ledger:
     path: Path
     clock: Callable[[], datetime] = field(default=utc_now)  # injectable for tests only
     lock_timeout: float = 60.0
+    # In-process cache of the parsed, verified file keyed by (size, mtime_ns): any change to the
+    # file by anyone forces a full re-read and re-verification.
+    _cache: tuple | None = field(default=None, init=False, repr=False, compare=False)
+    stale_lock_taken_over: bool = field(default=False, init=False, compare=False)
 
     def __post_init__(self):
         self.path = Path(self.path)
@@ -116,6 +130,15 @@ class Ledger:
                 fd = os.open(self.lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
                 break
             except FileExistsError:
+                try:
+                    age = time.time() - self.lock_path.stat().st_mtime
+                except FileNotFoundError:
+                    continue
+                if age > STALE_LOCK.total_seconds():
+                    # left by a killed run; remove it and retry (O_EXCL arbitrates races)
+                    self.lock_path.unlink(missing_ok=True)
+                    self.stale_lock_taken_over = True
+                    continue
                 if time.monotonic() > deadline:
                     raise LedgerError(
                         f"ledger is locked by another run ({self.lock_path}); if no run is "
@@ -129,9 +152,19 @@ class Ledger:
             self.lock_path.unlink(missing_ok=True)
 
     # -- reading -----------------------------------------------------------------------------
+    def _stat(self) -> tuple | None:
+        try:
+            st = self.path.stat()
+        except FileNotFoundError:
+            return None
+        return (st.st_size, st.st_mtime_ns, st.st_ctime_ns, st.st_ino)
+
     def records(self) -> list[dict]:
-        if not self.path.exists():
+        stat = self._stat()
+        if stat is None:
             return []
+        if self._cache is not None and self._cache[0] == stat:
+            return list(self._cache[1])
         out = []
         for i, line in enumerate(self.path.read_text(encoding="utf-8").splitlines()):
             if not line.strip():
@@ -140,13 +173,18 @@ class Ledger:
                 out.append(json.loads(line))
             except json.JSONDecodeError as exc:
                 raise LedgerError(f"line {i + 1} is not valid JSON (torn write?)") from exc
-        return out
+        self._cache = (stat, out, None)
+        return list(out)
 
     def verify(self) -> tuple[bool, str, str]:
         """(ok, message, head hash). Detects edits, deletions, reordering and torn lines; a
         truncated tail or a full rewrite is only detectable against a head hash recorded
         elsewhere (see ``anchor``)."""
         prev = GENESIS
+        stat = self._stat()
+        if stat is not None and self._cache is not None and self._cache[0] == stat \
+                and self._cache[2] is not None:
+            return True, "ok", self._cache[2]
         try:
             recs = self.records()
         except LedgerError as exc:
@@ -158,6 +196,8 @@ class Ledger:
             if _hash(prev, body) != r.get("record_hash"):
                 return False, f"record at line {i + 1} was modified", prev
             prev = r["record_hash"]
+        if stat is not None and self._cache is not None and self._cache[0] == stat:
+            self._cache = (stat, self._cache[1], prev)  # verified: remember the head
         return True, "ok", prev
 
     # -- writing -----------------------------------------------------------------------------
@@ -176,13 +216,23 @@ class Ledger:
                     "recorded_at_utc": require_utc(self.clock())}
             rec = {**full, "record_hash": _hash(head, full)}
             line = (_canonical(rec) + "\n").encode("utf-8")
+            prior = self._stat()
             fd = os.open(self.path, os.O_WRONLY | os.O_APPEND | os.O_CREAT)
             try:
                 os.write(fd, line)  # one write call per record
                 os.fsync(fd)
             finally:
                 os.close(fd)
-        return json.loads(line)
+            written = json.loads(line)
+            stat = self._stat()
+            if self._cache is not None and prior is not None and self._cache[0] == prior \
+                    and stat is not None and stat[0] == prior[0] + len(line) \
+                    and stat[3] == prior[3]:
+                # only our line was added: extend the verified cache instead of re-reading
+                self._cache = (stat, self._cache[1] + [written], rec["record_hash"])
+            else:
+                self._cache = None
+        return written
 
     def anchor(self) -> dict:
         """Head hash and record count to note outside the ledger (e.g. in the handoff)."""
@@ -200,7 +250,7 @@ class Ledger:
 
     def _abstention_keys(self) -> set[tuple]:
         return {(r["fixture_id"], r["model"], r["model_version"], r["horizon"],
-                 r["kickoff_utc"], tuple(r.get("abstain_reasons") or ()))
+                 r["kickoff_utc"], tuple(reason_code(x) for x in r.get("abstain_reasons") or ()))
                 for r in self.records() if r["kind"] == "forecast" and r["abstained"]}
 
     def add_forecast(self, rec: dict) -> dict | None:
@@ -235,8 +285,8 @@ class Ledger:
         def check():
             if key in self.existing_keys():
                 raise LedgerError(f"already recorded: {key}")
-        if rec["abstained"] and (*key, tuple(rec.get("abstain_reasons") or ())) in \
-                self._abstention_keys():
+        reasons = tuple(reason_code(x) for x in rec.get("abstain_reasons") or ())
+        if rec["abstained"] and (*key, reasons) in self._abstention_keys():
             return None  # the same abstention is already on record
         return self._append("forecast", rec, check)
 

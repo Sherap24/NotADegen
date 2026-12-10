@@ -52,3 +52,15 @@ def test_summary_compares_identical_fixtures(synthetic_league):
     assert set(s["models"]) == {"naive", "poisson"}
     assert "diff_vs_naive" in s["models"]["poisson"]["logloss_1x2"]
     assert "diff_vs_naive" not in s["models"]["naive"]["logloss_1x2"]
+
+
+def test_fully_abstained_model_is_reported_not_dropped(synthetic_league):
+    preds = walk_forward(synthetic_league, [{"model": "naive"}, {"model": "poisson"}],
+                         ["2032/33"])
+    ghost = preds[preds["model"] == "naive"].copy()
+    ghost["model"], ghost["abstained"] = "ghost", True
+    ghost["abstain_reason"] = "needs a missing file"
+    s = summarize(pd.concat([preds, ghost], ignore_index=True), n_boot=20)
+    assert "ghost" not in s["models"]
+    assert s["abstentions"]["ghost"] == ghost["fixture_id"].nunique()
+    assert "missing file" in s["excluded_models"]["ghost"]

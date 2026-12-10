@@ -87,3 +87,36 @@ def test_db_retry_on_lock_message():
     with pytest.raises(ValueError):
         _with_db_retries(lambda: (_ for _ in ()).throw(ValueError("other")),
                          logging.getLogger("t"), sleep=lambda s: None)
+
+
+def test_backup_refuses_a_ledger_that_shrank(data):
+    import logging
+
+    from notadegen import scheduled
+    led = data / "ledger" / "forecasts.jsonl"
+    led.parent.mkdir(parents=True, exist_ok=True)
+    led.write_text("")
+    log = logging.getLogger("t2")
+    from notadegen.ledger import Ledger
+    L = Ledger(led, clock=lambda: NOW)
+    L.add_outcome(fixture_id="x", fthg=1, ftag=0, status="played",
+                  observed_at_utc=NOW - timedelta(hours=1), snapshot_id=None, source="t",
+                  kickoff_utc=NOW - timedelta(hours=4))
+    assert len(scheduled.backup_ledger(led, data, NOW, log)) == 1
+    led.write_text("")  # an empty ledger verifies, but it lost a record
+    assert scheduled.backup_ledger(led, data, NOW + timedelta(hours=1), log) == []
+    assert len(list((data / "backups").glob("forecasts-*.jsonl"))) == 1
+
+
+def test_backup_keeps_one_copy_per_day(data):
+    import logging
+
+    from notadegen import scheduled
+    led = data / "ledger" / "forecasts.jsonl"
+    led.parent.mkdir(parents=True, exist_ok=True)
+    led.write_text("")
+    log = logging.getLogger("t3")
+    for i in range(scheduled.BACKUP_KEEP + 10):
+        scheduled.backup_ledger(led, data, NOW + timedelta(hours=12 * i), log)
+    days = {p.name[10:18] for p in (data / "backups").glob("forecasts-*.jsonl")}
+    assert len(days) == 20  # 40 runs over 20 days: every day keeps a copy

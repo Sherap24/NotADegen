@@ -23,6 +23,7 @@ from pathlib import Path
 import pandas as pd
 
 from notadegen.availability import RETRO_V1
+from notadegen.cl.global_elo import DomesticDataMissing
 from notadegen.cl.models import build_cl_model
 from notadegen.evaluation.protocol import config_hash
 from notadegen.evaluation.walkforward import anchor_batches, prediction_rows
@@ -65,6 +66,8 @@ def cl_walk_forward(df: pd.DataFrame, model_cfgs: list[dict], seasons: list[str]
                                           "ht_h", "ht_a"])
                 rows = prediction_rows(name, tgt, model.predict_matrix(blind))
                 rows["abstained"], rows["abstain_reason"] = False, None
+            except DomesticDataMissing:
+                raise  # a missing input file is a setup error, not a model abstention
             except (ValueError, FloatingPointError) as exc:
                 rows = pd.DataFrame({"model": name, "fixture_id": tgt["fixture_id"].to_numpy(),
                                      "abstained": True, "abstain_reason": str(exc)})
@@ -104,10 +107,11 @@ def cl_test_status(current_hash: str, path: Path = CL_TEST_LOG) -> str:
 
 
 def log_cl_test_run(cfg: dict, summary_hash: str, data_hash: str,
-                    path: Path = CL_TEST_LOG) -> None:
+                    path: Path = CL_TEST_LOG, *, domestic_sha256: str | None = None) -> None:
     with path.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps({"run_at_utc": datetime.now(UTC).isoformat(timespec="seconds"),
                              "config_hash": cfg["config_hash"],
                              "code_fingerprint": cl_code_fingerprint(),
                              "data_content_hash": data_hash, "policy": RETRO_V1.name,
-                             "summary_hash": summary_hash}) + "\n")
+                             "summary_hash": summary_hash,
+                             "domestic_sha256": domestic_sha256}) + "\n")

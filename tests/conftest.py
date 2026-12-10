@@ -63,3 +63,9 @@ def make_synthetic_league(n_teams: int = 6, seasons: int = 3, seed: int = 7) -> 
 @pytest.fixture
 def synthetic_league() -> pd.DataFrame:
     return make_synthetic_league(n_teams=8, seasons=3)
+
+
+@pytest.fixture(autouse=True)
+def _isolated_data_dir_env(monkeypatch):
+    """`notadegen.cli.main` exports NOTADEGEN_DATA_DIR; keep it from leaking between tests."""
+    monkeypatch.delenv("NOTADEGEN_DATA_DIR", raising=False)

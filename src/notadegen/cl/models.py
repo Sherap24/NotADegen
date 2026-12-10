@@ -135,6 +135,40 @@ class CLEloModel(EloModel):
         return np.exp(b0 + b1 * d), np.exp(c0 + c1 * d)
 
 
+# Models with an explicit neutral-venue term. The others (naive, poisson, dixon_coles) always
+# apply a home advantage and favour whichever club the provider lists first.
+NEUTRAL_AWARE = frozenset({"elo_cl", "elo_global"})
+
+
+class NeutralGuard(ScoreModel):
+    """Live wrapper: refuses neutral-venue fixtures (the final) for models without a
+    neutral term, so they abstain instead of forecasting a home advantage nobody has."""
+
+    def __init__(self, inner: ScoreModel, model: str):
+        self.inner, self.name = inner, getattr(inner, "name", model)
+        self._model = model
+
+    def fit(self, train, as_of):
+        self.inner.fit(train, as_of)
+        return self
+
+    def predict_matrix(self, fixtures):
+        if "neutral" in fixtures and fixtures["neutral"].astype(bool).any():
+            raise ValueError(f"{self._model} has no neutral-venue term; it does not forecast "
+                             "matches at a neutral venue (the final)")
+        return self.inner.predict_matrix(fixtures)
+
+    def config(self):
+        return self.inner.config()
+
+
+def build_cl_live_model(cfg: dict) -> ScoreModel:
+    """``build_cl_model`` for live use (ledger and dashboard). Backtests keep the plain models
+    because evaluation already excludes neutral targets."""
+    m = build_cl_model(cfg)
+    return m if cfg.get("model") in NEUTRAL_AWARE else NeutralGuard(m, cfg["model"])
+
+
 def build_cl_model(cfg: dict) -> ScoreModel:
     cfg = {k: v for k, v in cfg.items() if k not in ("label", "version")}
     if cfg.get("model") == "elo_cl":
