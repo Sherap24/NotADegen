@@ -48,7 +48,8 @@ def test_audit_reports_conflicts_without_discarding(tmp_path, built):  # noqa: F
     s = rep["summary"]
     assert s["result_conflicts"] == 1 and rep["result_conflicts"][0]["status"] == "FINISHED"
     assert s["kickoff_differences"] == 1
-    assert rep["kickoff_differences"][0]["likely"] == "time zone / DST"
+    # an August Saturday 15:00 fixture moved by an hour: far from a clock change, so not DST
+    assert rep["kickoff_differences"][0]["likely"] != "time zone / DST"
     assert s["only_in_one_source"] == 0 and s["identity_collisions"] == 0
     assert s["temporal_integrity_ok"]
     assert all(t["method"] == "name" for t in rep["team_identity"])
@@ -96,3 +97,14 @@ def test_kickoff_cause_classifies_openfootball_placeholder():
     # Saturday slot moved to the following Tuesday or to the previous Thursday: unexplained
     assert kickoff_cause(sat3pm, ts("2026-11-10 19:45", tz="UTC")) == "reschedule or data error"
     assert kickoff_cause(sat3pm, ts("2026-11-05 19:45", tz="UTC")) == "reschedule or data error"
+
+
+def test_one_hour_gap_is_dst_only_near_a_clock_change():
+    from notadegen.audit.current import kickoff_cause
+    ts = pd.Timestamp
+    # Wednesday in mid-January, far from either UK clock change
+    assert kickoff_cause(ts("2027-01-13 19:30", tz="UTC"),
+                         ts("2027-01-13 20:30", tz="UTC")) == "reschedule or data error"
+    # Wednesday three days after the October 2026 change
+    assert kickoff_cause(ts("2026-10-28 19:30", tz="UTC"),
+                         ts("2026-10-28 20:30", tz="UTC")) == "time zone / DST"

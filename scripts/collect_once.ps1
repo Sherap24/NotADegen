@@ -14,7 +14,12 @@ if (-not (Test-Path -LiteralPath $Uv)) {
   Add-Content -Path "data\logs\task_wrapper.log" -Value "$stamp ERROR uv not found at $Uv; re-run scripts\register_collect_task.ps1"
   exit 2
 }
-& $Uv run --locked notadegen scheduled-run *>> "data\logs\task_stdout.log"
+# keep the console log bounded (the Python log under data\logs\collect.log rotates itself)
+$out = "data\logs\task_stdout.log"
+if ((Test-Path -LiteralPath $out) -and ((Get-Item -LiteralPath $out).Length -gt 5MB)) {
+  Move-Item -LiteralPath $out -Destination "$out.1" -Force
+}
+& $Uv run --locked notadegen scheduled-run *>> $out
 $code = $LASTEXITCODE
 Add-Content -Path "data\logs\task_wrapper.log" -Value "$stamp exit $code"
 exit $code

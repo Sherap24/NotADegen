@@ -276,3 +276,18 @@ def test_models_without_neutral_term_abstain_on_the_final():
     assert "elo_cl" in NEUTRAL_AWARE
     elo = build_cl_live_model({"model": "elo_cl"}).fit(hist, as_of)
     assert elo.predict_matrix(fx).shape[0] == 2
+
+
+def test_lookalike_club_name_is_an_error_until_reviewed():
+    doc = json.loads((FX / "football_data_org_cl_knockouts_synthetic.json").read_text())
+    m = doc["matches"][0]
+    m["homeTeam"] = {"id": 6, "name": "SV Birch Rovers"}
+    s = Snapshot("snap1", live.matches_url(), datetime(2031, 5, 1, tzinfo=UTC), None, None, 1,
+                 "x", "application/json", True)
+    rec = _rec(areas={6: "ESP"})
+    _, issues = live.parse_cl_matches({"matches": [m]}, s, rec)
+    assert any(i.startswith("error") and "Birch" in i for i in issues)
+    ok = live.ClTeamReconciler(live.history_index(_history()), aliases={}, areas={6: "ESP"},
+                               confirmed_new={"SV Birch Rovers"})
+    _, issues2 = live.parse_cl_matches({"matches": [m]}, s, ok)
+    assert not any(i.startswith("error") and "Birch" in i for i in issues2)

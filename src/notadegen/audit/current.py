@@ -50,7 +50,12 @@ def kickoff_cause(openfootball_utc: pd.Timestamp, provider_utc: pd.Timestamp) ->
     """
     gap = (provider_utc - openfootball_utc).total_seconds() / 3600
     if abs(abs(gap) - 1) < 0.01:
-        return "time zone / DST"
+        # a one-hour gap is a DST conversion slip only near a clock change; elsewhere it is an
+        # unexplained move like any other
+        near = [(openfootball_utc + pd.Timedelta(days=d)).tz_convert(UK_TZ).utcoffset()
+                for d in (-14, 14)]
+        if near[0] != near[1]:
+            return "time zone / DST"
     local = openfootball_utc.tz_convert(UK_TZ)
     moved = provider_utc.tz_convert(UK_TZ)
     # Only a move inside the same football weekend (Friday to Monday) is explained by TV picks;

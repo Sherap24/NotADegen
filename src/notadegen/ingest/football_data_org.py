@@ -36,7 +36,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from notadegen import ids
+from notadegen import __version__, ids
 from notadegen.ingest.openfootball import normalize_team_name
 from notadegen.ingest.sources import COMPETITION_KEY
 from notadegen.snapshots import Snapshot, SnapshotStore
@@ -213,13 +213,16 @@ class FootballDataOrgClient:
                 f"{ENV_KEY} is not set. Register for a free key at football-data.org and set it "
                 "in your environment or a local .env file (never commit it).")
         headers = {"X-Auth-Token": self.api_key, "Accept": "application/json",
-                   "User-Agent": "notadegen-research/0.3"}
+                   "User-Agent": f"notadegen-research/{__version__}"}
         last = "no attempt"
         for attempt in range(self.max_retries + 1):
             self.limiter.wait()
             self.requests_sent += 1
             try:
                 resp = self.transport(url, headers, self.timeout)
+            except ValueError:  # e.g. a malformed key in a header; never echo the message
+                raise ApiError(f"request could not be sent: the {ENV_KEY} value or the URL is "
+                               "malformed (check the key for spaces or line breaks)", 0) from None
             except (urllib.error.URLError, TimeoutError, OSError,
                     http.client.HTTPException) as exc:
                 last = redact(f"network error: {exc}", self.api_key)

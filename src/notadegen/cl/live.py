@@ -164,11 +164,14 @@ class ClTeamReconciler:
     """Provider team -> CL team id (interface compatible with ``fdo.TeamReconciler``)."""
 
     def __init__(self, known: dict[str, dict], aliases: dict[str, str] | None = None,
-                 areas: dict | None = None):
+                 areas: dict | None = None, confirmed_new: set[str] | None = None):
         self.known = known
+        doc = json.loads(ALIAS_PATH.read_text(encoding="utf-8")) if ALIAS_PATH.exists() else {}
         if aliases is None:
-            aliases = (json.loads(ALIAS_PATH.read_text(encoding="utf-8"))["aliases"]
-                       if ALIAS_PATH.exists() else {})
+            aliases = doc.get("aliases", {})
+        # provider names reviewed by the owner as genuinely new clubs despite a look-alike
+        self.confirmed_new = set(doc.get("confirmed_new", [])) if confirmed_new is None \
+            else set(confirmed_new)
         self.aliases = aliases
         self.areas = areas or {}
         self.seen: dict = {}
@@ -326,9 +329,15 @@ def _cl_row(m: dict, snap: Snapshot, teams: ClTeamReconciler, issues: list[str])
     for ident in (home, away):
         if ident.method == "new_team" and ident.team_id not in teams.warned:
             teams.warned.add(ident.team_id)
-            hint = f"; possible alias of {ident.suggestion!r}" if ident.suggestion else ""
-            issues.append(f"warning: club {ident.provider_name!r} has no Champions League "
-                          f"history (newcomer or an unmapped name){hint}")
+            if ident.suggestion and ident.provider_name not in teams.confirmed_new:
+                # a known club under another name would restart from a newcomer rating
+                issues.append(
+                    f"error: club {ident.provider_name!r} matches no history name but resembles "
+                    f"{ident.suggestion!r}; add an alias or list it under confirmed_new in "
+                    f"config/{ALIAS_PATH.name}")
+            else:
+                issues.append(f"warning: club {ident.provider_name!r} has no Champions League "
+                              "history (newcomer or an unmapped name)")
     return {
         "fixture_id": fixture_id, "provider_match_id": m.get("id"), "competition_code": CODE,
         "season": label, "season_id": sid, "matchday": m.get("matchday"), "stage": pstage,
