@@ -43,14 +43,20 @@ def kickoff_cause(openfootball_utc: pd.Timestamp, provider_utc: pd.Timestamp) ->
     openfootball lists a fixture at the traditional Saturday 15:00 UK slot until the broadcast
     picks move it; its file is not updated for every pick. Seen on the owner's first live audit
     (2026-12-10): all 73 differences had an openfootball kickoff of Saturday 15:00 UK, and the
-    provider moved them to Friday-Monday TV slots. football-data.org is the authority for
+    provider moved them to Friday-Monday TV slots. Only moves within that Friday-Monday weekend
+    are explained this way; every other difference is reported as unexplained. football-data.org
+    is the authority for
     current-season kickoffs (``merge_current`` already replaces those rows).
     """
     gap = (provider_utc - openfootball_utc).total_seconds() / 3600
     if abs(abs(gap) - 1) < 0.01:
         return "time zone / DST"
     local = openfootball_utc.tz_convert(UK_TZ)
-    if local.weekday() == 5 and (local.hour, local.minute) == (15, 0) and abs(gap) <= 72:
+    moved = provider_utc.tz_convert(UK_TZ)
+    # Only a move inside the same football weekend (Friday to Monday) is explained by TV picks;
+    # anything else (another week, a midweek date) stays unexplained and must be reviewed.
+    days = (moved.normalize() - local.normalize()).days
+    if local.weekday() == 5 and (local.hour, local.minute) == (15, 0) and -1 <= days <= 2:
         return PLACEHOLDER
     return "reschedule or data error"
 
@@ -162,6 +168,7 @@ def audit_current(tables: dict, store: SnapshotStore, now: datetime, *,
         "finished_only_in_openfootball": sum(r["openfootball_finished"] for r in one_sided),
         "kickoff_differences": len(kickoff),
         "kickoff_differences_by_cause": dict(Counter(k["likely"] for k in kickoff)),
+        "kickoff_unexplained": sum(k["likely"] == "reschedule or data error" for k in kickoff),
         "only_in_one_source": len(out["coverage"]["only_football_data_org"])
         + len(out["coverage"]["only_openfootball"]),
         "new_teams": a.new_teams, "identity_collisions": len(out["identity_collisions"]),

@@ -44,12 +44,11 @@ but is not a dependency.
 
 | Source | Terms | What it means for us |
 | --- | --- | --- |
-| football-data.co.uk | Free for private individuals; not for commercial or data-training products using bots, scrapers or AI | Never downloaded by this project. Only files the owner saves by hand, read locally for reconciliation counts; nothing stored, committed or republished. |
-| openfootball (england, football.json) | CC0 1.0 | Primary data from M1. Free to use and redistribute; we still keep data out of git for consistency. Aggregate metrics derived from it are published in docs. |
-| football-data.org API (Sprint 2) | Free registered tier, 10 requests/min; terms on storage and redistribution not yet read (owner to read at registration) | Responses stay local under `data/raw/` (git-ignored); nothing is redistributed |
-| StatsBomb open data | User agreement: no redistribution, no commercial use, logo on published analysis | Research only, local only. |
-| Kalshi | Not yet reviewed | Review before M4. |
-| football-data.org | Account terms, not yet reviewed | Review before M3. |
+| openfootball england, football.json, champions-league | CC0 1.0 (LICENSE.md read at each pinned commit) | No attribution required; we credit openfootball in the docs and dashboard anyway. Data stays out of git; aggregate metrics are published in docs |
+| football-data.org API | Free registered tier, 10 requests/min. Storage, redistribution and attribution terms **not verified** (the official policy page does not state them) | Responses stay local under `data/raw/` (git-ignored) and are never redistributed. **Owner action before any public release:** read the terms in your account and credit football-data.org if required |
+| football-data.co.uk (manual CSVs) | Free for private individuals; automated (bot, scraper, AI) collection for commercial or data-training products excluded | Never downloaded by this project. `import-match-stats` reads only files the owner saved by hand; the derived store is under `data/` (git-ignored), research-only, never a model input, never republished |
+| StatsBomb open data | User agreement: research use with attribution; no redistribution | Not used in v1.0 |
+| Kalshi and any betting or exchange data | Not used | Out of scope: paper-only project |
 
 Published outputs (reports, charts) must cite each source and respect these terms. Data licences
 and code licences are separate: a permissive code licence grants nothing over third-party data.

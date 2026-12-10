@@ -93,3 +93,6 @@ def test_kickoff_cause_classifies_openfootball_placeholder():
     assert kickoff_cause(ts("2026-11-08 14:00", tz="UTC"),
                          ts("2026-11-09 20:00", tz="UTC")) == "reschedule or data error"
     assert kickoff_cause(sat3pm, ts("2026-12-02 19:30", tz="UTC")) == "reschedule or data error"
+    # Saturday slot moved to the following Tuesday or to the previous Thursday: unexplained
+    assert kickoff_cause(sat3pm, ts("2026-11-10 19:45", tz="UTC")) == "reschedule or data error"
+    assert kickoff_cause(sat3pm, ts("2026-11-05 19:45", tz="UTC")) == "reschedule or data error"

@@ -162,9 +162,12 @@ discarded or auto-corrected: every finding is listed for review.
 slot until broadcast picks move them, and its file is not updated for every pick.
 football-data.org then shows the confirmed slots: Friday 20:00, Saturday 12:30/17:30, and Sunday
 or Monday. These are not reschedules or errors. Since this run, `audit-current` labels them
-`openfootball provisional Saturday 15:00 slot` when the Saturday 15:00 UK slot moved by three days
-or less. It reports counts by cause and prints only the unexplained differences. The full list
-stays in the JSON report.
+`openfootball provisional Saturday 15:00 slot` only when a Saturday 15:00 UK slot moved within
+the same Friday-to-Monday weekend (v1.0 tightening; it was "within three days" before). Any other
+difference, such as a move to another week or a midweek date, is reported as
+`reschedule or data error` and counted in `kickoff_unexplained`. Those must be reviewed and are
+never treated as harmless. The command prints the counts by cause and lists every unexplained
+difference; the full list is in the JSON report.
 
 **Authority for kickoff times.** football-data.org is authoritative for the current season:
 `merge_current` replaces the whole current season's rows with the provider's, so forecasts,
