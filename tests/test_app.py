@@ -412,3 +412,36 @@ def test_report_groups():
     assert dd.report_group("test (v2.1)") == "Premier League v2.1"
     assert dd.report_group("test") == "Premier League v1 (frozen)"
     assert dd.report_group("Champions League test (CL v1)") == "Champions League (CL v1)"
+
+
+def test_app_champions_league_pages(monkeypatch, tmp_path, built, eval_report):
+    """CL pages on SYNTHETIC CL data: upcoming fixtures with 90-minute forecasts, the
+    qualification tab, data status, evaluation and ledger, all without exceptions."""
+    pytest.importorskip("streamlit")
+    pytest.importorskip("duckdb")
+    import test_cl_live as cl_fx
+
+    write_data_dir(tmp_path, built, eval_report)
+    from notadegen.cl.build import save_frame
+    from notadegen.cl.live import history_path, matches_url, teams_url
+    from notadegen.snapshots import SnapshotStore
+    save_frame(cl_fx._history(), history_path(tmp_path))
+    store = SnapshotStore(tmp_path)
+    store.save((cl_fx.FX / "football_data_org_cl_teams_synthetic.json").read_bytes(),
+               teams_url(), cl_fx.OBSERVED)
+    store.save((cl_fx.FX / "football_data_org_cl_matches_synthetic.json").read_bytes(),
+               matches_url(), cl_fx.OBSERVED)
+    monkeypatch.setenv("NOTADEGEN_NOW", cl_fx.AS_OF.isoformat())
+    at = app_test(monkeypatch, tmp_path)
+    at.run(timeout=180)
+    at.sidebar.radio(key="competition").set_value("Champions League").run(timeout=300)
+    assert not at.exception
+    assert any("Champions League" in h.value for h in at.header)
+    # cl_v1 has no domestic dependency; the selected fixture gets a market table
+    at.selectbox[0].set_value("cl_v1").run(timeout=300)
+    assert not at.exception
+    assert len(at.dataframe) >= 1
+    for section in ["Data coverage & freshness", "Model evaluation", "Prospective ledger",
+                    "Limitations & warnings"]:
+        at.sidebar.radio(key="section_CL").set_value(section).run(timeout=180)
+        assert not at.exception, section

@@ -87,16 +87,18 @@ def load_eval_reports(base: Path | None = None) -> dict[str, dict]:
             if rep is not None:
                 out[label] = rep
     for split in ("dev", "validation", "test"):  # Champions League, separate model set
-        rep = read_json((base or data_dir()) / "reports" / f"cl_eval_{split}.json")
-        if rep is not None:
-            out[f"Champions League {split} (CL v1)"] = rep
+        for sfx, ver in (("", "CL v1"), ("_cl_v2", "CL v2")):
+            rep = read_json((base or data_dir()) / "reports" / f"cl_eval_{split}{sfx}.json")
+            if rep is not None:
+                out[f"Champions League {split} ({ver})"] = rep
     return out
 
 
 def report_group(label: str) -> str:
     """Model set of an evaluation report label from ``load_eval_reports``."""
     if label.startswith("Champions League"):
-        return "Champions League (CL v1)"
+        return "Champions League (CL v2)" if label.endswith("(CL v2)") else \
+            "Champions League (CL v1)"
     if label.endswith("(v2.1)"):
         return "Premier League v2.1"
     if label.endswith("(v2)"):

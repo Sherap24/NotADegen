@@ -15,11 +15,15 @@ import pandas as pd
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import cl_section  # noqa: E402
 import dashboard_data as dd  # noqa: E402
 import intel_data as intel  # noqa: E402
 
 SECTIONS = ["Upcoming fixtures", "Data coverage & freshness", "Fixture forecast",
             "Team history", "Model evaluation", "Prospective ledger", "Limitations & warnings"]
+CL_SECTIONS = ["Upcoming fixtures", "Data coverage & freshness", "Model evaluation",
+               "Prospective ledger", "Limitations & warnings"]
+COMPETITIONS = {"Premier League": "PL", "Champions League": "CL"}
 MODE_RETRO = "Historical example (retrospective)"
 MODE_SCHED = "Scheduled fixtures (2026/27)"
 FOOTER = "Paper-only statistical research. Not betting advice."
@@ -206,12 +210,15 @@ def section_team(df: pd.DataFrame) -> None:
     st.line_chart(dd.rolling_goals(matches, 10))
 
 
-def section_eval(base: Path) -> None:
+def section_eval(base: Path, competition: str = "PL") -> None:
     st.header("Model evaluation")
-    reports = dd.load_eval_reports(base)
+    reports = {k: v for k, v in dd.load_eval_reports(base).items()
+               if (dd.report_group(k).startswith("Champions")) == (competition == "CL")}
     if not reports:
         st.info("No evaluation reports found. Create them with "
-                "`uv run notadegen evaluate --split dev` (also validation, test, holdout_2026).")
+                + ("`uv run notadegen cl-evaluate --split validation`." if competition == "CL"
+                   else "`uv run notadegen evaluate --split dev` (also validation, test, "
+                        "holdout_2026)."))
         return
     st.warning("Differences versus the naive baseline whose 95% interval includes zero are not "
                "evidence that a model is better. All figures are retrospective backtests.")
@@ -305,9 +312,21 @@ def section_upcoming(key: tuple, base: Path) -> None:
             show_df(t[t["type"] == "TOTAL"][["position", "team", "played", "won", "draw",
                                              "lost", "goals_for", "goals_against", "points",
                                              "form"]])
+    else:
+        table = intel.standings_from_frame(df, df["season"].max(), now)
+        if not table.empty:
+            with st.expander("Current standings (computed from the results held)"):
+                show_df(table)
+                st.caption("Computed from the results in the inputs; may lag reality when "
+                           "only openfootball data is available.")
     if up.empty:
         st.info(f"No fixtures without a result kick off in the next {days} days in the inputs. "
                 "Nothing is invented: fetch current data or widen the window.")
+        return
+    query = st.text_input("Search club", key="pl_search", placeholder="e.g. Liverpool")
+    up = intel.filter_fixtures(up, query)
+    if up.empty:
+        st.info("No fixture matches that search.")
         return
     labels = {r["fixture_id"]: f"{r['kickoff_utc']:%a %d %b %H:%M} UTC  {r['home']} v "
                                f"{r['away']}" for _, r in up.iterrows()}
@@ -336,9 +355,14 @@ def section_upcoming(key: tuple, base: Path) -> None:
             for name, why in abstained.items():
                 st.warning(f"{name} abstained: {why}")
             if not table.empty:
+                st.markdown("**Overview: range across models**")
+                show_df(intel.model_spread(table))
+                st.caption("A wide range means the models disagree; treat any single number "
+                           "with caution.")
                 show_df(dd.format_market_table(table))
                 st.caption("v1 = frozen Baseline v1; v2.1 = defect fixes plus totals shrinkage "
-                           "(see docs/model_versions.md). Probabilities, not recommendations.")
+                           "(see docs/model_versions.md). 90-minute statistical estimates, not "
+                           "recommendations.")
                 name = st.selectbox("Score distribution model", list(mats), key="up_model")
                 heatmap(mats[name], f"Score distribution, {name}")
                 dists = dd.goal_distributions(mats[name])
@@ -367,6 +391,22 @@ def section_upcoming(key: tuple, base: Path) -> None:
                            "concedes less than opponents usually score).")
         fits = fit_cached(key + (now.isoformat()[:13],), anchor.isoformat(),
                           json.dumps(models, sort_keys=True), train)
+        h2h = intel.head_to_head(df, r["home_team_id"], r["away_team_id"], anchor)
+        st.markdown("**Head-to-head (league)**")
+        st.caption(intel.h2h_summary(h2h, r["home"]))
+        if not h2h.empty:
+            show_df(h2h)
+        stats = load_match_stats(str(base))
+        if not stats.empty:
+            from notadegen.match_stats import team_recent_stats
+            st.markdown("**Match statistics (research only, football-data.co.uk, imported by "
+                        "you)**")
+            for side in ("home", "away"):
+                ts = team_recent_stats(stats, r[f"{side}_team_id"], anchor, n=5)
+                if not ts.empty:
+                    st.caption(r[side])
+                    show_df(ts)
+            st.caption("Shown for context only; never used by the forecasting models.")
         rt = intel.ratings(fits, [r["home_team_id"], r["away_team_id"]])
         if not rt.empty:
             names = {r["home_team_id"]: r["home"], r["away_team_id"]: r["away"]}
@@ -401,6 +441,15 @@ def section_upcoming(key: tuple, base: Path) -> None:
                    "model inputs.")
 
 
+@st.cache_data(show_spinner=False, ttl=600)
+def load_match_stats(base: str) -> pd.DataFrame:
+    from notadegen.match_stats import load
+    try:
+        return load(Path(base))
+    except (OSError, ValueError):
+        return pd.DataFrame()
+
+
 def reliability(base: Path, train: pd.DataFrame, fx: pd.DataFrame, anchor) -> None:
     st.markdown("**Reliability indicators**")
     r = fx.iloc[0]
@@ -422,7 +471,7 @@ def reliability(base: Path, train: pd.DataFrame, fx: pd.DataFrame, anchor) -> No
                "total goals or BTTS (docs/evaluation.md).")
 
 
-def section_ledger(base: Path) -> None:
+def section_ledger(base: Path, competition: str = "PL") -> None:
     st.header("Prospective ledger")
     st.markdown("Genuine prospective forecasts: frozen before kickoff in an append-only, "
                 "hash-chained ledger and scored only after the result is observed. This is "
@@ -448,6 +497,8 @@ def section_ledger(base: Path) -> None:
     if "counts" in ov:
         show_df(ov["counts"])
     scored = ov["scored"]
+    if not scored.empty and "competition" in scored:
+        scored = scored[scored["competition"].fillna("PL") == competition]
     n = 0 if scored.empty else scored["fixture_id"].nunique()
     st.metric("Resolved fixtures with forecasts", n)
     if n == 0:
@@ -461,13 +512,17 @@ def section_ledger(base: Path) -> None:
         if n < 100:
             st.warning(f"Only {n} resolved fixtures: intervals are wide and model rankings are "
                        "not reliable yet.")
-        for h, rep in summ["by_horizon"].items():
+        for h, rep in summ.get("by_competition", {}).get(competition, {}).items():
             with st.expander(f"Horizon {h}: {rep['n_fixtures']} fixtures", expanded=True):
                 show_df(dd.metrics_table(rep))
                 st.caption("Calibration (ECE, slope)")
                 show_df(dd.calibration_summary(rep))
     st.subheader("Recorded forecasts")
-    show_df(intel.ledger_table(ov["forecasts"]))
+    f = ov["forecasts"]
+    if not f.empty:
+        comp = f["competition"].fillna("PL") if "competition" in f else pd.Series("PL", f.index)
+        f = f[comp == competition]
+    show_df(intel.ledger_table(f))
 
 
 def section_limits() -> None:
@@ -506,7 +561,10 @@ def sidebar_status(base: Path) -> None:
 
 def main() -> None:
     st.set_page_config(page_title="NotADegen", layout="wide")
-    st.title("NotADegen: Premier League forecasting research")
+    comp_label = st.sidebar.radio("Competition", list(COMPETITIONS), key="competition",
+                                  horizontal=True)
+    competition = COMPETITIONS[comp_label]
+    st.title(f"NotADegen: {comp_label} forecasting research")
     base = dd.data_dir()
     path = dd.db_path(base)
     if not path.exists():
@@ -519,7 +577,23 @@ def main() -> None:
     key = dd.db_key(path)
     st.sidebar.caption(f"Data: {base}")
     sidebar_status(base)
-    section = st.sidebar.radio("Section", SECTIONS, key="section")
+    sections = SECTIONS if competition == "PL" else CL_SECTIONS
+    section = st.sidebar.radio("Section", sections,
+                               key="section" if competition == "PL" else "section_CL")
+    if competition == "CL":
+        if section == "Upcoming fixtures":
+            cl_section.section_cl_upcoming(base, current_time(), show_df, heatmap)
+        elif section == "Data coverage & freshness":
+            cl_section.section_cl_data(base, show_df)
+        elif section == "Model evaluation":
+            section_eval(base, "CL")
+        elif section == "Prospective ledger":
+            section_ledger(base, "CL")
+        else:
+            section_limits()
+        st.divider()
+        st.caption(FOOTER)
+        return
     df = load_frame(key)
     if section == "Upcoming fixtures":
         section_upcoming(key, base)
