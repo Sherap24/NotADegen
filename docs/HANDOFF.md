@@ -40,6 +40,20 @@ non-neutral matches, T-24h.
   genuinely out-of-sample evidence. Backtest numbers and prospective numbers are reported
   separately and must not be pooled.
 
+## Release-fix pass (owner validation, 2026-12-10)
+
+Owner's Windows run at `f8ab850`: PL audit 0 result conflicts, 0 missing identities, 0
+collisions, temporal integrity true; 73 kickoff differences (63 provisional Saturday slots, **10
+"reschedule or data error", still listed as `KICKOFF_UNEXPLAINED` for review**); CL v1 validation
+matched exactly (elo_cl 0.9128, 248 matches); ledger OK, 32 records, head `593702102ccb5754`.
+
+| Defect | Cause | Fix |
+| --- | --- | --- |
+| Task registration failed ("The parameter is incorrect", UserId `asahi`) yet printed success | A bare `$env:USERNAME` that Task Scheduler could not resolve; errors were not terminating | The script uses the signed-in identity (SID for the task, DOMAIN\name for the log-on trigger), stops on any error, re-enables a disabled task, and prints success only after reading the task back. CI registers, disables, re-registers and removes a test task on `windows-latest` |
+| CL content hash `f3cb6143…` on Windows vs `0d675e47…` on Linux | pandas wrote the hash input with the platform line ending (CRLF on Windows). Re-serialising the same rows with CRLF reproduces `f3cb6143…` exactly, so the data were identical | Hash input and every CSV the project writes use LF and UTF-8. The documented hash is unchanged. `.gitattributes` keeps checkouts LF. Windows CI asserts the PL, CL and domestic hashes and the CL v1 validation numbers |
+
+Frozen models and test splits were not touched; no test split was re-run.
+
 ## Changes in the v1.0 release phase
 
 - **Champions League live path**: `cl/live.py`, `cl/ties.py`, competition profiles in the
@@ -85,7 +99,7 @@ one-hour gap away from a clock change, is counted in `kickoff_unexplained` and p
 
 ## Owner actions
 
-1. Run the [release acceptance checklist](release_checklist.md), including its command sequence.
+1. Run the [release acceptance checklist](release_checklist.md): its release blockers and its one validation sequence.
 2. Register the hourly task if not done (README, *Prospective forecasts*).
 3. Review and merge PR 1 when satisfied. Nothing else is required before merging.
 

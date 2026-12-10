@@ -88,12 +88,10 @@ are in [docs/prospective.md](docs/prospective.md#recovery).
 
 ```powershell
 cd C:\code\NotADegen
-Disable-ScheduledTask -TaskName NotADegenCollect   # only if you registered it
 git pull
 uv sync --locked
 uv run notadegen verify
 uv run pytest -q                                   # optional: synthetic tests, no network
-Enable-ScheduledTask -TaskName NotADegenCollect
 ```
 
 Your `data\` folder and `.env` are untouched by `git pull`. If a release note asks for it, rerun
@@ -127,6 +125,9 @@ These fields are research context with provenance. They are never inputs to the 
 | "ledger is locked by another run" | Another collection is running; a lock left by a crashed run clears itself after 10 minutes |
 | `ledger` prints verification FAILED | Stop the task and restore from `data\backups\` ([docs/prospective.md](docs/prospective.md#recovery)) |
 | Database is locked | Close other `notadegen ingest` runs; collection and the dashboard only read it |
+| Task registration prints an error | The task was not registered (success is only printed after a read-back check). Send the error; re-running the script is safe and replaces the task |
+| `Start-ScheduledTask` fails because the task is disabled | Re-run `scripts\register_collect_task.ps1` (it re-enables the task) or `Enable-ScheduledTask -TaskName NotADegenCollect` |
+| Check that your key is in no local file | `uv run python scripts/check_key_exposure.py` (prints counts and file names only) |
 | Port 8501 in use | `uv run streamlit run app/streamlit_app.py --server.port 8502` |
 
 ## Development

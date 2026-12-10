@@ -1,7 +1,16 @@
-# UEFA Champions League (CL v1)
+# UEFA Champions League (CL v1 and CL v2)
 
-Status: historical backtest only. Separate from the Premier League data, models and test log.
-No live CL forecasts or ledger entries yet. Paper-only, like the rest of the project.
+Status (v1.0): historical backtests for CL v1 and CL v2, plus live current-season forecasts from
+football-data.org into the shared prospective ledger (see *Live* below). The live path is tested
+on synthetic provider data; the owner's first live CL run is part of the release checklist.
+Separate from the Premier League data, models and test log. Paper-only, like the rest of the
+project.
+
+Content hash of the pinned history: `0d675e4753a4e4fd47b844316e23a92a4067405a89c3bab9b0f63225079a2bf6`
+on every platform. Before 1.0.0 Windows reported `f3cb6143…` for the same 1,997 matches because
+the hash serialisation used the platform line ending (CRLF); that hash is exactly the CRLF form of
+the same rows, so the data were identical. The serialisation now always uses LF and UTF-8, and
+the Windows CI job checks the hash.
 
 ## Source
 

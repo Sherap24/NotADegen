@@ -563,6 +563,7 @@ def cmd_cl_ingest_domestic(args) -> int:
         json.dumps(rep, indent=1, default=_json_default), encoding="utf-8")
     print(json.dumps({k: v for k, v in rep.items() if k not in ("issues", "snapshot_ids")},
                      indent=1, default=_json_default)[:3000])
+    print(f"file_sha256 {rep['file_sha256']}")
     errors = [i for i in rep.get("issues", []) if i.get("severity") == "error"]
     for i in rep.get("issues", [])[:50]:
         print(i.get("severity", "").upper(), i.get("message"))
