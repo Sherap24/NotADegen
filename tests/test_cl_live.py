@@ -304,3 +304,14 @@ def test_reviewed_aliases_file_maps_aek_and_lists_newcomers():
     doc = json.loads(live.ALIAS_PATH.read_text(encoding="utf-8"))
     assert team_key(doc["aliases"]["PAE AEK"])[1] == "GRE"
     assert "Como 1907" in doc["confirmed_new"]
+
+
+def test_diagnose_script_lists_late_matches(data, capsys):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "diag", Path(__file__).parents[1] / "scripts" / "diagnose_cl_results.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    assert mod.main(["--data-dir", str(data)], now=datetime(2031, 1, 22, 12, tzinfo=UTC)) == 0
+    out = capsys.readouterr().out
+    assert "without a final status" in out and "status=" in out and "lastUpdated=" in out

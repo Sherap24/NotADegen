@@ -108,7 +108,7 @@ The task calls `scripts\collect_once.ps1`, which runs `uv run --locked notadegen
 | Logging | `data\logs\collect.log` is rotated (2 MB × 5). `task_stdout.log` (rotated at 5 MB) and `task_wrapper.log` record exit codes. `data\reports\last_run.json` holds the last status, shown on the Prospective ledger page |
 | Ledger backups | After each run the ledger is verified under its lock and copied to `data\backups\`, and to `NOTADEGEN_BACKUP_DIR` if set. Each copy is checked byte for byte. Kept: the last 30 copies plus one per day for 90 days. A ledger that fails verification, or that no longer extends the newest backup (records removed or rewritten), is **never** backed up, and the log says so, so damage can't rotate good copies away |
 | Ledger growth | Repeated abstentions with the same reason (numbers ignored, e.g. data ages) are recorded once per fixture, model and horizon. Appends reuse the verified chain instead of re-reading the file |
-| Credentials | Read from the local `.env` by the program. Not stored in the task or logs. The task runs as you, only while you are logged on, with no stored password |
+| Credentials | Read from the local `.env` by the program. Not stored in the task or logs. The task is registered through the Task Scheduler COM API with an interactive-token principal that names no user, so it runs as the user who registered it, only while logged on, least privilege, with no stored password and no admin rights. If Task Scheduler rejects the log-on trigger, the task is registered hourly-only and the script says so |
 | Run time | 30-minute limit. Runs on battery. Requires a network connection |
 
 ### Recovery

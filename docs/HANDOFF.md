@@ -54,6 +54,18 @@ matched exactly (elo_cl 0.9128, 248 matches); ledger OK, 32 records, head `59370
 
 Frozen models and test splits were not touched; no test split was re-run.
 
+## Release-fix pass 2 (owner validation of b0f0494)
+
+Confirmed by the owner: hashes, validation numbers, ledger (32 records, head `593702102ccb5754`),
+key check (0 of 380 files), and that registration now stops on failure.
+
+| Item | Classification | Finding | Change |
+| --- | --- | --- | --- |
+| Registration still refused ("(129,8):UserId:") | Confirmed defect | `Register-ScheduledTask` writes an explicit user into the task principal; on the owner's account Task Scheduler rejected it, first as the short name, then as the SID. The exact element could not be read from the cmdlet's own XML | The script writes its own XML with an InteractiveToken principal that names no user and registers it through the COM API with `TASK_LOGON_INTERACTIVE_TOKEN` and no credentials, which Microsoft documents as registering under the calling user. If Task Scheduler rejects exactly the log-on trigger, the task is registered hourly-only (documented); any other refusal names the element. CI now also registers as a throwaway standard (non-admin) user |
+| CL inputs blocked: 9 fixtures over 6 h without a result | Suspected upstream delay, not yet confirmed | 9 fixtures is one CL match night (MD6, 9 December). The status mapping treats only FINISHED/AWARDED as results; cache refresh is 10 minutes and per competition URL | The error now names each fixture, its provider status and the snapshot time; `scripts/diagnose_cl_results.py` shows the provider's raw status and lastUpdated from local snapshots before and after a fresh fetch. The 6-hour rule is unchanged |
+| "0 abstained" next to an ABSTAIN REASON | Confirmed output defect | No CL fixture was inside a forecast window (next matches are in January), so no record was due; the reasons were competition-level | `collect` prints `COMPETITION BLOCKED` and `BLOCKING REASON`; `scheduled-run` writes `blocked_competitions`; the dashboard sidebar shows blocked competitions |
+| Seven unrecognised clubs | 1 identity defect, 6 genuine newcomers | "PAE AEK" is AEK Athens, in the history as "AEK Athen (GRE)" (2018/19). Como 1907, Fenerbahçe SK, LASK Linz, Real Betis Balompié, Sabah FK and Viking FK have no CL match in 2011/12–2025/26 | Alias added; the six listed under `confirmed_new` and reported as reviewed newcomers |
+
 ## Changes in the v1.0 release phase
 
 - **Champions League live path**: `cl/live.py`, `cl/ties.py`, competition profiles in the

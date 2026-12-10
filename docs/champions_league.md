@@ -216,6 +216,12 @@ only SYNTHETIC provider JSON.
 
 ### Club identity
 
+Reviewed on 2026-12-10 from the owner's first live run: "PAE AEK" maps to "AEK Athen (GRE)"
+(alias). Como 1907, Fenerbahçe SK, LASK Linz, Real Betis Balompié, Sabah FK and Viking FK have no
+CL match in 2011/12–2025/26 and are listed under `confirmed_new` (reported as reviewed
+newcomers; they start from the newcomer rating). Fenerbahçe and Real Betis played CL group
+stages before 2011/12, which the history does not cover.
+
 - A provider club is matched to a CL history id in this order:
   1. an explicit alias in `config/team_aliases_football_data_org_cl.json`
      (`"provider name": "History Name (ASSOC)"`);
