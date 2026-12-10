@@ -1,0 +1,161 @@
+{
+  "_note": "Domestic top-flight names (openfootball/football.json at e0819dc1) -> team identity for the global Elo experiment (src/notadegen/cl/global_elo.py). 'to_cl' maps every domestic spelling of a club that played in openfootball/champions-league 2011/12-2025/26 to its CL name as it appears in data/cl/cl_matches.csv (normalised name plus country code); the CL team id is notadegen.cl.build.team_key of that value. 'renames' merges spellings of clubs that never played in the CL. Reviewed by hand on 2026-12-10 against the distinct names and the seasons they appear in; build_domestic_frame rejects any pair that appears in the same league season, any id shared by two leagues and any implicit (unlisted) match to a CL id. AVS (AVS Futebol SAD, founded 2023) is deliberately NOT merged with CD Aves. Parma FC (to 2014/15) and Parma Calcio 1913 (refounded 2015) are merged as one sporting lineage.",
+  "leagues": {
+    "en.1": {
+      "country": "ENG",
+      "to_cl": {
+        "Arsenal FC": "Arsenal (ENG)",
+        "Aston Villa": "Aston Villa (ENG)",
+        "Aston Villa FC": "Aston Villa (ENG)",
+        "Chelsea FC": "Chelsea (ENG)",
+        "Leicester City": "Leicester City (ENG)",
+        "Leicester City FC": "Leicester City (ENG)",
+        "Liverpool FC": "Liverpool (ENG)",
+        "Manchester City": "Manchester City (ENG)",
+        "Manchester City FC": "Manchester City (ENG)",
+        "Manchester United": "Manchester United (ENG)",
+        "Manchester United FC": "Manchester United (ENG)",
+        "Newcastle United": "Newcastle United (ENG)",
+        "Newcastle United FC": "Newcastle United (ENG)",
+        "Tottenham Hotspur": "Tottenham Hotspur (ENG)",
+        "Tottenham Hotspur FC": "Tottenham Hotspur (ENG)"
+      },
+      "renames": {}
+    },
+    "es.1": {
+      "country": "ESP",
+      "to_cl": {
+        "Athletic Club": "Athletic Club (ESP)",
+        "FC Barcelona": "Barcelona (ESP)",
+        "Atlético Madrid": "Club Atlético de Madrid (ESP)",
+        "Club Atlético de Madrid": "Club Atlético de Madrid (ESP)",
+        "Girona FC": "Girona (ESP)",
+        "Málaga CF": "Málaga CF (ESP)",
+        "Real Madrid": "Real Madrid CF (ESP)",
+        "Real Madrid CF": "Real Madrid CF (ESP)",
+        "Real Sociedad": "Real Sociedad de Fútbol (ESP)",
+        "Real Sociedad de Fútbol": "Real Sociedad de Fútbol (ESP)",
+        "Sevilla FC": "Sevilla (ESP)",
+        "Valencia CF": "Valencia CF (ESP)",
+        "Villarreal CF": "Villarreal CF (ESP)"
+      },
+      "renames": {
+        "CD Alavés": "Deportivo Alavés",
+        "Espanyol Barcelona": "RCD Espanyol de Barcelona",
+        "RC Celta": "RC Celta de Vigo",
+        "Rayo Vallecano": "Rayo Vallecano de Madrid",
+        "Real Betis": "Real Betis Balompié",
+        "Real Valladolid": "Real Valladolid CF",
+        "Deportivo La Coruña": "RC Deportivo La Coruña"
+      }
+    },
+    "de.1": {
+      "country": "GER",
+      "to_cl": {
+        "1. FC Union Berlin": "1. FC Union Berlin (GER)",
+        "1899 Hoffenheim": "1899 Hoffenheim (GER)",
+        "TSG 1899 Hoffenheim": "1899 Hoffenheim (GER)",
+        "Bayer Leverkusen": "Bayer 04 Leverkusen (GER)",
+        "Bayer 04 Leverkusen": "Bayer 04 Leverkusen (GER)",
+        "Bayern München": "Bayern München (GER)",
+        "FC Bayern München": "Bayern München (GER)",
+        "Bor. Mönchengladbach": "Bor. Mönchengladbach (GER)",
+        "Borussia Mönchengladbach": "Bor. Mönchengladbach (GER)",
+        "Borussia Dortmund": "Borussia Dortmund (GER)",
+        "Eintracht Frankfurt": "Eintracht Frankfurt (GER)",
+        "RB Leipzig": "RB Leipzig (GER)",
+        "FC Schalke 04": "Schalke 04 (GER)",
+        "VfB Stuttgart": "VfB Stuttgart (GER)",
+        "VfL Wolfsburg": "VfL Wolfsburg (GER)"
+      },
+      "renames": {
+        "Werder Bremen": "SV Werder Bremen",
+        "FC St. Pauli": "FC St. Pauli 1910",
+        "SpVgg Greuther Fürth": "SpVgg Greuther Fürth 1903"
+      }
+    },
+    "it.1": {
+      "country": "ITA",
+      "to_cl": {
+        "AC Milan": "AC Milan (ITA)",
+        "AS Roma": "AS Roma (ITA)",
+        "Atalanta": "Atalanta BC (ITA)",
+        "Atalanta BC": "Atalanta BC (ITA)",
+        "Bologna FC": "Bologna FC 1909 (ITA)",
+        "Bologna FC 1909": "Bologna FC 1909 (ITA)",
+        "Inter": "Internazionale Milano (ITA)",
+        "FC Internazionale Milano": "Internazionale Milano (ITA)",
+        "Juventus": "Juventus (ITA)",
+        "Juventus FC": "Juventus (ITA)",
+        "Lazio Roma": "SS Lazio (ITA)",
+        "SS Lazio": "SS Lazio (ITA)",
+        "SSC Napoli": "SSC Napoli (ITA)"
+      },
+      "renames": {
+        "Hellas Verona": "Hellas Verona FC",
+        "Parma FC": "Parma Calcio 1913",
+        "Sampdoria": "UC Sampdoria",
+        "Sassuolo Calcio": "US Sassuolo Calcio"
+      }
+    },
+    "fr.1": {
+      "country": "FRA",
+      "to_cl": {
+        "AS Monaco": "AS Monaco (MCO)",
+        "AS Monaco FC": "AS Monaco (MCO)",
+        "Lille OSC": "Lille OSC (FRA)",
+        "Montpellier HSC": "Montpellier HSC (FRA)",
+        "Olympique Lyonnais": "Olympique Lyonnais (FRA)",
+        "Olympique Marseille": "Olympique de Marseille (FRA)",
+        "Olympique de Marseille": "Olympique de Marseille (FRA)",
+        "Paris Saint-Germain": "Paris Saint-Germain (FRA)",
+        "Paris Saint-Germain FC": "Paris Saint-Germain (FRA)",
+        "RC Lens": "Racing Club de Lens (FRA)",
+        "Racing Club de Lens": "Racing Club de Lens (FRA)",
+        "Stade Brestois 29": "Stade Brestois 29 (FRA)",
+        "Stade Rennais": "Stade Rennais (FRA)",
+        "Stade Rennais FC 1901": "Stade Rennais (FRA)"
+      },
+      "renames": {
+        "RC Strasbourg": "RC Strasbourg Alsace",
+        "ESTAC Troyes": "ES Troyes AC"
+      }
+    },
+    "pt.1": {
+      "country": "POR",
+      "to_cl": {
+        "FC Porto": "Porto (POR)",
+        "SL Benfica": "Sport Lisboa e Benfica (POR)",
+        "Sport Lisboa e Benfica": "Sport Lisboa e Benfica (POR)",
+        "Sporting Braga": "Sporting Clube de Braga (POR)",
+        "Sporting Clube de Braga": "Sporting Clube de Braga (POR)",
+        "Sporting CP": "Sporting Clube de Portugal (POR)",
+        "Sporting Clube de Portugal": "Sporting Clube de Portugal (POR)"
+      },
+      "renames": {
+        "Boavista": "Boavista FC",
+        "GD Estoril": "GD Estoril Praia",
+        "Gil Vicente": "Gil Vicente FC"
+      }
+    },
+    "nl.1": {
+      "country": "NED",
+      "to_cl": {
+        "AFC Ajax": "Ajax (NED)",
+        "Feyenoord": "Feyenoord Rotterdam (NED)",
+        "Feyenoord Rotterdam": "Feyenoord Rotterdam (NED)",
+        "PSV Eindhoven": "PSV (NED)",
+        "PSV": "PSV (NED)"
+      },
+      "renames": {
+        "AZ Alkmaar": "AZ",
+        "FC Twente": "FC Twente '65",
+        "NEC Nijmegen": "NEC",
+        "sc Heerenveen": "SC Heerenveen",
+        "Vitesse": "SBV Vitesse",
+        "Willem II": "Willem II Tilburg",
+        "SC Cambuur": "SC Cambuur-Leeuwarden"
+      }
+    }
+  }
+}

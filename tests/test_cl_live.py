@@ -1,0 +1,252 @@
+"""Live Champions League path on SYNTHETIC football-data.org responses (invented clubs/scores).
+
+Fixtures (tests/fixtures/synthetic/):
+* openfootball_cl_history_synthetic.json: three earlier seasons as cl.txt text, 35 clubs.
+* football_data_org_cl_matches_synthetic.json: a 2030/31 season, 36-club league phase (one club
+  new to the history), match days 1-6 played, 7-8 scheduled, knockouts with undecided clubs.
+* football_data_org_cl_teams_synthetic.json: the club list with areas.
+* football_data_org_cl_knockouts_synthetic.json: two-legged ties, extra time, a shoot-out without
+  regularTime, a future leg and a final.
+"""
+
+import json
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from notadegen.cl import live
+from notadegen.cl.build import build_frame, save_frame, team_key
+from notadegen.cl.ties import expected_goals, extra_time_win, p_advance, p_win_single
+from notadegen.ingest import football_data_org as fdo
+from notadegen.ledger import Ledger
+from notadegen.snapshots import Snapshot, SnapshotStore
+
+FX = Path(__file__).parent / "fixtures" / "synthetic"
+OBSERVED = datetime(2031, 1, 19, 12, tzinfo=UTC)
+AS_OF = datetime(2031, 1, 19, 13, tzinfo=UTC)  # MD7 kicks off 2031-01-21 20:00 (T-72h bucket)
+
+
+def _history() -> pd.DataFrame:
+    seasons = json.loads((FX / "openfootball_cl_history_synthetic.json").read_text())["seasons"]
+    frame, rep = build_frame([(k, v.encode()) for k, v in seasons.items()],
+                             aliases={"aliases": {}})
+    assert not rep["issues"]
+    return frame
+
+
+@pytest.fixture
+def data(tmp_path):
+    """A data dir with CL history and CL snapshots. The snapshots are stored as real (not
+    synthetic) only so the prospective path can be exercised; the content is invented."""
+    save_frame(_history(), live.history_path(tmp_path))
+    store = SnapshotStore(tmp_path)
+    store.save((FX / "football_data_org_cl_teams_synthetic.json").read_bytes(), live.teams_url(),
+               OBSERVED)
+    store.save((FX / "football_data_org_cl_matches_synthetic.json").read_bytes(),
+               live.matches_url(), OBSERVED)
+    return tmp_path
+
+
+def _rec(aliases=None, areas=None):
+    return live.ClTeamReconciler(live.history_index(_history()), aliases=aliases or {},
+                                 areas=areas)
+
+
+# --- identity ---------------------------------------------------------------------------------
+def test_identity_history_newcomer_alias_and_ambiguity():
+    rec = _rec(areas={7999: "CYP", 7100: "DEU"})
+    known = rec.resolve({"id": 7000, "name": "Alder FC"})
+    assert known.method == "name" and known.assoc == "ENG"
+    assert known.team_id == team_key("Alder FC (ENG)")[0]
+    new = rec.resolve({"id": 7999, "name": "Mirefield Athletic"})
+    assert new.method == "new_team" and new.assoc == "CYP"
+    # a renamed club: the provider name differs from the history; an explicit alias maps it
+    rec2 = _rec(aliases={"Alder Football Club Ltd": "Alder FC (ENG)"})
+    renamed = rec2.resolve({"id": 5, "name": "Alder Football Club Ltd"})
+    assert renamed.method == "alias" and renamed.team_id == known.team_id
+    # without the alias it is reported as new, with the history club suggested (not applied)
+    rec3 = _rec(areas={6: "DEU"})
+    guess = rec3.resolve({"id": 6, "name": "SV Birch Rovers"})
+    assert guess.method == "new_team" and guess.team_id != team_key("Birch FC (ESP)")[0]
+    # ISO area code mapped to the football association code
+    assert guess.assoc == "GER"
+    # two provider clubs on one id: an error, never a guess
+    with pytest.raises(fdo.SchemaError, match="ambiguous"):
+        rec.resolve({"id": 12345, "name": "Alder"})
+
+
+# --- parsing: stages, 90-minute scores, legs, neutral final ------------------------------------
+def test_knockouts_extra_time_penalties_legs_and_final():
+    doc = json.loads((FX / "football_data_org_cl_knockouts_synthetic.json").read_text())
+    s = Snapshot("snap1", live.matches_url(), datetime(2031, 5, 1, tzinfo=UTC), None, None, 1,
+                 "x", "application/json", True)
+    parsed, issues = live.parse_cl_matches(doc, s, _rec())
+    by = parsed.set_index("provider_match_id")
+    # extra time: the 90-minute score is regularTime (2-1), never fullTime (3-1)
+    assert (by.loc[991002, "fthg"], by.loc[991002, "ftag"]) == (2, 1)
+    assert (by.loc[991002, "aet_h"], by.loc[991002, "aet_a"]) == (3, 1)
+    # shoot-out without regularTime: 90-minute score unknown, reported
+    assert pd.isna(by.loc[991004, "fthg"]) and by.loc[991004, "pen_h"] == 5
+    assert any("without regularTime" in i for i in issues)
+    frame, tie_issues = live.to_cl_frame(parsed)
+    f = frame.set_index(parsed["provider_match_id"])
+    assert f.loc[991001, "leg"] == 1 and f.loc[991002, "leg"] == 2
+    assert f.loc[991001, "tie_id"] == f.loc[991002, "tie_id"]
+    assert f.loc[991002, "decided_by"] == "extra_time"
+    assert f.loc[991007, "neutral"] and not f.loc[991005, "neutral"]
+    assert pd.isna(f.loc[991004, "fthg"])  # unknown 90 minutes is not a result
+    assert not tie_issues  # aggregate 2-2 after 90 minutes -> extra time is consistent
+
+
+def test_extra_time_after_unequal_aggregate_is_flagged():
+    doc = json.loads((FX / "football_data_org_cl_knockouts_synthetic.json").read_text())
+    doc["matches"][1]["score"]["regularTime"] = {"home": 3, "away": 0}  # agg 3-1 to B
+    s = Snapshot("snap1", live.matches_url(), datetime(2031, 5, 1, tzinfo=UTC), None, None, 1,
+                 "x", "application/json", True)
+    parsed, _ = live.parse_cl_matches(doc, s, _rec())
+    _, tie_issues = live.to_cl_frame(parsed)
+    assert any("unequal 90-minute aggregate" in m for m in tie_issues)
+
+
+# --- assessment profile ---------------------------------------------------------------------
+def test_cl_profile_and_pl_defaults_unchanged(data):
+    got = live.parse_held(SnapshotStore(data), _history(), AS_OF)
+    _, parsed, issues, *_ = got
+    a = fdo.assess(parsed, issues, AS_OF, profile=fdo.PROFILES["CL"])
+    assert a.ok, a.errors
+    assert a.n_teams == 36 and a.new_teams == ["Mirefield Athletic"]
+    assert not any("expected 380" in w for w in a.warnings)
+    # an extra league-phase match is an error; a second final too
+    extra = pd.concat([parsed, parsed.iloc[[0]].assign(fixture_id="dup")])
+    assert any("LEAGUE_STAGE" in e for e in
+               fdo.assess(extra, [], AS_OF, profile=fdo.PROFILES["CL"]).errors)
+    fin = parsed.iloc[[0, 1]].assign(stage="FINAL")
+    assert any("single match" in e for e in
+               fdo.assess(fin, [], AS_OF, profile=fdo.PROFILES["CL"]).errors)
+    # the league path keeps its 380/20 defaults
+    pl = fdo.assess(parsed, [], AS_OF)
+    assert any("expected 380" in w for w in pl.warnings)
+    assert any("expected 20" in e for e in pl.errors)
+
+
+def test_league_parser_rejects_cl_rows(data):
+    doc = json.loads((FX / "football_data_org_cl_matches_synthetic.json").read_text())
+    s = Snapshot("s", live.matches_url(), OBSERVED, None, None, 1, "x", "application/json", True)
+    rows, issues = fdo.parse_matches(doc, s, fdo.TeamReconciler(set()))
+    assert rows.empty and all("not mapped to the league parser" in i for i in issues)
+
+
+# --- prospective inputs, ledger, dashboard view ---------------------------------------------
+def test_inputs_merge_and_availability(data):
+    inp = live.build_cl_inputs(data, SnapshotStore(data), AS_OF)
+    assert inp.competition == "CL" and inp.source == fdo.PROVIDER
+    assert not inp.errors, inp.errors
+    cur = inp.frame[inp.frame["season"] == "2030/31"]
+    assert len(cur) == 144 and cur["fthg"].notna().sum() == 108
+    played = cur[cur["fthg"].notna()]
+    assert (played["result_available_utc"] >= pd.Timestamp(OBSERVED)).all()
+    assert len(inp.frame) == 408 + 144
+
+
+def test_inputs_refuse_history_held_after_forecast_time(data):
+    from notadegen.ledger import LedgerError
+    with pytest.raises(LedgerError):
+        live.build_cl_inputs(data, SnapshotStore(data), datetime(2000, 1, 1, tzinfo=UTC))
+
+
+def test_collect_cl_into_ledger_and_outcomes(data, monkeypatch):
+    # No domestic file in this data folder: CL v2's elo_global must abstain, not crash.
+    monkeypatch.setenv("NOTADEGEN_DATA_DIR", str(data))
+    store = SnapshotStore(data)
+    inp = live.build_cl_inputs(data, store, AS_OF)
+    led = Ledger(data / "ledger" / "forecasts.jsonl", clock=lambda: AS_OF)
+    s = live.collect_cl(led, inp)
+    sets = live.load_cl_model_sets()
+    n_models = sum(len(d["models"]) for d in sets.values())
+    assert s["competition"] == "CL" and s["abstained"] == s["fixtures"]  # elo_global only
+    assert s["recorded"] + s["abstained"] == n_models * s["fixtures"] > 0
+    reasons = [x for r in led.records() if r.get("abstained") for x in r["abstain_reasons"]]
+    assert any("cl-ingest-domestic" in x for x in reasons)
+    rec = led.records()[0]
+    assert rec["competition"] == "CL" and rec["model_version"] == "cl_v1"
+    assert rec["config_hash"] == "fbdb0585cfb75265"
+    assert {"p_home", "p_draw", "p_away", "p_over_2_5"} <= set(rec["markets"])
+    assert led.verify()[0]
+    # a later snapshot with match day 7 played -> 90-minute outcomes appended
+    doc = json.loads((FX / "football_data_org_cl_matches_synthetic.json").read_text())
+    for m in doc["matches"]:
+        if m.get("matchday") == 7:
+            m["status"] = "FINISHED"
+            m["score"]["fullTime"] = {"home": 1, "away": 1}
+    later = datetime(2031, 1, 23, 12, tzinfo=UTC)
+    store.save(json.dumps(doc).encode(), live.matches_url(), later)
+    inp2 = live.build_cl_inputs(data, store, later + timedelta(minutes=5))
+    led2 = Ledger(led.path, clock=lambda: later + timedelta(minutes=5))
+    from notadegen.prospective import prospective_summary, record_outcomes
+    assert record_outcomes(led2, inp2) > 0
+    summ = prospective_summary(led2, n_boot=20)
+    assert "CL" in summ["by_competition"] and not summ["by_horizon"]
+
+
+def test_dashboard_view(data):
+    view = live.cl_dashboard_view(data, AS_OF, days_ahead=14)
+    assert not view.inputs.errors and view.config_hash == "fbdb0585cfb75265"
+    assert len(view.fixtures) == 36 and not view.model_errors  # MD7 + MD8
+    models = set(view.forecasts["model"])
+    assert {"naive", "elo_cl", "poisson"} <= models
+    p = view.forecasts[["p_home", "p_draw", "p_away"]].sum(axis=1)
+    assert np.allclose(p, 1.0)
+    assert view.ties.empty  # no knockout tie with decided clubs yet
+
+
+def test_scheduled_run_runs_cl_without_breaking_pl(data, monkeypatch):
+    from notadegen.scheduled import scheduled_run
+    monkeypatch.delenv("FOOTBALL_DATA_ORG_API_KEY", raising=False)
+    monkeypatch.chdir(data)
+    st = scheduled_run(data, fetch=False, now_fn=lambda: AS_OF)
+    assert "no database" in st["competitions"]["PL"]["error"]  # PL fails: no PL database
+    cl = st["competitions"]["CL"]
+    assert cl["collect"]["recorded"] > 0 and st["steps"]["ledger"]["ok"]
+    st2 = scheduled_run(data, fetch=False, competitions=("PL",), now_fn=lambda: AS_OF)
+    assert "CL" not in st2["competitions"]
+
+
+# --- tie simulator (hand-computable) ----------------------------------------------------------
+def _point(h, a, g=10):
+    m = np.zeros((g + 1, g + 1))
+    m[h, a] = 1.0
+    return m
+
+
+def test_ties_hand_computed():
+    # A won leg 1 2-0; leg 2 (B at home) certainly 1-0 to B -> A advances on aggregate
+    assert p_advance((2, 0), _point(1, 0)) == 1.0
+    # leg 2 certainly 2-0 to B -> aggregate level; both expect 0 extra-time goals here
+    # (expected goals 2 and 0 -> ET rates 2/3 and 0): A cannot score in ET
+    p = p_advance((2, 0), _point(2, 0))
+    lam_b, lam_a = 2.0, 0.0
+    assert p == pytest.approx(extra_time_win(lam_a, lam_b))
+    assert p == pytest.approx(0.5 * np.exp(-2 / 3))  # only a goalless ET reaches penalties
+    # zero expected goals in ET -> penalties 50/50
+    assert p_advance((1, 1), _point(0, 0)) == pytest.approx(0.5)
+    # leg 1 unknown: a 50/50 mixture of A winning 1-0 and losing 0-1, leg 2 0-0
+    m1 = 0.5 * _point(1, 0) + 0.5 * _point(0, 1)
+    assert p_advance(m1, _point(0, 0)) == pytest.approx(0.5)
+    # single final: home win 0.5, draw 0.2 -> with zero ET goals penalties split the draw
+    m = 0.5 * _point(1, 0) + 0.2 * _point(0, 0) + 0.3 * _point(0, 1)
+    lam_h, lam_a = expected_goals(m)
+    assert p_win_single(m) == pytest.approx(0.5 + 0.2 * extra_time_win(lam_h, lam_a))
+    assert 0.5 < p_win_single(m) < 0.7
+
+
+def test_tie_table_uses_leg1_score():
+    season = pd.DataFrame({
+        "tie_id": ["t", "t"], "round": ["Round of 16"] * 2, "stage": ["knockout"] * 2,
+        "home": ["A", "B"], "away": ["B", "A"], "fixture_id": ["f1", "f2"],
+        "kickoff_utc": pd.to_datetime(["2031-03-03 20:00", "2031-03-11 20:00"], utc=True),
+        "fthg": [3.0, np.nan], "ftag": [0.0, np.nan]})
+    t = live.tie_table(season, {("f2", "m"): _point(2, 0)}, ["m"], {"t"})
+    assert t.iloc[0]["leg1_score"] == "3-0" and t.iloc[0]["p_advance_a::m"] == 1.0

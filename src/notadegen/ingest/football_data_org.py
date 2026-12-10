@@ -48,8 +48,11 @@ ENV_KEY = "FOOTBALL_DATA_ORG_API_KEY"
 PLACEHOLDER_KEYS = {"", "replace-me"}
 FREE_TIER_PER_MINUTE = 10
 
-# Competition codes this project maps to internal competitions. Only the EPL is modelled now.
-COMPETITIONS = {"PL": COMPETITION_KEY}
+# Competition code -> internal competition key. Champions League rows are parsed by
+# notadegen.cl.live (stages, legs, 90-minute scores); parse_matches here is the league path and
+# accepts LEAGUE_CODES only.
+COMPETITIONS = {"PL": COMPETITION_KEY, "CL": "uefa.cl"}
+LEAGUE_CODES = {"PL"}
 
 # Status enum (lookup_tables.html) -> internal status
 STATUS_MAP = {
@@ -366,8 +369,8 @@ def parse_matches(data: dict, snapshot: Snapshot, teams: TeamReconciler
 def _match_row(m: dict, comp: dict, snap: Snapshot, teams: TeamReconciler,
                issues: list[str]) -> dict:
     code = (m.get("competition") or comp).get("code")
-    if code not in COMPETITIONS:
-        raise SchemaError(f"competition {code!r} is not mapped")
+    if code not in LEAGUE_CODES:
+        raise SchemaError(f"competition {code!r} is not mapped to the league parser")
     season = m.get("season") or {}
     if not season.get("startDate"):
         raise SchemaError("season.startDate missing")
@@ -486,10 +489,74 @@ class Assessment:
         return d
 
 
+@dataclass(frozen=True)
+class CompetitionProfile:
+    """What a complete season of one competition looks like (football-data.org stage codes).
+
+    ``team_stage``: count clubs only among matches of this stage (the CL league phase); None
+    counts every club. ``stage_counts``: the most matches a stage can have; a league-phase
+    shortfall is a warning, any excess an error.
+    """
+    code: str
+    expected_teams: int
+    expected_fixtures: int | None  # exact count for a league; None for a cup
+    max_fixtures: int
+    team_stage: str | None = None
+    stage_counts: tuple[tuple[str, int], ...] = ()
+    two_leg_stages: tuple[str, ...] = ()
+    single_match_stages: tuple[str, ...] = ()
+
+
+PROFILES = {
+    "PL": CompetitionProfile("PL", 20, 380, 380),
+    # 2024/25 format: 36-club league phase (8 matches each = 144), two-legged knockout play-offs
+    # (8 ties), round of 16, quarter- and semi-finals, a single final: 189 matches at most.
+    "CL": CompetitionProfile(
+        "CL", 36, None, 189, team_stage="LEAGUE_STAGE",
+        stage_counts=(("LEAGUE_STAGE", 144), ("PLAYOFFS", 16), ("LAST_16", 16),
+                      ("QUARTER_FINALS", 8), ("SEMI_FINALS", 4), ("FINAL", 1)),
+        two_leg_stages=("PLAYOFFS", "LAST_16", "QUARTER_FINALS", "SEMI_FINALS"),
+        single_match_stages=("FINAL",)),
+}
+
+
+def stage_checks(matches: pd.DataFrame, profile: CompetitionProfile) -> tuple[list, list]:
+    """Per-stage completeness and pairing checks for a cup profile. Returns (errors, warnings)."""
+    errors: list[str] = []
+    warnings: list[str] = []
+    counts = matches["stage"].value_counts().to_dict()
+    for stage, most in profile.stage_counts:
+        n = int(counts.get(stage, 0))
+        if n > most:
+            errors.append(f"error: {n} {stage} matches, at most {most} expected")
+        elif stage == profile.team_stage and n and n < most:
+            warnings.append(f"warning: {n} {stage} matches listed, {most} expected")
+    unknown = sorted(set(counts) - {s for s, _ in profile.stage_counts} - {"GROUP_STAGE"})
+    if unknown:
+        warnings.append(f"warning: unexpected stages {unknown}")
+    for stage in profile.two_leg_stages:
+        g = matches[matches["stage"] == stage]
+        pairs = g.apply(lambda r: frozenset((r["home_team_id"], r["away_team_id"])), axis=1) \
+            if len(g) else pd.Series(dtype=object)
+        for pair, n in pairs.value_counts().items():
+            if n != 2:
+                warnings.append(f"warning: {stage} tie {sorted(pair)} has {n} legs listed, "
+                                "2 expected")
+    for stage in profile.single_match_stages:
+        n = int(counts.get(stage, 0))
+        if n > 1:
+            errors.append(f"error: {n} {stage} matches, a single match expected")
+    return errors, warnings
+
+
 def assess(matches: pd.DataFrame, issues: list[str], now: datetime, *,
            max_age: timedelta = timedelta(hours=24), expected_fixtures: int = 380,
-           expected_teams: int = 20, result_grace: timedelta = timedelta(hours=6)) -> Assessment:
-    """Explicit freshness and completeness checks for one competition-season snapshot."""
+           expected_teams: int = 20, result_grace: timedelta = timedelta(hours=6),
+           profile: CompetitionProfile | None = None) -> Assessment:
+    """Explicit freshness and completeness checks for one competition-season snapshot.
+
+    Without ``profile`` the league checks use ``expected_fixtures``/``expected_teams`` (the
+    Premier League defaults); with a cup profile the counts are per stage."""
     errors = [i for i in issues if i.startswith("error")]
     warnings = [i for i in issues if not i.startswith("error")]
     if matches.empty:
@@ -497,7 +564,17 @@ def assess(matches: pd.DataFrame, issues: list[str], now: datetime, *,
                           warnings)
     observed = matches["observed_at_utc"].max().to_pydatetime()
     age = (now - observed).total_seconds() / 3600
-    teams = set(matches["home_team_id"]) | set(matches["away_team_id"])
+    team_rows = matches
+    if profile is not None:
+        expected_teams = profile.expected_teams
+        if profile.team_stage is not None:
+            in_stage = matches[matches["stage"] == profile.team_stage]
+            if len(in_stage):
+                team_rows = in_stage
+            elif (matches["stage"] == "GROUP_STAGE").any():  # pre-2024/25 format: 32 clubs
+                team_rows = matches[matches["stage"] == "GROUP_STAGE"]
+                expected_teams = 32
+    teams = set(team_rows["home_team_id"]) | set(team_rows["away_team_id"])
     pending = matches[(matches["kickoff_utc"] < pd.Timestamp(now - result_grace))
                       & ~matches["status"].isin(["played", "awarded", "postponed",
                                                  "cancelled"])]
@@ -505,7 +582,17 @@ def assess(matches: pd.DataFrame, issues: list[str], now: datetime, *,
                  | set(matches.loc[matches["away_identity"] == "new_team", "away"]))
     if age > max_age.total_seconds() / 3600:
         errors.append(f"error: snapshot is {age:.1f} h old (limit {max_age})")
-    if len(matches) != expected_fixtures:
+    if profile is not None:
+        if profile.expected_fixtures is not None and len(matches) != profile.expected_fixtures:
+            warnings.append(f"warning: {len(matches)} fixtures, expected "
+                            f"{profile.expected_fixtures}")
+        if len(matches) > profile.max_fixtures:
+            errors.append(f"error: {len(matches)} fixtures, at most {profile.max_fixtures}")
+        if profile.stage_counts:
+            se, sw = stage_checks(matches, profile)
+            errors += se
+            warnings += sw
+    elif len(matches) != expected_fixtures:
         warnings.append(f"warning: {len(matches)} fixtures, expected {expected_fixtures}")
     if len(teams) != expected_teams:
         errors.append(f"error: {len(teams)} teams, expected {expected_teams}")

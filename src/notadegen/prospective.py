@@ -66,6 +66,7 @@ class Inputs:
     warnings: list[str] = field(default_factory=list)
     current: pd.DataFrame | None = None  # parsed football-data.org rows
     standings: pd.DataFrame | None = None
+    competition: str = "PL"
 
     @property
     def data_snapshot_id(self) -> str:
@@ -134,15 +135,25 @@ def upcoming(inputs: Inputs) -> pd.DataFrame:
     return f[m].sort_values("kickoff_utc").reset_index(drop=True)
 
 
+# Outcome-side columns of the Champions League frame; never shown to a model at forecast time.
+OUTCOME_COLUMNS = ("fthg", "ftag", "status", "result_available_utc", "decided_by", "aet_h",
+                   "aet_a", "pen_h", "pen_a", "ht_h", "ht_a")
+
+
 def collect(ledger: Ledger, inputs: Inputs, model_sets: dict[str, dict], *,
-            fixtures: pd.DataFrame | None = None) -> dict:
+            fixtures: pd.DataFrame | None = None, builder=build_model,
+            fingerprint=code_fingerprint) -> dict:
     """Record one forecast (or abstention) per upcoming fixture, model and version in its
-    current horizon bucket. Already-recorded keys are skipped, never overwritten."""
+    current horizon bucket. Already-recorded keys are skipped, never overwritten.
+
+    ``builder``/``fingerprint`` select the model family: the league defaults, or the Champions
+    League ones (``notadegen.cl.models.build_cl_model``, ``cl_code_fingerprint``)."""
     now = inputs.as_of
     todo = upcoming(inputs) if fixtures is None else fixtures
     todo = todo.assign(horizon=[horizon_for(k.to_pydatetime() - now) for k in todo["kickoff_utc"]])
     todo = todo[todo["horizon"].notna()]
-    summary = {"as_of": now.isoformat(), "source": inputs.source, "fixtures": len(todo),
+    summary = {"as_of": now.isoformat(), "competition": inputs.competition,
+               "source": inputs.source, "fixtures": len(todo),
                "recorded": 0, "abstained": 0, "skipped_existing": 0}
     if todo.empty:
         return summary
@@ -151,15 +162,15 @@ def collect(ledger: Ledger, inputs: Inputs, model_sets: dict[str, dict], *,
         raise RuntimeError("prospective policy expected")
     existing = ledger.existing_keys()
     abstain_reasons = list(inputs.errors)
-    fp = code_fingerprint()
-    blind = todo.drop(columns=["fthg", "ftag", "status", "result_available_utc"])
+    fp = fingerprint()
+    blind = todo.drop(columns=[c for c in OUTCOME_COLUMNS if c in todo])
     for version, doc in model_sets.items():
         for cfg in doc["models"]:
             name = cfg.get("label", cfg["model"])
             model, fit_error = None, None
             if not abstain_reasons:
                 try:
-                    model = build_model(cfg).fit(train, pd.Timestamp(now))
+                    model = builder(cfg).fit(train, pd.Timestamp(now))
                 except (ValueError, FloatingPointError) as exc:
                     fit_error = f"model could not be fitted: {exc}"
             for i in range(len(todo)):
@@ -195,6 +206,7 @@ def _base_record(row, inputs: Inputs, name: str, version: str, doc: dict, cfg: d
     if not bool(row.get("kickoff_time_known", True)):
         warnings.append("kickoff time not confirmed by the source")
     return {
+        "competition": inputs.competition,
         "fixture_id": row["fixture_id"], "season": row["season"],
         "home": row["home"], "away": row["away"], "home_team_id": row["home_team_id"],
         "away_team_id": row["away_team_id"], "kickoff_utc": row["kickoff_utc"],
@@ -244,12 +256,16 @@ def prospective_summary(ledger: Ledger, *, n_boot: int = 500) -> dict:
     """Metrics per (model@version, horizon) on resolved, non-abstained ledger forecasts."""
     from notadegen.evaluation.metrics import summarize
     s = ledger.scored()
-    out = {"n_forecasts": 0 if s.empty else len(s), "by_horizon": {}}
+    out = {"n_forecasts": 0 if s.empty else len(s), "by_horizon": {}, "by_competition": {}}
     if s.empty:
         return out
-    s = s.assign(model=s["model"] + "@" + s["model_version"], abstained=False)
-    for h, g in s.groupby("horizon"):
+    comp = s["competition"].fillna("PL") if "competition" in s else pd.Series("PL", s.index)
+    s = s.assign(model=s["model"] + "@" + s["model_version"], abstained=False, competition=comp)
+    for (c, h), g in s.groupby(["competition", "horizon"]):
         models = g["model"].unique()
         base = next((m for m in models if m.startswith("naive@")), models[0])
-        out["by_horizon"][h] = summarize(g, baseline=base, n_boot=n_boot)
+        rep = summarize(g, baseline=base, n_boot=n_boot)
+        out["by_competition"].setdefault(c, {})[h] = rep
+        if c == "PL":  # backward-compatible view: Premier League only
+            out["by_horizon"][h] = rep
     return out

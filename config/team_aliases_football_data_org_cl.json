@@ -1,0 +1,4 @@
+{
+  "_note": "football-data.org club name -> Champions League canonical name as in openfootball cl.txt (with the country code). Only for names the shared normalisation cannot match. Empty until a live audit (`notadegen audit-current --competition CL`) lists a club as new_team that does have history; its 'suggested_aliases' are candidates to review, never applied automatically.",
+  "aliases": {}
+}

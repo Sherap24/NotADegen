@@ -140,4 +140,7 @@ def build_cl_model(cfg: dict) -> ScoreModel:
     if cfg.get("model") == "elo_cl":
         cfg.pop("model")
         return CLEloModel(CLEloConfig(**cfg))
+    if cfg.get("model") == "elo_global":  # experiment: notadegen.cl.global_elo
+        from notadegen.cl.global_elo import build_global_elo
+        return build_global_elo(cfg)
     return build_model(cfg)

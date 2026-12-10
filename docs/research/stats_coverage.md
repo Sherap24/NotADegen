@@ -9,7 +9,7 @@ track B (`track_b_corners_players.md`). Nothing has been integrated into any mod
 |---|---|---|---|---|
 | openfootball (PL, CL) | No | No. Goal scorers are in the newer text files (2025/26 on for the PL) but are not parsed | CC0 | Verified in the files |
 | StatsBomb open data | Yes (event level) | Yes | Research use with attribution (README read; LICENSE.pdf not read) | Verified: only 2 PL seasons, so it does not support current PL forecasting |
-| football-data.co.uk CSVs | Yes: `HS AS HST AST HC AC` plus fouls and cards, PL back to the 2000s | No | Private use; automated collection excluded | Not fetched by this project. `scripts/football_data_matrix.py` measures column coverage per season in files the owner downloads by hand |
+| football-data.co.uk CSVs | Yes: `HS AS HST AST HC AC` plus fouls and cards, PL back to the 2000s | No | Private use; automated collection excluded | Not fetched by this project. `scripts/football_data_matrix.py` measures column coverage per season in files the owner downloads by hand; `import-match-stats` stores them for research (docs/match_stats.md) |
 | football-data.org (free plan) | **No** (verified) | **No** lineups, goals, bookings or substitutions (verified) | Terms not read | Owner's `probe-fields` run, 2026-12-10: only half-time score, referees and odds come back |
 
 ## Secondary claims, not verified
@@ -34,6 +34,12 @@ track B (`track_b_corners_players.md`). Nothing has been integrated into any mod
    `uv run python scripts/football_data_matrix.py --dir <folder>`. It gives verified shots and
    corners coverage by season. A model experiment would read the files locally and never commit
    them. This is the only free path to historical shots and corners that has been identified.
+   **Built (2026-12-10):** `notadegen import-match-stats --dir <folder>` imports them into a
+   research store with validation, and `scripts/experiment_shot_ratings.py` runs a GAP-style
+   shot-rating totals experiment on the dev split (docs/match_stats.md). No real files have been
+   imported yet, so no results exist. A recheck on 2026-12-10 found no other free source,
+   licensed by its rights holder, with more PL shots or corners coverage. The datahub.io and
+   GitHub copies are football-data.co.uk derivatives.
 3. **Goal scorers from openfootball (CC0).** A parser extension is possible for recent seasons
    only. Its value for team-level forecasting is low.
 4. **Paid options** need an owner decision: football-data.org Deep Data, a Sportmonks trial, or an

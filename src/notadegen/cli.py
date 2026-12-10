@@ -18,9 +18,15 @@ ledger             verify the ledger hash chain and print prospective metrics
 tune-v2            dev-split selection of the Baseline v2 totals shrinkage
 cl-ingest          Champions League history 2011/12-2025/26 (separate from the PL tables)
 cl-evaluate        Champions League backtest (own splits, config and test log)
+cl-ingest-domestic domestic top flights for the CL v2 global Elo
+import-match-stats research-only shots/corners/cards/odds from hand-downloaded CSVs
 probe-fields       one request: which lineup/statistics fields your football-data.org plan returns
 audit-current      live football-data.org data vs history: conflicts, identity, freshness
 scheduled-run      one unattended run: lock, fetch, collect, verify, back up, log
+
+Champions League live (v1.0): ``--competition CL`` on fetch-current, current-status,
+audit-current, collect and record-outcomes; scheduled-run covers ``--competitions PL,CL``
+(default), PL first, and a CL failure never stops the PL run.
 """
 
 from __future__ import annotations
@@ -311,6 +317,8 @@ def _known_teams(args) -> set[str]:
 def cmd_fetch_current(args) -> int:
     from notadegen.ingest import football_data_org as fdo
     from notadegen.timeutil import utc_now
+    if args.competition == "CL":
+        return _fetch_current_cl(args)
     store = _store(args)
     known = _known_teams(args)
     if args.from_file:
@@ -345,6 +353,42 @@ def cmd_fetch_current(args) -> int:
     return 0 if a.ok else 2
 
 
+def _fetch_current_cl(args) -> int:
+    from notadegen.cl import live
+    from notadegen.ingest import football_data_org as fdo
+    from notadegen.timeutil import utc_now
+    store = _store(args)
+    try:
+        history, _ = live.load_history(data_dir(args), store)
+    except FileNotFoundError as exc:
+        sys.exit(str(exc))
+    if args.from_file:
+        res = fdo.load_snapshot_file(store, Path(args.from_file), synthetic=args.synthetic,
+                                     source_url=live.matches_url(args.season))
+        rec = live.ClTeamReconciler(live.history_index(history))
+        matches, issues = live.parse_cl_matches(res.data, res.snapshot, rec)
+        a = fdo.assess(matches, issues, utc_now(), profile=fdo.PROFILES["CL"])
+        print(f"imported {len(matches)} CL matches from {args.from_file} "
+              f"(synthetic={args.synthetic})")
+    else:
+        client = fdo.FootballDataOrgClient(fdo.load_api_key(), store)
+        try:
+            cur = live.fetch_cl_current(client, history, season=args.season,
+                                        use_cache=not args.no_cache)
+        except fdo.CredentialsMissing as exc:
+            sys.exit(str(exc))
+        except fdo.ApiError as exc:
+            sys.exit(f"football-data.org request failed: {exc}")
+        matches, a = cur.matches, cur.assessment
+        print(f"fetched {len(matches)} CL matches with decided clubs, {len(cur.standings)} "
+              f"standing rows ({client.requests_sent} requests)")
+    rep = {"competition": "CL", "assessment": a.as_dict(), "n_matches": len(matches)}
+    (reports_dir(args) / "current_report_CL.json").write_text(
+        json.dumps(rep, indent=1, default=_json_default), encoding="utf-8")
+    _print_assessment(a)
+    return 0 if a.ok else 2
+
+
 def _print_assessment(a) -> None:
     print(f"ok={a.ok} observed={a.observed_at_utc} age_h={a.age_hours} fixtures={a.n_fixtures} "
           f"teams={a.n_teams} played={a.n_played} postponed={a.n_postponed} "
@@ -357,6 +401,18 @@ def cmd_current_status(args) -> int:
     from notadegen.ingest import football_data_org as fdo
     from notadegen.timeutil import utc_now
     store = _store(args)
+    if args.competition == "CL":
+        from notadegen.cl import live
+        try:
+            history, _ = live.load_history(data_dir(args), store)
+        except FileNotFoundError as exc:
+            sys.exit(str(exc))
+        got = live.parse_held(store, history, utc_now(), allow_synthetic=True)
+        if got is None:
+            sys.exit("no CL snapshot yet; run `notadegen fetch-current --competition CL`")
+        _, parsed, issues, *_ = got
+        _print_assessment(fdo.assess(parsed, issues, utc_now(), profile=fdo.PROFILES["CL"]))
+        return 0
     prefix = fdo.FootballDataOrgClient.url(f"competitions/{args.competition}/matches")
     snap = fdo.latest_snapshot(store, prefix, allow_synthetic=True)  # current-season URL
     if snap is None:
@@ -387,6 +443,12 @@ def _inputs(args):
     from notadegen.prospective import build_inputs
     from notadegen.store import DB_NAME, latest_run
     from notadegen.timeutil import utc_now
+    if getattr(args, "competition", "PL") == "CL":
+        from notadegen.cl.live import build_cl_inputs
+        try:
+            return build_cl_inputs(data_dir(args), _store(args), utc_now())
+        except FileNotFoundError as exc:
+            sys.exit(str(exc))
     run = latest_run(data_dir(args) / DB_NAME)
     if run is None:
         sys.exit("no ingest run recorded; run `notadegen ingest`")
@@ -398,7 +460,11 @@ def cmd_collect(args) -> int:
     inputs = _inputs(args)
     led = _ledger(args)
     n_out = record_outcomes(led, inputs)
-    summary = collect(led, inputs, load_model_sets())
+    if inputs.competition == "CL":
+        from notadegen.cl.live import collect_cl
+        summary = collect_cl(led, inputs)
+    else:
+        summary = collect(led, inputs, load_model_sets())
     summary["outcomes_appended"] = n_out
     print(json.dumps(summary, indent=1))
     for e in inputs.errors:
@@ -426,9 +492,11 @@ def cmd_ledger(args) -> int:
     (reports_dir(args) / "prospective_report.json").write_text(
         json.dumps(summ, indent=1, default=_json_default), encoding="utf-8")
     print(f"resolved forecasts: {summ['n_forecasts']}")
-    for h, s in summ["by_horizon"].items():
-        for m, r in s["models"].items():
-            print(f"  {h} {m:28s} n={s['n_fixtures']} logloss_1x2 {r['logloss_1x2']['mean']:.4f}")
+    for comp, by_h in summ["by_competition"].items():
+        for h, s in by_h.items():
+            for m, r in s["models"].items():
+                print(f"  {comp} {h} {m:28s} n={s['n_fixtures']} "
+                      f"logloss_1x2 {r['logloss_1x2']['mean']:.4f}")
     return 0
 
 
@@ -479,6 +547,34 @@ def cmd_cl_ingest(args) -> int:
     return 1 if errors else 0
 
 
+def cmd_cl_ingest_domestic(args) -> int:
+    from notadegen.cl.build import load_frame
+    from notadegen.cl.global_elo import DOMESTIC_PINNED_REF, ingest_domestic
+    cl_path = data_dir(args) / "cl" / "cl_matches.csv"
+    if not cl_path.exists():
+        sys.exit("no CL data: run `notadegen cl-ingest` first")
+    rep = ingest_domestic(_store(args), data_dir(args),
+                          local_dir=Path(args.domestic_dir) if args.domestic_dir else None,
+                          cl_frame=load_frame(cl_path),
+                          ref="master" if args.latest else DOMESTIC_PINNED_REF)
+    rep["file_sha256"] = hashlib.sha256(
+        (data_dir(args) / "cl" / "domestic_matches.csv").read_bytes()).hexdigest()
+    (reports_dir(args) / "cl_domestic_ingest.json").write_text(
+        json.dumps(rep, indent=1, default=_json_default), encoding="utf-8")
+    print(json.dumps({k: v for k, v in rep.items() if k not in ("issues", "snapshot_ids")},
+                     indent=1, default=_json_default)[:3000])
+    errors = [i for i in rep.get("issues", []) if i.get("severity") == "error"]
+    for i in rep.get("issues", [])[:50]:
+        print(i.get("severity", "").upper(), i.get("message"))
+    return 1 if errors else 0
+
+
+def cmd_import_match_stats(args) -> int:
+    from notadegen.match_stats import cli_import
+    return cli_import(Path(args.dir), data_dir(args),
+                      allow_other_divisions=args.allow_other_divisions)
+
+
 def cmd_cl_evaluate(args) -> int:
     from notadegen.cl.build import content_hash, load_frame
     from notadegen.cl.evaluate import (
@@ -489,13 +585,14 @@ def cmd_cl_evaluate(args) -> int:
         load_cl_config,
         log_cl_test_run,
     )
+    from notadegen.cl.live import CL_MODEL_SETS
     from notadegen.evaluation.metrics import summarize
-
-    cfg = load_cl_config()
+    cfg_path = CL_MODEL_SETS[args.model_version]
+    cfg = load_cl_config(cfg_path)
     if args.split == "test" and args.confirm_frozen != cfg["config_hash"]:
         sys.exit("the CL test split is evaluated only for the frozen config: pass "
                  f"--confirm-frozen {cfg['config_hash']} after re-reading "
-                 "config/models_cl_v1.json")
+                 f"config/{cfg_path.name}")
     path = data_dir(args) / "cl" / "cl_matches.csv"
     if not path.exists():
         sys.exit("no CL data: run `notadegen cl-ingest` first")
@@ -514,9 +611,10 @@ def cmd_cl_evaluate(args) -> int:
         log_cl_test_run(cfg, hashlib.sha256(body.encode()).hexdigest()[:16],
                         summary["data_content_hash"])
     summary["test_set_status"] = cl_test_status(cfg["config_hash"])
-    out = reports_dir(args) / f"cl_eval_{args.split}.json"
+    sfx = "" if args.model_version == "cl_v1" else f"_{args.model_version}"
+    out = reports_dir(args) / f"cl_eval_{args.split}{sfx}.json"
     out.write_text(json.dumps(summary, indent=1, default=_json_default), encoding="utf-8")
-    preds.to_csv(reports_dir(args) / f"cl_predictions_{args.split}.csv", index=False)
+    preds.to_csv(reports_dir(args) / f"cl_predictions_{args.split}{sfx}.csv", index=False)
     for m, r in summary["models"].items():
         d = r["logloss_1x2"].get("diff_vs_naive")
         extra = f"  vs naive {d['mean']:+.4f} [{d['ci95'][0]:+.4f}, {d['ci95'][1]:+.4f}]" \
@@ -557,6 +655,8 @@ def cmd_probe_fields(args) -> int:
 def cmd_audit_current(args) -> int:
     from notadegen.audit.current import audit_current
     from notadegen.timeutil import utc_now
+    if args.competition == "CL":
+        return _audit_current_cl(args)
     rep = audit_current(load_tables(args), _store(args), utc_now(), competition=args.competition)
     path = reports_dir(args) / "current_audit.json"
     path.write_text(json.dumps(rep, indent=1, default=_json_default), encoding="utf-8")
@@ -578,9 +678,37 @@ def cmd_audit_current(args) -> int:
     return 0
 
 
+def _audit_current_cl(args) -> int:
+    from notadegen.cl.live import audit_cl_current
+    from notadegen.timeutil import utc_now
+    try:
+        rep = audit_cl_current(data_dir(args), _store(args), utc_now())
+    except FileNotFoundError as exc:
+        sys.exit(str(exc))
+    path = reports_dir(args) / "current_audit_CL.json"
+    path.write_text(json.dumps(rep, indent=1, default=_json_default), encoding="utf-8")
+    if "error" in rep:
+        sys.exit(rep["error"])
+    print(json.dumps(rep["summary"], indent=1))
+    print("BY_STAGE", rep["by_stage"])
+    for name in rep["new_clubs"]:
+        hint = rep["suggested_aliases"].get(name)
+        print("NEW_CLUB", name, f"(possible alias of {hint!r}: review, add to "
+              "config/team_aliases_football_data_org_cl.json if it is the same club)"
+              if hint else "")
+    for r in rep["decided_after_90"][:20]:
+        print("DECIDED_AFTER_90", r)
+    for m in rep["tie_issues"] + rep["history_overlap_issues"]:
+        print("ISSUE", m)
+    print("TEMPORAL", "; ".join(rep["temporal_integrity"]))
+    print(f"full report: {path} (safe to share: contains no credentials)")
+    return 0
+
+
 def cmd_scheduled_run(args) -> int:
     from notadegen.scheduled import scheduled_run
-    st = scheduled_run(data_dir(args), fetch=not args.no_fetch)
+    comps = tuple(c.strip().upper() for c in args.competitions.split(",") if c.strip())
+    st = scheduled_run(data_dir(args), fetch=not args.no_fetch, competitions=comps)
     if st.get("skipped"):
         return 0
     return 0 if st["ok"] else 1
@@ -632,8 +760,12 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("import-research")
     p.add_argument("file")
     p.set_defaults(func=cmd_import_research)
-    sub.add_parser("collect").set_defaults(func=cmd_collect)
-    sub.add_parser("record-outcomes").set_defaults(func=cmd_record_outcomes)
+    p = sub.add_parser("collect")
+    p.add_argument("--competition", default="PL", choices=["PL", "CL"])
+    p.set_defaults(func=cmd_collect)
+    p = sub.add_parser("record-outcomes")
+    p.add_argument("--competition", default="PL", choices=["PL", "CL"])
+    p.set_defaults(func=cmd_record_outcomes)
     p = sub.add_parser("ledger")
     p.add_argument("--n-boot", type=int, default=500)
     p.set_defaults(func=cmd_ledger)
@@ -645,7 +777,20 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--split", choices=["dev", "validation", "test"], required=True)
     p.add_argument("--confirm-frozen", default=None)
     p.add_argument("--n-boot", type=int, default=1000)
+    p.add_argument("--model-version", choices=["cl_v1", "cl_v2"], default="cl_v1")
     p.set_defaults(func=cmd_cl_evaluate)
+    p = sub.add_parser("cl-ingest-domestic",
+                       help="domestic top flights for the CL v2 global Elo (openfootball, CC0)")
+    p.add_argument("--domestic-dir", default=None, help="local clone of openfootball/football.json")
+    p.add_argument("--latest", action="store_true",
+                   help="use master instead of the pinned commit (current-season results)")
+    p.set_defaults(func=cmd_cl_ingest_domestic)
+    p = sub.add_parser("import-match-stats",
+                       help="research-only stats/odds from hand-downloaded "
+                            "football-data.co.uk CSVs")
+    p.add_argument("--dir", required=True)
+    p.add_argument("--allow-other-divisions", action="store_true")
+    p.set_defaults(func=cmd_import_match_stats)
     p = sub.add_parser("probe-fields", help="which lineup/stat fields your API plan returns")
     p.add_argument("--competition", default="PL")
     p.set_defaults(func=cmd_probe_fields)
@@ -654,8 +799,12 @@ def main(argv: list[str] | None = None) -> int:
     p.set_defaults(func=cmd_audit_current)
     p = sub.add_parser("scheduled-run", help="lock, fetch, collect, verify, back up, log")
     p.add_argument("--no-fetch", action="store_true", help="skip the football-data.org refresh")
+    p.add_argument("--competitions", default="PL,CL",
+                   help="comma-separated; CL is skipped when no CL history is loaded")
     p.set_defaults(func=cmd_scheduled_run)
     args = ap.parse_args(argv)
+    if args.data_dir:  # one data folder for every component (e.g. the CL v2 domestic file)
+        os.environ["NOTADEGEN_DATA_DIR"] = str(args.data_dir)
     return args.func(args)
 
 

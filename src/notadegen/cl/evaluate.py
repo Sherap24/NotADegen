@@ -35,7 +35,8 @@ CL_SPLITS = {
     "validation": ["2022/23", "2023/24"],
     "test": ["2024/25", "2025/26"],
 }
-CL_FINGERPRINT_FILES = ("cl/parse.py", "cl/build.py", "cl/models.py", "cl/evaluate.py",
+CL_FINGERPRINT_FILES = ("cl/parse.py", "cl/build.py", "cl/models.py", "cl/global_elo.py",
+                        "cl/evaluate.py",
                         "models/elo.py", "models/goals.py", "models/naive.py", "models/base.py",
                         "evaluation/walkforward.py", "availability.py")
 

@@ -128,16 +128,21 @@ Absolute 1X2 log loss on test: naive 1.009, poisson 0.930, dixon_coles 0.930, el
   - Only this session has seen these seasons' results, so the test set was untouched before this
     run.
 
+## CL v2: domestic-league strength (`config/models_cl_v2.json`, `c83b00e6cf3e94bb`)
+
+CL v2 is CL v1 plus `elo_global`: one club Elo over CL matches and seven domestic top flights
+(openfootball/football.json, CC0, pinned `e0819dc`; `notadegen cl-ingest-domestic`). It was
+tuned on dev only and checked once on validation, where it beat elo_cl by −0.023 [−0.038,
+−0.006] in 1X2 log loss. On the one test run the gain shrank to −0.006 [−0.029, +0.018], and
+it is not reliably better than Poisson. Both versions are collected in the prospective ledger.
+The full method, tables and ablations are in `docs/research/cl_domestic_strength.md`.
+
 ## Limits and next steps
 
-1. **Advancement is not modelled.** These are 90-minute score forecasts only. A tie simulator is
-   needed to give qualification probabilities: the two legs, extra time at about 1/3 of the
-   90-minute rates, and penalties.
-2. **Current season.**
-   - openfootball has no 2026/27 file yet.
-   - football-data.org's free tier lists the CL (code `CL`), so the existing adapter can fetch it.
-   - Still needed: CL team-name reconciliation against the alias table, the owner verifying with
-     the key, and then a CL ledger model set.
+1. **Advancement** is now estimated by the tie simulator, an approximation (see Live). It is
+   shown in reports and the dashboard only, and it is not scored or recorded in the ledger.
+2. **Current season.** openfootball has no 2026/27 file yet, so the current season comes from
+   football-data.org (see Live). The owner still needs to run the first live CL audit.
 3. **Domestic strength.** Most clubs play 6 to 13 CL matches a season, so ratings are noisy. Next
    is the track A plan: openfootball domestic leagues (CC0) with per-league offsets learned from
    UEFA matches, evaluated on these same splits.
@@ -145,3 +150,128 @@ Absolute 1X2 log loss on test: naive 1.009, poisson 0.930, dixon_coles 0.930, el
    matches are not scored for that reason.
 5. **COVID 2020/21 relocations** are not marked as neutral, and those matches were also played
    behind closed doors. This affects the development split only.
+
+## Live (v1.0): current season from football-data.org
+
+Code: `src/notadegen/cl/live.py` and `cl/ties.py`. Tests: `tests/test_cl_live.py`, which uses
+only SYNTHETIC provider JSON.
+
+### Provider data
+
+- **Requests.** `fetch-current --competition CL` makes 2 requests: `competitions/CL/matches`
+  and `competitions/CL/standings`. It also makes 1 request to `competitions/CL/teams` when the
+  stored club list is older than 7 days.
+- **Stages.**
+
+  | Provider stage | Internal stage | Round label |
+  |---|---|---|
+  | `LEAGUE_STAGE` | league | `League phase MD{n}` |
+  | `PLAYOFFS` | playoff | `Knockout play-off MD{leg}` |
+  | `LAST_16` | knockout | Round of 16 |
+  | `QUARTER_FINALS` | knockout | Quarter-finals |
+  | `SEMI_FINALS` | knockout | Semi-finals |
+  | `FINAL` | final | Final |
+
+  `GROUP_STAGE` (seasons before 2024/25) maps to group. Knockout fixtures whose clubs are not yet
+  decided are skipped and counted in an info line.
+- **90-minute score.**
+  - When `duration` is `REGULAR`, the 90-minute score is `fullTime`.
+  - Otherwise it is `regularTime`. `fullTime` is never used after extra time, because it includes
+    extra-time goals and, in a shoot-out, the penalties.
+  - A finished match without `regularTime` has an unknown 90-minute score: it is reported, kept
+    out of training and outcomes, and never guessed.
+- **Extra time and penalties.** The extra-time score (`regularTime + extraTime`) and the
+  shoot-out score are kept separately in `aet_h/aet_a` and `pen_h/pen_a`, with `decided_by`.
+- **Legs, ties and venues.**
+  - Legs and tie ids are derived the same way as for the history (`build._assign_ties`).
+  - A tie that goes to extra time after an unequal 90-minute aggregate is flagged.
+  - Only the final is neutral.
+- **Assessment profile** (`fdo.PROFILES["CL"]`).
+  - The league phase has 36 clubs. Clubs are counted in league-phase rows only.
+  - Stage counts are 144 / 16 / 16 / 8 / 4 / 1, and a season has at most 189 matches.
+  - A stage over its count, more than one final, or more than 189 matches is an error.
+  - A partial league phase or an odd tie is a warning.
+  - The PL keeps its 20-club, 380-fixture profile unchanged.
+- **Merge.**
+  - The current frame is the history plus the provider rows.
+  - The provider is authoritative for the seasons it returns: they replace those seasons.
+  - A score that differs from history is a warning. A history fixture missing from the provider
+    is an error.
+  - A result counts as available from the later of kickoff + 3 h and the snapshot's real
+    retrieval time.
+  - A history file that was held after the forecast time is refused (leakage guard).
+
+### Club identity
+
+- A provider club is matched to a CL history id in this order:
+  1. an explicit alias in `config/team_aliases_football_data_org_cl.json`
+     (`"provider name": "History Name (ASSOC)"`);
+  2. the normalised name plus its association.
+- The association comes from `competitions/CL/teams` (`area.code`), mapped from ISO codes to
+  cl.txt codes (DEU→GER, NLD→NED, PRT→POR, CHE→SUI, …).
+- A club with no history is marked `new_team`. When exactly one history club from the same
+  association shares a name token, it is shown as a suggested alias. A suggestion is never
+  applied automatically.
+- Two provider clubs resolving to one id is an error ("ambiguous identity"), never a guess.
+- The alias file starts empty. Fill it only from what a live `audit-current --competition CL`
+  reports.
+
+### Forecasts and the ledger
+
+- Forecasts come from the frozen `config/models_cl_v1.json` (hash `fbdb0585cfb75265`). They cover
+  the 90-minute markets only (1X2, totals), and every record is labelled with that.
+- Ledger records use model set `cl_v1` and carry `"competition": "CL"`. PL records carry
+  `"PL"`.
+- `collect`, `record-outcomes` and `ledger` share the one hash-chained ledger.
+  `prospective_summary` reports results per competition, and its PL-only `by_horizon` view is
+  unchanged.
+- `scheduled-run` runs PL first, then CL, each in its own error boundary, so a CL failure is
+  logged and the PL run still completes. CL is skipped when no CL history has been ingested.
+
+### Tie simulator (`cl/ties.py`), an approximation
+
+- It computes P(advance) for a two-legged tie from the two legs' 90-minute score matrices. An
+  already-played leg 1 enters as its actual score.
+- When the aggregate is level after 90 minutes (with no away-goals rule), extra time is 30
+  minutes at independent Poisson rates of 1/3 of leg 2's 90-minute expected goals. If extra time
+  is also level, penalties are 50/50.
+- The final is one match: P(win in 90 minutes) + P(draw) × (extra time, then penalties).
+- The extra-time and penalty assumptions are not fitted or validated. Because of that, the output
+  is for reports and the dashboard only, never the ledger.
+
+### Dashboard helper
+
+```python
+from notadegen.cl.live import cl_dashboard_view
+view = cl_dashboard_view(data_dir, as_of, days_ahead=14, version="cl_v1")
+```
+
+It returns a `ClView` with these fields:
+- `inputs`: the prospective inputs, with errors and warnings;
+- `fixtures`: the upcoming fixtures;
+- `forecasts`: one row per fixture and model;
+- `matrices`: keyed by `(fixture_id, model)`;
+- `ties`: one row per knockout tie, with `p_advance_a::<model>`;
+- `model_errors`, `version` and `config_hash`.
+
+### Owner commands (first live CL run)
+
+```powershell
+git pull
+uv sync --locked
+uv run notadegen cl-ingest                                 # CL history 2011/12-2025/26
+uv run notadegen fetch-current --competition CL            # 2-3 requests; exit 0 = checks passed
+uv run notadegen current-status --competition CL
+uv run notadegen audit-current --competition CL            # NEW_CLUB lines: add aliases if any are wrong
+uv run notadegen collect --competition CL                  # 90-minute forecasts into the ledger
+uv run notadegen scheduled-run                             # PL then CL, as the task scheduler runs it
+uv run notadegen ledger
+```
+
+Check:
+1. 36 league-phase clubs.
+2. `NEW_CLUB` lines name only clubs that are genuinely new to the CL since 2011/12. For any
+   other club, add an alias and rerun `audit-current`.
+3. `DECIDED_AFTER_90` lists the extra-time matches with their 90-minute scores.
+4. `data/raw/manifest.jsonl` contains no key.
+

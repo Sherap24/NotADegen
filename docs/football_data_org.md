@@ -96,6 +96,36 @@ Check that:
 Report the output (not the key) so the integration can be marked verified. Done by the owner on
 2026-12-09; see Status.
 
+## Champions League (`--competition CL`)
+
+- `COMPETITIONS` maps `CL` to `uefa.cl`. The league parser rejects CL data. CL data goes through
+  `cl/live.py` instead (see [champions_league.md](champions_league.md#live-v10-current-season-from-football-dataorg)).
+- **Profile** (`PROFILES["CL"]`).
+  - 36 league-phase clubs.
+  - Stage counts: `LEAGUE_STAGE` 144, `PLAYOFFS` 16, `LAST_16` 16, `QUARTER_FINALS` 8,
+    `SEMI_FINALS` 4, `FINAL` 1.
+  - At most 189 matches. There is no exact-count warning, because knockout fixtures appear as the
+    draw is made.
+- **Scores.** The 90-minute score is `fullTime` for `REGULAR` matches and `regularTime`
+  otherwise. Extra time and penalties are stored separately. A missing `regularTime` leaves the
+  90-minute score unknown, with an issue.
+- **Identity.**
+  - The alias file is `config/team_aliases_football_data_org_cl.json`.
+  - The association comes from `competitions/CL/teams` `area.code`.
+  - Newcomers are marked `new_team`, and ambiguous matches are errors.
+- **Request budget.**
+
+  | Run | Requests |
+  |---|---|
+  | PL fetch | 2 |
+  | CL fetch | 2 (+1 for the teams list when it is more than 7 days old) |
+  | `scheduled-run` | at most 5 |
+
+  All runs stay well under the free tier's 10 requests a minute: the shared local window allows 9
+  a minute.
+- **Reports.** `reports/current_report_CL.json` and `reports/current_audit_CL.json`.
+- **Commands.** The owner command sequence is in champions_league.md, under "Owner commands".
+
 ## Auditing live data against history (`audit-current`)
 
 ```

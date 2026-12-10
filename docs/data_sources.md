@@ -15,7 +15,7 @@ No real data is committed to this repository.
 | openfootball/england `1-premierleague.txt` | **Primary** EPL results 2000/01-2026/27 | CC0 **[sample: LICENSE.md]** | In use, pinned to commit `c889666` |
 | openfootball/football.json `en.1.json` | Cross-source reconciliation 2010/11+ | CC0 **[sample]** | In use, pinned to commit `e0819dc` |
 | openfootball/champions-league `cl.txt` | UEFA Champions League 2011/12-2025/26 (separate CL path, docs/champions_league.md) | CC0 **[sample: LICENSE.md]** | In use, pinned to commit `abfaedd` |
-| football-data.co.uk | Optional reconciliation only, from files the owner downloads personally | Private individuals; excludes automated (bot, scraper, AI) collection for commercial or data-training products **[docs]** | **Not downloaded by this project.** `notadegen reconcile-football-data --dir` compares local files; nothing from them is stored in tables, committed or republished |
+| football-data.co.uk | Optional reconciliation only, from files the owner downloads personally | Private individuals; excludes automated (bot, scraper, AI) collection for commercial or data-training products **[docs]** | **Not downloaded by this project.** `notadegen reconcile-football-data --dir` compares local files. `notadegen import-match-stats --dir` stores shots, corners, cards and odds in a separate research store under `data/` (docs/match_stats.md); nothing from them enters the canonical tables or models, or is committed or republished |
 | Kalshi, football-data.org | M3/M4 | Unreviewed | Not used |
 
 Why football-data.co.uk is not used automatically: its terms exclude automated and AI-driven
@@ -94,6 +94,11 @@ The M0 session's network policy allowed only package registries and GitHub. Requ
   mapping, date formats `dd/mm/yy` and `dd/mm/yyyy`).
 - **Fallback:** openfootball for results; no free fallback found for historical odds
   ([withqwerty/open-football](https://github.com/withqwerty/open-football) lists none better).
+- **Research import (2026-12-10):** `notadegen import-match-stats --dir <folder>` validates
+  hand-downloaded PL files and stores the statistics and odds with per-row provenance in
+  `data/research_stats/match_stats.csv`. That store is separate from every model input.
+  Redistributed copies (datahub.io, GitHub mirrors) were checked and are derivatives of this
+  source, not independently licensed. Details: docs/match_stats.md.
 
 ## openfootball (football.json and champions-league)
 

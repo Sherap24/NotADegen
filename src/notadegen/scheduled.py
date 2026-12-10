@@ -120,60 +120,45 @@ def _with_db_retries(fn, log: logging.Logger, sleep=time.sleep):
     raise RuntimeError(f"database stayed locked: {last}")
 
 
-def scheduled_run(data_dir: Path, *, competition: str = "PL", fetch: bool = True,
-                  now_fn=lambda: datetime.now(UTC)) -> dict:
-    from notadegen.ingest import football_data_org as fdo
+def scheduled_run(data_dir: Path, *, competitions: tuple[str, ...] = ("PL", "CL"),
+                  fetch: bool = True, now_fn=lambda: datetime.now(UTC)) -> dict:
+    """One unattended run over ``competitions`` (Premier League first). Each competition runs in
+    its own error boundary: a Champions League failure never stops the Premier League part, and
+    the reverse. The Champions League is skipped (not an error) until ``cl-ingest`` has run.
+    ``status["steps"]`` keeps the Premier League view (fetch, collect) plus the shared ledger
+    verification and backup; ``status["competitions"]`` holds every competition's steps."""
     from notadegen.ledger import Ledger
-    from notadegen.prospective import build_inputs, collect, load_model_sets, record_outcomes
-    from notadegen.snapshots import SnapshotStore
-    from notadegen.store import DB_NAME, latest_run, read_tables
 
     data_dir = Path(data_dir)
     log = _logger(data_dir)
     started = now_fn()
-    status = {"started_at_utc": started.isoformat(), "steps": {}, "errors": [], "ok": False}
+    status = {"started_at_utc": started.isoformat(), "steps": {}, "competitions": {},
+              "errors": [], "ok": False}
     try:
         lock = acquire_run_lock(data_dir, started, log)
     except RunLocked as exc:
         log.info("skipped: %s", exc)
         return {**status, "skipped": str(exc)}
     try:
-        db = data_dir / DB_NAME
-        if not db.exists():
-            raise RuntimeError(f"no database at {db}; run `notadegen ingest` once")
-        tables = _with_db_retries(lambda: read_tables(db), log)
-        run = _with_db_retries(lambda: latest_run(db), log)
-        store = SnapshotStore(data_dir)
-        if fetch:
-            try:
-                key = fdo.load_api_key()
-                client = fdo.FootballDataOrgClient(key, store)
-                cur = fdo.fetch_current(client, {t["team_id"] for t in tables["team"]},
-                                        competition=competition)
-                a = cur.assessment
-                status["steps"]["fetch"] = {"ok": a.ok, "requests": client.requests_sent,
-                                            "fixtures": a.n_fixtures, "errors": a.errors,
-                                            "warnings": a.warnings}
-                log.info("fetched %d fixtures in %d requests; checks ok=%s", a.n_fixtures,
-                         client.requests_sent, a.ok)
-                for m in a.errors + a.warnings:
-                    log.warning("check: %s", m)
-            except (fdo.CredentialsMissing, fdo.ApiError, fdo.SchemaError, OSError) as exc:
-                msg = f"fetch failed: {exc}"
-                status["errors"].append(msg)
-                status["steps"]["fetch"] = {"ok": False, "error": str(exc)}
-                log.error("%s (continuing with snapshots already held)", msg)
         led = Ledger(data_dir / "ledger" / "forecasts.jsonl", clock=now_fn)
-        inputs = build_inputs(tables, run, store, now_fn())
-        n_out = record_outcomes(led, inputs)
-        summary = collect(led, inputs, load_model_sets())
-        summary["outcomes_appended"] = n_out
-        summary["abstain_reasons"] = inputs.errors
-        status["steps"]["collect"] = summary
-        log.info("collect: %s", json.dumps({k: v for k, v in summary.items()
-                                            if k != "abstain_reasons"}))
-        for e in inputs.errors:
-            log.warning("abstain reason: %s", e)
+        for comp in competitions:
+            steps: dict = {}
+            status["competitions"][comp] = steps
+            try:
+                if comp == "PL":
+                    _run_pl(data_dir, led, steps, status, fetch, now_fn, log)
+                elif comp == "CL":
+                    _run_cl(data_dir, led, steps, status, fetch, now_fn, log)
+                else:
+                    raise ValueError(f"unknown competition {comp}")
+            except Exception as exc:  # noqa: BLE001 - one competition never stops another
+                status["errors"].append(f"{comp}: {type(exc).__name__}: {exc}"
+                                        if comp != "PL" else f"{type(exc).__name__}: {exc}")
+                steps["error"] = str(exc)
+                log.error("%s run failed: %s\n%s", comp, exc, traceback.format_exc())
+        if "PL" in status["competitions"]:
+            status["steps"].update({k: v for k, v in status["competitions"]["PL"].items()
+                                    if k in ("fetch", "collect")})
         ok, msg, head = led.verify()
         status["steps"]["ledger"] = {"ok": ok, "message": msg, "head": head,
                                      "records": len(led.records()) if ok else None}
@@ -191,3 +176,78 @@ def scheduled_run(data_dir: Path, *, competition: str = "PL", fetch: bool = True
         (rep / "last_run.json").write_text(json.dumps(status, indent=1, default=str),
                                            encoding="utf-8")
     return status
+
+
+def _log_fetch(comp, a, client, steps, log) -> None:
+    steps["fetch"] = {"ok": a.ok, "requests": client.requests_sent, "fixtures": a.n_fixtures,
+                      "errors": a.errors, "warnings": a.warnings}
+    log.info("%s: fetched %d fixtures in %d requests; checks ok=%s", comp, a.n_fixtures,
+             client.requests_sent, a.ok)
+    for m in a.errors + a.warnings:
+        log.warning("%s check: %s", comp, m)
+
+
+def _log_collect(comp, summary, inputs, n_out, steps, log) -> None:
+    summary["outcomes_appended"] = n_out
+    summary["abstain_reasons"] = inputs.errors
+    steps["collect"] = summary
+    log.info("%s collect: %s", comp, json.dumps({k: v for k, v in summary.items()
+                                                 if k != "abstain_reasons"}))
+    for e in inputs.errors:
+        log.warning("%s abstain reason: %s", comp, e)
+
+
+def _fetch_failed(comp, exc, steps, status, log) -> None:
+    msg = f"fetch failed: {exc}" if comp == "PL" else f"{comp} fetch failed: {exc}"
+    status["errors"].append(msg)
+    steps["fetch"] = {"ok": False, "error": str(exc)}
+    log.error("%s (continuing with snapshots already held)", msg)
+
+
+def _run_pl(data_dir, led, steps, status, fetch, now_fn, log) -> None:
+    from notadegen.ingest import football_data_org as fdo
+    from notadegen.prospective import build_inputs, collect, load_model_sets, record_outcomes
+    from notadegen.snapshots import SnapshotStore
+    from notadegen.store import DB_NAME, latest_run, read_tables
+
+    db = data_dir / DB_NAME
+    if not db.exists():
+        raise RuntimeError(f"no database at {db}; run `notadegen ingest` once")
+    tables = _with_db_retries(lambda: read_tables(db), log)
+    run = _with_db_retries(lambda: latest_run(db), log)
+    store = SnapshotStore(data_dir)
+    if fetch:
+        try:
+            client = fdo.FootballDataOrgClient(fdo.load_api_key(), store)
+            cur = fdo.fetch_current(client, {t["team_id"] for t in tables["team"]},
+                                    competition="PL")
+            _log_fetch("PL", cur.assessment, client, steps, log)
+        except (fdo.CredentialsMissing, fdo.ApiError, fdo.SchemaError, OSError) as exc:
+            _fetch_failed("PL", exc, steps, status, log)
+    inputs = build_inputs(tables, run, store, now_fn())
+    n_out = record_outcomes(led, inputs)
+    _log_collect("PL", collect(led, inputs, load_model_sets()), inputs, n_out, steps, log)
+
+
+def _run_cl(data_dir, led, steps, status, fetch, now_fn, log) -> None:
+    from notadegen.cl import live
+    from notadegen.ingest import football_data_org as fdo
+    from notadegen.prospective import record_outcomes
+    from notadegen.snapshots import SnapshotStore
+
+    if not live.history_path(data_dir).exists():
+        steps["skipped"] = "no Champions League history: run `notadegen cl-ingest` once"
+        log.info("CL skipped: %s", steps["skipped"])
+        return
+    store = SnapshotStore(data_dir)
+    if fetch:
+        try:
+            history, _ = live.load_history(data_dir, store)
+            client = fdo.FootballDataOrgClient(fdo.load_api_key(), store)
+            cur = live.fetch_cl_current(client, history)
+            _log_fetch("CL", cur.assessment, client, steps, log)
+        except (fdo.CredentialsMissing, fdo.ApiError, fdo.SchemaError, OSError) as exc:
+            _fetch_failed("CL", exc, steps, status, log)
+    inputs = live.build_cl_inputs(data_dir, store, now_fn())
+    n_out = record_outcomes(led, inputs)
+    _log_collect("CL", live.collect_cl(led, inputs), inputs, n_out, steps, log)

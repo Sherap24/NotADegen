@@ -80,6 +80,10 @@ jobs:
           "
       - name: Champions League validation-split evaluation (frozen CL v1)
         run: uv run notadegen cl-evaluate --split validation --n-boot 200
+      - name: Domestic leagues for CL v2 (pinned CC0 commit; identity checks must pass)
+        run: uv run notadegen cl-ingest-domestic
+      - name: Champions League validation-split evaluation (frozen CL v2)
+        run: uv run notadegen cl-evaluate --split validation --model-version cl_v2 --n-boot 200
       - name: Prospective collection smoke test (no API key in CI; must abstain or skip, ledger must verify)
         run: |
           uv run notadegen collect
