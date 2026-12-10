@@ -237,7 +237,10 @@ def cl_team_assoc(cl_frame: pd.DataFrame) -> dict[str, str]:
 
 def save_domestic(frame: pd.DataFrame, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    frame.to_csv(path, index=False, date_format="%Y-%m-%dT%H:%M:%S%z")
+    # LF and UTF-8 on every platform, so the file's sha256 (recorded in ledger inputs and test
+    # logs) is the same on Windows and Linux for the same data
+    frame.to_csv(path, index=False, date_format="%Y-%m-%dT%H:%M:%S%z", lineterminator="\n",
+                 encoding="utf-8")
 
 
 def read_domestic_csv(path: Path) -> pd.DataFrame:

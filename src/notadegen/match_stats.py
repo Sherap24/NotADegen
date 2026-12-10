@@ -467,7 +467,7 @@ def _save(df: pd.DataFrame, data_dir: Path | str) -> None:
     p = store_path(data_dir)
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(".csv.tmp")
-    df[COLUMNS].to_csv(tmp, index=False, encoding="utf-8")
+    df[COLUMNS].to_csv(tmp, index=False, encoding="utf-8", lineterminator="\n")
     os.replace(tmp, p)
 
 

@@ -206,13 +206,16 @@ def _to_frame(rows: list[dict], policy: AvailabilityPolicy) -> pd.DataFrame:
 
 def content_hash(frame: pd.DataFrame) -> str:
     cols = [c for c in CL_COLUMNS if c not in HASH_EXCLUDE]
-    body = frame[cols].to_csv(index=False, date_format="%Y-%m-%dT%H:%M:%S%z")
-    return hashlib.sha256(body.encode()).hexdigest()
+    # Explicit LF: pandas otherwise uses os.linesep, so Windows produced a different hash
+    # (CRLF) for identical data.
+    body = frame[cols].to_csv(index=False, date_format="%Y-%m-%dT%H:%M:%S%z", lineterminator="\n")
+    return hashlib.sha256(body.encode("utf-8")).hexdigest()
 
 
 def save_frame(frame: pd.DataFrame, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    frame.to_csv(path, index=False, date_format="%Y-%m-%dT%H:%M:%S%z")
+    frame.to_csv(path, index=False, date_format="%Y-%m-%dT%H:%M:%S%z", lineterminator="\n",
+                 encoding="utf-8")
 
 
 def load_frame(path: Path) -> pd.DataFrame:

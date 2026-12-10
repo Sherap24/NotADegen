@@ -119,6 +119,45 @@ def test_save_load_roundtrip_keeps_hash(tmp_path):
     assert content_hash(back) == rep["content_hash"]
 
 
+def test_hash_and_files_do_not_depend_on_the_platform_line_ending(tmp_path, monkeypatch):
+    """Windows (os.linesep CRLF) once gave f3cb6143... for data that hashes to 0d675e47... on
+    Linux. Serialisation must use LF whatever the platform."""
+    import os
+
+    from notadegen.cl.global_elo import read_domestic_csv, save_domestic
+    df, rep = build_frame([("2030/31", SEASON.encode())], aliases=ALIASES)
+    lf_hash = content_hash(df)
+    save_frame(df, tmp_path / "lf.csv")
+    monkeypatch.setattr(os, "linesep", "\r\n")
+    assert content_hash(df) == lf_hash == rep["content_hash"]
+    save_frame(df, tmp_path / "crlf.csv")
+    assert (tmp_path / "crlf.csv").read_bytes() == (tmp_path / "lf.csv").read_bytes()
+    assert b"\r\n" not in (tmp_path / "crlf.csv").read_bytes()
+    dom = pd.DataFrame({"fixture_id": ["d1"], "league": ["en.1"], "country": ["ENG"],
+                        "season": ["2030/31"],
+                        "kickoff_utc": pd.to_datetime(["2030-08-10 14:00"], utc=True),
+                        "kickoff_date_local": [date(2030, 8, 10)], "kickoff_tz": ["UTC"],
+                        "home_team_id": ["a"], "away_team_id": ["b"], "home": ["A"],
+                        "away": ["B"], "status": ["played"], "fthg": [1.0], "ftag": [0.0],
+                        "result_available_utc": pd.to_datetime(["2030-08-10 17:00"], utc=True)})
+    save_domestic(dom, tmp_path / "dom.csv")
+    assert b"\r\n" not in (tmp_path / "dom.csv").read_bytes()
+    assert len(read_domestic_csv(tmp_path / "dom.csv")) == 1
+
+
+def test_known_windows_hash_is_the_crlf_serialisation_of_the_same_rows(tmp_path):
+    """The owner's Windows hash is reproduced by CRLF serialisation of identical rows, so the
+    data were identical and only the line ending differed."""
+    import hashlib
+
+    from notadegen.cl.build import CL_COLUMNS, HASH_EXCLUDE
+    df, _ = build_frame([("2030/31", SEASON.encode())], aliases=ALIASES)
+    cols = [c for c in CL_COLUMNS if c not in HASH_EXCLUDE]
+    crlf = df[cols].to_csv(index=False, date_format="%Y-%m-%dT%H:%M:%S%z", lineterminator="\r\n")
+    assert hashlib.sha256(crlf.encode()).hexdigest() != content_hash(df)
+    assert hashlib.sha256(crlf.replace("\r\n", "\n").encode()).hexdigest() == content_hash(df)
+
+
 def _synthetic_league(n_seasons=4, seed=1):
     """A synthetic multi-season cup frame: 16 clubs from 4 associations, strengths by club."""
     rng = np.random.default_rng(seed)

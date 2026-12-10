@@ -81,10 +81,92 @@ jobs:
       - name: Champions League validation-split evaluation (frozen CL v1)
         run: uv run notadegen cl-evaluate --split validation --n-boot 200
       - name: Domestic leagues for CL v2 (pinned CC0 commit; identity checks must pass)
-        run: uv run notadegen cl-ingest-domestic
+        run: |
+          uv run notadegen cl-ingest-domestic
+          uv run python -c "
+          import hashlib
+          got = hashlib.sha256(open('data/cl/domestic_matches.csv', 'rb').read()).hexdigest()
+          want = '92273e42bddc437eb2f442d9da219e0d29cfb67cc1e71816ff2e26da752dca33'
+          assert got == want, got
+          print('domestic file sha256 ok')
+          "
       - name: Champions League validation-split evaluation (frozen CL v2)
         run: uv run notadegen cl-evaluate --split validation --model-version cl_v2 --n-boot 200
       - name: Prospective collection smoke test (no API key in CI; must abstain or skip, ledger must verify)
         run: |
           uv run notadegen collect
           uv run notadegen ledger
+
+  windows:
+    # Cross-platform reproducibility on the owner's OS: install, tests, the same content hashes
+    # as Linux, the same CL validation numbers, and the scheduled-task script. The runner's
+    # account is an administrator, so this proves the script and task definition, not the
+    # non-admin path; the owner's own registration is the final check (docs/release_checklist.md).
+    runs-on: windows-latest
+    timeout-minutes: 30
+    needs: test
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - name: Install locked dependencies
+        run: uv sync --locked
+      - name: Tests (synthetic data only)
+        run: uv run pytest -q
+      - name: PL ingest, rebuild and content hash
+        run: |
+          uv run notadegen ingest
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          uv run notadegen verify
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $r = Get-Content data\reports\ingest_report.json -Raw | ConvertFrom-Json
+          if ($r.run.content_hash -ne "ff72d2121ac77651dce80e30bc2a21d69952b4bef65a4bcfe05af22f1fd8d21e") { throw "PL hash $($r.run.content_hash)" }
+      - name: CL ingest content hash equals Linux
+        run: |
+          uv run notadegen cl-ingest
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $r = Get-Content data\reports\cl_ingest.json -Raw | ConvertFrom-Json
+          if ($r.content_hash -ne "0d675e4753a4e4fd47b844316e23a92a4067405a89c3bab9b0f63225079a2bf6") { throw "CL hash $($r.content_hash)" }
+          Write-Host "CL content hash ok"
+      - name: Domestic file sha256 equals Linux
+        run: |
+          uv run notadegen cl-ingest-domestic
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $h = (Get-FileHash data\cl\domestic_matches.csv -Algorithm SHA256).Hash.ToLower()
+          if ($h -ne "92273e42bddc437eb2f442d9da219e0d29cfb67cc1e71816ff2e26da752dca33") { throw "domestic sha256 $h" }
+      - name: CL v1 validation numbers equal Linux
+        run: |
+          uv run notadegen cl-evaluate --split validation --n-boot 50
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $r = Get-Content data\reports\cl_eval_validation.json -Raw | ConvertFrom-Json
+          $got = [math]::Round($r.models.elo_cl.logloss_1x2.mean, 4)
+          if ($got -ne 0.9128 -or $r.n_fixtures -ne 248) { throw "elo_cl $got on $($r.n_fixtures)" }
+      - name: PowerShell scripts parse
+        run: |
+          foreach ($f in "scripts\register_collect_task.ps1", "scripts\collect_once.ps1") {
+            $errs = $null
+            [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $f), [ref]$null, [ref]$errs) | Out-Null
+            if ($errs) { throw "$f : $errs" }
+          }
+      - name: Scheduled task definition, registration, read-back and removal
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts\register_collect_task.ps1 -ValidateOnly
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts\register_collect_task.ps1 -TaskName NotADegenCollectCI
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Disable-ScheduledTask -TaskName NotADegenCollectCI | Out-Null
+          # re-registering a disabled task must leave it enabled
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts\register_collect_task.ps1 -TaskName NotADegenCollectCI
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $t = Get-ScheduledTask -TaskName NotADegenCollectCI
+          if ($t.State -eq "Disabled") { throw "still disabled" }
+          Unregister-ScheduledTask -TaskName NotADegenCollectCI -Confirm:$false
+      - name: Ledger smoke test
+        run: |
+          uv run notadegen collect
+          uv run notadegen ledger
+          if ($LASTEXITCODE -ne 0) { exit 1 }

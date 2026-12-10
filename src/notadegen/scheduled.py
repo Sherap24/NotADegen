@@ -69,7 +69,8 @@ def acquire_run_lock(data_dir: Path, now: datetime, log: logging.Logger) -> Path
         fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
     except FileExistsError:
         try:
-            started = datetime.fromisoformat(json.loads(lock.read_text())["started_at_utc"])
+            info = json.loads(lock.read_text(encoding="utf-8"))
+            started = datetime.fromisoformat(info["started_at_utc"])
         except (OSError, ValueError, KeyError):
             started = datetime.fromtimestamp(lock.stat().st_mtime, UTC)
         if now - started < STALE_LOCK:

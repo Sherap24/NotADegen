@@ -191,7 +191,7 @@ def cmd_tune(args) -> int:
 
 def cmd_freeze(args) -> int:
     from notadegen.evaluation.protocol import freeze
-    results = json.loads(Path(args.tuning).read_text())
+    results = json.loads(Path(args.tuning).read_text(encoding="utf-8"))
     best = {}
     for r in results:
         fam = r["cfg"]["model"]
