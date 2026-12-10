@@ -1,0 +1,51 @@
+{
+  "version": "cl_v1",
+  "competition": "UEFA Champions League",
+  "frozen_at_utc": "2026-12-09T23:19:01+00:00",
+  "config_hash": "fbdb0585cfb75265",
+  "selection": "Chosen on the CL development split (2013/14-2021/22, 1,104 non-neutral matches, T-24h walk-forward) by lowest 1X2 log loss within each model family, from two small grids recorded in docs/champions_league.md. Dixon-Coles uses the Poisson settings. elo_cl_noassoc is an ablation: the same Elo without the association prior. Validation and test were not looked at before freezing.",
+  "target": "90-minute score; neutral-venue matches are training-only",
+  "models": [
+    {
+      "model": "naive",
+      "window_days": 1095
+    },
+    {
+      "model": "poisson",
+      "half_life_days": 1095,
+      "ridge": 4.0,
+      "window_days": 3285,
+      "safeguards": true
+    },
+    {
+      "model": "dixon_coles",
+      "half_life_days": 1095,
+      "ridge": 4.0,
+      "window_days": 3285,
+      "safeguards": true
+    },
+    {
+      "model": "elo_cl",
+      "k": 30.0,
+      "hfa": 50.0,
+      "season_regression": 0.2,
+      "newcomer_offset": -50.0,
+      "assoc_weight": 1.0,
+      "goal_window_days": 2190,
+      "goal_half_life_days": 1095.0,
+      "safeguards": true
+    },
+    {
+      "model": "elo_cl",
+      "label": "elo_cl_noassoc",
+      "k": 30.0,
+      "hfa": 50.0,
+      "season_regression": 0.2,
+      "newcomer_offset": -50.0,
+      "assoc_weight": null,
+      "goal_window_days": 2190,
+      "goal_half_life_days": 1095.0,
+      "safeguards": true
+    }
+  ]
+}

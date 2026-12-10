@@ -1,0 +1,367 @@
+{
+ "_notice": "SYNTHETIC knockout examples in the football-data.org v4 shape (invented): two legs, extra time with regularTime, a shoot-out without regularTime, a future leg and a final.",
+ "competition": {
+  "id": 2001,
+  "name": "UEFA Champions League",
+  "code": "CL",
+  "type": "CUP",
+  "emblem": null
+ },
+ "matches": [
+  {
+   "competition": {
+    "id": 2001,
+    "name": "UEFA Champions League",
+    "code": "CL",
+    "type": "CUP",
+    "emblem": null
+   },
+   "season": {
+    "id": 99130,
+    "startDate": "2030-07-01",
+    "endDate": "2031-05-31",
+    "currentMatchday": 7,
+    "winner": null
+   },
+   "id": 991001,
+   "utcDate": "2031-03-03T20:00:00Z",
+   "status": "FINISHED",
+   "matchday": null,
+   "stage": "LAST_16",
+   "group": null,
+   "lastUpdated": "2031-05-01T08:00:00Z",
+   "homeTeam": {
+    "id": 7000,
+    "name": "Alder FC",
+    "shortName": "Alder",
+    "tla": "ALD",
+    "crest": null
+   },
+   "awayTeam": {
+    "id": 7001,
+    "name": "Birch FC",
+    "shortName": "Birch",
+    "tla": "BIR",
+    "crest": null
+   },
+   "score": {
+    "winner": null,
+    "duration": "REGULAR",
+    "fullTime": {
+     "home": 1,
+     "away": 0
+    },
+    "halfTime": {
+     "home": 0,
+     "away": 0
+    }
+   }
+  },
+  {
+   "competition": {
+    "id": 2001,
+    "name": "UEFA Champions League",
+    "code": "CL",
+    "type": "CUP",
+    "emblem": null
+   },
+   "season": {
+    "id": 99130,
+    "startDate": "2030-07-01",
+    "endDate": "2031-05-31",
+    "currentMatchday": 7,
+    "winner": null
+   },
+   "id": 991002,
+   "utcDate": "2031-03-11T20:00:00Z",
+   "status": "FINISHED",
+   "matchday": null,
+   "stage": "LAST_16",
+   "group": null,
+   "lastUpdated": "2031-05-01T08:00:00Z",
+   "homeTeam": {
+    "id": 7001,
+    "name": "Birch FC",
+    "shortName": "Birch",
+    "tla": "BIR",
+    "crest": null
+   },
+   "awayTeam": {
+    "id": 7000,
+    "name": "Alder FC",
+    "shortName": "Alder",
+    "tla": "ALD",
+    "crest": null
+   },
+   "score": {
+    "winner": null,
+    "duration": "EXTRA_TIME",
+    "fullTime": {
+     "home": 3,
+     "away": 1
+    },
+    "halfTime": {
+     "home": 0,
+     "away": 0
+    },
+    "regularTime": {
+     "home": 2,
+     "away": 1
+    },
+    "extraTime": {
+     "home": 1,
+     "away": 0
+    }
+   }
+  },
+  {
+   "competition": {
+    "id": 2001,
+    "name": "UEFA Champions League",
+    "code": "CL",
+    "type": "CUP",
+    "emblem": null
+   },
+   "season": {
+    "id": 99130,
+    "startDate": "2030-07-01",
+    "endDate": "2031-05-31",
+    "currentMatchday": 7,
+    "winner": null
+   },
+   "id": 991003,
+   "utcDate": "2031-03-04T20:00:00Z",
+   "status": "FINISHED",
+   "matchday": null,
+   "stage": "LAST_16",
+   "group": null,
+   "lastUpdated": "2031-05-01T08:00:00Z",
+   "homeTeam": {
+    "id": 7002,
+    "name": "Cedar FC",
+    "shortName": "Cedar",
+    "tla": "CED",
+    "crest": null
+   },
+   "awayTeam": {
+    "id": 7003,
+    "name": "Dunmore FC",
+    "shortName": "Dunmore",
+    "tla": "DUN",
+    "crest": null
+   },
+   "score": {
+    "winner": null,
+    "duration": "REGULAR",
+    "fullTime": {
+     "home": 0,
+     "away": 0
+    },
+    "halfTime": {
+     "home": 0,
+     "away": 0
+    }
+   }
+  },
+  {
+   "competition": {
+    "id": 2001,
+    "name": "UEFA Champions League",
+    "code": "CL",
+    "type": "CUP",
+    "emblem": null
+   },
+   "season": {
+    "id": 99130,
+    "startDate": "2030-07-01",
+    "endDate": "2031-05-31",
+    "currentMatchday": 7,
+    "winner": null
+   },
+   "id": 991004,
+   "utcDate": "2031-03-12T20:00:00Z",
+   "status": "FINISHED",
+   "matchday": null,
+   "stage": "LAST_16",
+   "group": null,
+   "lastUpdated": "2031-05-01T08:00:00Z",
+   "homeTeam": {
+    "id": 7003,
+    "name": "Dunmore FC",
+    "shortName": "Dunmore",
+    "tla": "DUN",
+    "crest": null
+   },
+   "awayTeam": {
+    "id": 7002,
+    "name": "Cedar FC",
+    "shortName": "Cedar",
+    "tla": "CED",
+    "crest": null
+   },
+   "score": {
+    "winner": null,
+    "duration": "PENALTY_SHOOTOUT",
+    "fullTime": {
+     "home": 6,
+     "away": 5
+    },
+    "halfTime": {
+     "home": 0,
+     "away": 0
+    },
+    "penalties": {
+     "home": 5,
+     "away": 4
+    }
+   }
+  },
+  {
+   "competition": {
+    "id": 2001,
+    "name": "UEFA Champions League",
+    "code": "CL",
+    "type": "CUP",
+    "emblem": null
+   },
+   "season": {
+    "id": 99130,
+    "startDate": "2030-07-01",
+    "endDate": "2031-05-31",
+    "currentMatchday": 7,
+    "winner": null
+   },
+   "id": 991005,
+   "utcDate": "2031-04-07T19:00:00Z",
+   "status": "FINISHED",
+   "matchday": null,
+   "stage": "QUARTER_FINALS",
+   "group": null,
+   "lastUpdated": "2031-05-01T08:00:00Z",
+   "homeTeam": {
+    "id": 7004,
+    "name": "Elmstead FC",
+    "shortName": "Elmstead",
+    "tla": "ELM",
+    "crest": null
+   },
+   "awayTeam": {
+    "id": 7005,
+    "name": "Fernhill FC",
+    "shortName": "Fernhill",
+    "tla": "FER",
+    "crest": null
+   },
+   "score": {
+    "winner": null,
+    "duration": "REGULAR",
+    "fullTime": {
+     "home": 2,
+     "away": 2
+    },
+    "halfTime": {
+     "home": 0,
+     "away": 0
+    }
+   }
+  },
+  {
+   "competition": {
+    "id": 2001,
+    "name": "UEFA Champions League",
+    "code": "CL",
+    "type": "CUP",
+    "emblem": null
+   },
+   "season": {
+    "id": 99130,
+    "startDate": "2030-07-01",
+    "endDate": "2031-05-31",
+    "currentMatchday": 7,
+    "winner": null
+   },
+   "id": 991006,
+   "utcDate": "2031-04-15T19:00:00Z",
+   "status": "TIMED",
+   "matchday": null,
+   "stage": "QUARTER_FINALS",
+   "group": null,
+   "lastUpdated": "2031-05-01T08:00:00Z",
+   "homeTeam": {
+    "id": 7005,
+    "name": "Fernhill FC",
+    "shortName": "Fernhill",
+    "tla": "FER",
+    "crest": null
+   },
+   "awayTeam": {
+    "id": 7004,
+    "name": "Elmstead FC",
+    "shortName": "Elmstead",
+    "tla": "ELM",
+    "crest": null
+   },
+   "score": {
+    "winner": null,
+    "duration": "REGULAR",
+    "fullTime": {
+     "home": null,
+     "away": null
+    },
+    "halfTime": {
+     "home": null,
+     "away": null
+    }
+   }
+  },
+  {
+   "competition": {
+    "id": 2001,
+    "name": "UEFA Champions League",
+    "code": "CL",
+    "type": "CUP",
+    "emblem": null
+   },
+   "season": {
+    "id": 99130,
+    "startDate": "2030-07-01",
+    "endDate": "2031-05-31",
+    "currentMatchday": 7,
+    "winner": null
+   },
+   "id": 991007,
+   "utcDate": "2031-05-31T19:00:00Z",
+   "status": "TIMED",
+   "matchday": null,
+   "stage": "FINAL",
+   "group": null,
+   "lastUpdated": "2031-05-01T08:00:00Z",
+   "homeTeam": {
+    "id": 7000,
+    "name": "Alder FC",
+    "shortName": "Alder",
+    "tla": "ALD",
+    "crest": null
+   },
+   "awayTeam": {
+    "id": 7004,
+    "name": "Elmstead FC",
+    "shortName": "Elmstead",
+    "tla": "ELM",
+    "crest": null
+   },
+   "score": {
+    "winner": null,
+    "duration": "REGULAR",
+    "fullTime": {
+     "home": null,
+     "away": null
+    },
+    "halfTime": {
+     "home": null,
+     "away": null
+    }
+   }
+  }
+ ]
+}

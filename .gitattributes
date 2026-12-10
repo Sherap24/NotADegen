@@ -1,0 +1,6 @@
+# Keep text files LF in every checkout (Windows included) so hashes and fingerprints of
+# tracked files match across platforms. PowerShell scripts stay CRLF for Windows PowerShell.
+* text=auto eol=lf
+*.ps1 text eol=crlf
+# Test fixtures are byte-exact on every platform (some deliberately use CRLF, like real files).
+tests/fixtures/** -text

@@ -1,0 +1,38 @@
+{
+  "version": "baseline_v2",
+  "frozen_at_utc": "2026-12-09T21:01:25+00:00",
+  "config_hash": "631b77b78f8626bd",
+  "selection": "Base hyperparameters kept from Baseline v1 (0d925f8ec499f73f). New: Elo active-league season regression; convergence, safe-rho and distribution safeguards; totals shrinkage factor and league half-life chosen by lowest development-split (2001/02-2022/23) exact-score log loss, grid k in 0..1 step 0.1, half-life 180/365/730 days.",
+  "parent": "baseline_v1 0d925f8ec499f73f",
+  "models": [
+    {
+      "model": "naive",
+      "window_days": 1095
+    },
+    {
+      "model": "poisson",
+      "half_life_days": 365,
+      "ridge": 4.0,
+      "safeguards": true,
+      "totals_shrink": 0.5,
+      "league_half_life_days": 730.0
+    },
+    {
+      "model": "dixon_coles",
+      "half_life_days": 365,
+      "ridge": 4.0,
+      "safeguards": true,
+      "totals_shrink": 0.5,
+      "league_half_life_days": 730.0
+    },
+    {
+      "model": "elo",
+      "k": 15.0,
+      "hfa": 50.0,
+      "season_model": "active_league",
+      "safeguards": true,
+      "totals_shrink": 0.8,
+      "league_half_life_days": 180.0
+    }
+  ]
+}

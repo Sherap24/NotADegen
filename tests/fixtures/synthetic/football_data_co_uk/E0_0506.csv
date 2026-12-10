@@ -1,0 +1,4 @@
+Div,Date,HomeTeam,AwayTeam,FTHG,FTAG,FTR,HTHG,HTAG,HTR,Referee,HS,AS,HST,AST,HC,AC,HY,AY,HR,AR,B365H,B365D,B365A,BbMxH,BbMxD,BbMxA,BbAvH,BbAvD,BbAvA,BbMx>2.5,BbAv>2.5,BbMx<2.5,BbAv<2.5,BbAHh,BbMxAHH,BbAvAHH,BbMxAHA,BbAvAHA
+E0,13/08/05,Synthetic Rovers,Example United,1,1,D,0,1,A,M Déan,4,13,2,10,13,8,0,1,0,0,1.71,2.80,3.29,3.01,3.26,1.71,3.90,1.74,3.23,3.58,2.42,4.07,2.69,-0.25,1.65,2.17,2.30,3.13
+E0,14/08/05,Fictional City,Placeholder Athletic,3,0,H,2,0,H,P Örsted,14,8,5,8,4,16,0,2,0,0,2.57,3.93,3.66,2.28,2.81,1.92,3.71,3.32,3.91,3.66,3.34,3.51,3.07,-0.25,1.87,3.13,1.61,1.97
+E0,20/08/05,Example United,Placeholder Athletic,0,2,A,0,0,D,M Déan,14,10,2,8,3,11,0,3,0,0,2.07,1.66,3.79,1.92,3.79,3.35,3.77,4.08,3.11,3.68,1.69,3.60,2.93,-0.25,3.46,1.88,3.55,4.03

@@ -1,0 +1,488 @@
+{
+ "_notice": "SYNTHETIC test data (competitions/CL/teams). Invented clubs.",
+ "count": 36,
+ "competition": {
+  "id": 2001,
+  "name": "UEFA Champions League",
+  "code": "CL",
+  "type": "CUP",
+  "emblem": null
+ },
+ "season": {
+  "id": 99130,
+  "startDate": "2030-07-01",
+  "endDate": "2031-05-31",
+  "currentMatchday": 7,
+  "winner": null
+ },
+ "teams": [
+  {
+   "id": 7000,
+   "name": "Alder FC",
+   "shortName": "Alder",
+   "tla": "ALD",
+   "crest": null,
+   "area": {
+    "id": 1,
+    "name": "ENG",
+    "code": "ENG",
+    "flag": null
+   }
+  },
+  {
+   "id": 7001,
+   "name": "Birch FC",
+   "shortName": "Birch",
+   "tla": "BIR",
+   "crest": null,
+   "area": {
+    "id": 1,
+    "name": "ESP",
+    "code": "ESP",
+    "flag": null
+   }
+  },
+  {
+   "id": 7002,
+   "name": "Cedar FC",
+   "shortName": "Cedar",
+   "tla": "CED",
+   "crest": null,
+   "area": {
+    "id": 1,
+    "name": "GER",
+    "code": "DEU",
+    "flag": null
+   }
+  },
+  {
+   "id": 7003,
+   "name": "Dunmore FC",
+   "shortName": "Dunmore",
+   "tla": "DUN",
+   "crest": null,
+   "area": {
+    "id": 1,
+    "name": "ITA",
+    "code": "ITA",
+    "flag": null
+   }
+  },
+  {
+   "id": 7004,
+   "name": "Elmstead FC",
+   "shortName": "Elmstead",
+   "tla": "ELM",
+   "crest": null,
+   "area": {
+    "id": 1,
+    "name": "FRA",
+    "code": "FRA",
+    "flag": null
+   }
+  },
+  {
+   "id": 7005,
+   "name": "Fernhill FC",
+   "shortName": "Fernhill",
+   "tla": "FER",
+   "crest": null,
+   "area": {
+    "id": 1,
+    "name": "POR",
+    "code": "PRT",
+    "flag": null
+   }
+  },
+  {
+   "id": 7006,
+   "name": "Glenford FC",
+   "shortName": "Glenford",
+   "tla": "GLE",
+   "crest": null,
+   "area": {
+    "id": 1,
+    "name": "ENG",
+    "code": "ENG",
+    "flag": null
+   }
+  },
+  {
+   "id": 7007,
+   "name": "Hollow FC",
+   "shortName": "Hollow",
+   "tla": "HOL",
+   "crest": null,
+   "area": {
+    "id": 1,
+    "name": "ESP",
+    "code": "ESP",
+    "flag": null
+   }
+  },
+  {
+   "id": 7008,
+   "name": "Ironbridge FC",
+   "shortName": "Ironbridge",
+   "tla": "IRO",
+   "crest": null,
+   "area": {
+    "id": 1,
+    "name": "GER",
+    "code": "DEU",
+    "flag": null
+   }
+  },
+  {
+   "id": 7009,
+   "name": "Juniper FC",
+   "shortName": "Juniper",
+   "tla": "JUN",
+   "crest": null,
+   "area": {
+    "id": 1,
+    "name": "ITA",
+    "code": "ITA",
+    "flag": null
+   }
+  },
+  {
+   "id": 7010,
+   "name": "Kingsmere FC",
+   "shortName": "Kingsmere",
+   "tla": "KIN",
+   "crest": null,
+   "area": {
+    "id": 1,
+    "name": "FRA",
+    "code": "FRA",
+    "flag": null
+   }
+  },
+  {
+   "id": 7011,
+   "name": "Larchmont FC",
+   "shortName": "Larchmont",
+   "tla": "LAR",
+   "crest": null,
+   "area": {
+    "id": 1,
+    "name": "POR",
+    "code": "PRT",
+    "flag": null
+   }
+  },
+  {
+   "id": 7012,
+   "name": "Marlow FC",
+   "shortName": "Marlow",
+   "tla": "MAR",
+   "crest": null,
+   "area": {
+    "id": 1,
+    "name": "ENG",
+    "code": "ENG",
+    "flag": null
+   }
+  },
+  {
+   "id": 7013,
+   "name": "Northwick FC",
+   "shortName": "Northwick",
+   "tla": "NOR",
+   "crest": null,
+   "area": {
+    "id": 1,
+    "name": "ESP",
+    "code": "ESP",
+    "flag": null
+   }
+  },
+  {
+   "id": 7014,
+   "name": "Oakridge FC",
+   "shortName": "Oakridge",
+   "tla": "OAK",
+   "crest": null,
+   "area": {
+    "id": 1,
+    "name": "GER",
+    "code": "DEU",
+    "flag": null
+   }
+  },
+  {
+   "id": 7015,
+   "name": "Pinecrest FC",
+   "shortName": "Pinecrest",
+   "tla": "PIN",
+   "crest": null,
+   "area": {
+    "id": 1,
+    "name": "ITA",
+    "code": "ITA",
+    "flag": null
+   }
+  },
+  {
+   "id": 7016,
+   "name": "Quarry FC",
+   "shortName": "Quarry",
+   "tla": "QUA",
+   "crest": null,
+   "area": {
+    "id": 1,
+    "name": "FRA",
+    "code": "FRA",
+    "flag": null
+   }
+  },
+  {
+   "id": 7017,
+   "name": "Ravenhill FC",
+   "shortName": "Ravenhill",
+   "tla": "RAV",
+   "crest": null,
+   "area": {
+    "id": 1,
+    "name": "POR",
+    "code": "PRT",
+    "flag": null
+   }
+  },
+  {
+   "id": 7018,
+   "name": "Stonebury FC",
+   "shortName": "Stonebury",
+   "tla": "STO",
+   "crest": null,
+   "area": {
+    "id": 1,
+    "name": "ENG",
+    "code": "ENG",
+    "flag": null
+   }
+  },
+  {
+   "id": 7019,
+   "name": "Thornfield FC",
+   "shortName": "Thornfield",
+   "tla": "THO",
+   "crest": null,
+   "area": {
+    "id": 1,
+    "name": "ESP",
+    "code": "ESP",
+    "flag": null
+   }
+  },
+  {
+   "id": 7020,
+   "name": "Upton FC",
+   "shortName": "Upton",
+   "tla": "UPT",
+   "crest": null,
+   "area": {
+    "id": 1,
+    "name": "GER",
+    "code": "DEU",
+    "flag": null
+   }
+  },
+  {
+   "id": 7021,
+   "name": "Valemont FC",
+   "shortName": "Valemont",
+   "tla": "VAL",
+   "crest": null,
+   "area": {
+    "id": 1,
+    "name": "ITA",
+    "code": "ITA",
+    "flag": null
+   }
+  },
+  {
+   "id": 7022,
+   "name": "Westbrook FC",
+   "shortName": "Westbrook",
+   "tla": "WES",
+   "crest": null,
+   "area": {
+    "id": 1,
+    "name": "FRA",
+    "code": "FRA",
+    "flag": null
+   }
+  },
+  {
+   "id": 7023,
+   "name": "Yarrow FC",
+   "shortName": "Yarrow",
+   "tla": "YAR",
+   "crest": null,
+   "area": {
+    "id": 1,
+    "name": "POR",
+    "code": "PRT",
+    "flag": null
+   }
+  },
+  {
+   "id": 7024,
+   "name": "Ashcombe FC",
+   "shortName": "Ashcombe",
+   "tla": "ASH",
+   "crest": null,
+   "area": {
+    "id": 1,
+    "name": "ENG",
+    "code": "ENG",
+    "flag": null
+   }
+  },
+  {
+   "id": 7025,
+   "name": "Brackley FC",
+   "shortName": "Brackley",
+   "tla": "BRA",
+   "crest": null,
+   "area": {
+    "id": 1,
+    "name": "ESP",
+    "code": "ESP",
+    "flag": null
+   }
+  },
+  {
+   "id": 7026,
+   "name": "Colbury FC",
+   "shortName": "Colbury",
+   "tla": "COL",
+   "crest": null,
+   "area": {
+    "id": 1,
+    "name": "GER",
+    "code": "DEU",
+    "flag": null
+   }
+  },
+  {
+   "id": 7027,
+   "name": "Draycott FC",
+   "shortName": "Draycott",
+   "tla": "DRA",
+   "crest": null,
+   "area": {
+    "id": 1,
+    "name": "ITA",
+    "code": "ITA",
+    "flag": null
+   }
+  },
+  {
+   "id": 7028,
+   "name": "Eastleigh FC",
+   "shortName": "Eastleigh",
+   "tla": "EAS",
+   "crest": null,
+   "area": {
+    "id": 1,
+    "name": "FRA",
+    "code": "FRA",
+    "flag": null
+   }
+  },
+  {
+   "id": 7029,
+   "name": "Fairburn FC",
+   "shortName": "Fairburn",
+   "tla": "FAI",
+   "crest": null,
+   "area": {
+    "id": 1,
+    "name": "POR",
+    "code": "PRT",
+    "flag": null
+   }
+  },
+  {
+   "id": 7030,
+   "name": "Greystone FC",
+   "shortName": "Greystone",
+   "tla": "GRE",
+   "crest": null,
+   "area": {
+    "id": 1,
+    "name": "ENG",
+    "code": "ENG",
+    "flag": null
+   }
+  },
+  {
+   "id": 7031,
+   "name": "Hartwell FC",
+   "shortName": "Hartwell",
+   "tla": "HAR",
+   "crest": null,
+   "area": {
+    "id": 1,
+    "name": "ESP",
+    "code": "ESP",
+    "flag": null
+   }
+  },
+  {
+   "id": 7032,
+   "name": "Ivydale FC",
+   "shortName": "Ivydale",
+   "tla": "IVY",
+   "crest": null,
+   "area": {
+    "id": 1,
+    "name": "GER",
+    "code": "DEU",
+    "flag": null
+   }
+  },
+  {
+   "id": 7033,
+   "name": "Kestrel FC",
+   "shortName": "Kestrel",
+   "tla": "KES",
+   "crest": null,
+   "area": {
+    "id": 1,
+    "name": "ITA",
+    "code": "ITA",
+    "flag": null
+   }
+  },
+  {
+   "id": 7034,
+   "name": "Lindow FC",
+   "shortName": "Lindow",
+   "tla": "LIN",
+   "crest": null,
+   "area": {
+    "id": 1,
+    "name": "FRA",
+    "code": "FRA",
+    "flag": null
+   }
+  },
+  {
+   "id": 7999,
+   "name": "Mirefield Athletic",
+   "shortName": "Mirefield",
+   "tla": "MIR",
+   "crest": null,
+   "area": {
+    "id": 1,
+    "name": "CYP",
+    "code": "CYP",
+    "flag": null
+   }
+  }
+ ]
+}

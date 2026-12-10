@@ -1,0 +1,38 @@
+{
+  "version": "baseline_v2_1",
+  "frozen_at_utc": "2026-12-09T21:15:36+00:00",
+  "config_hash": "628cf4e238dd97f4",
+  "selection": "Baseline v2 (631b77b78f8626bd) with the Elo opening-weekend defect fixed (season_model active_league_v21). Elo totals shrinkage re-selected on the development split with the fixed model by lowest exact-score log loss: k=0.8, league half-life 180 days (unchanged). Poisson and Dixon-Coles entries are identical to v2.",
+  "parent": "baseline_v2 631b77b78f8626bd",
+  "models": [
+    {
+      "model": "naive",
+      "window_days": 1095
+    },
+    {
+      "model": "poisson",
+      "half_life_days": 365,
+      "ridge": 4.0,
+      "safeguards": true,
+      "totals_shrink": 0.5,
+      "league_half_life_days": 730.0
+    },
+    {
+      "model": "dixon_coles",
+      "half_life_days": 365,
+      "ridge": 4.0,
+      "safeguards": true,
+      "totals_shrink": 0.5,
+      "league_half_life_days": 730.0
+    },
+    {
+      "model": "elo",
+      "k": 15.0,
+      "hfa": 50.0,
+      "season_model": "active_league_v21",
+      "safeguards": true,
+      "totals_shrink": 0.8,
+      "league_half_life_days": 180.0
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+{
+ "_notice": "SYNTHETIC test data in the documented football-data.org v4 shape. Invented values.",
+ "filters": {
+  "season": "2030"
+ },
+ "area": {
+  "id": 2072,
+  "name": "England",
+  "code": "ENG"
+ },
+ "competition": {
+  "id": 2021,
+  "name": "Premier League",
+  "code": "PL",
+  "type": "LEAGUE",
+  "emblem": null
+ },
+ "season": {
+  "id": 99030,
+  "startDate": "2030-08-09",
+  "endDate": "2031-05-25",
+  "currentMatchday": 4,
+  "winner": null
+ },
+ "standings": [
+  {
+   "stage": "REGULAR_SEASON",
+   "type": "TOTAL",
+   "group": null,
+   "table": [
+    {
+     "position": 1,
+     "team": {
+      "id": 9001,
+      "name": "Northbridge FC",
+      "shortName": "Northbridge",
+      "tla": "NOR",
+      "crest": null
+     },
+     "playedGames": 4,
+     "form": "W,D,L,W",
+     "won": 2,
+     "draw": 1,
+     "lost": 1,
+     "points": 7,
+     "goalsFor": 6,
+     "goalsAgainst": 4,
+     "goalDifference": 2
+    },
+    {
+     "position": 2,
+     "team": {
+      "id": 9002,
+      "name": "AFC Southvale",
+      "shortName": "Southvale",
+      "tla": "SOU",
+      "crest": null
+     },
+     "playedGames": 4,
+     "form": "W,D,L,W",
+     "won": 2,
+     "draw": 1,
+     "lost": 1,
+     "points": 7,
+     "goalsFor": 6,
+     "goalsAgainst": 4,
+     "goalDifference": 2
+    },
+    {
+     "position": 3,
+     "team": {
+      "id": 9003,
+      "name": "Eastmoor United FC",
+      "shortName": "Eastmoor",
+      "tla": "EAS",
+      "crest": null
+     },
+     "playedGames": 4,
+     "form": "W,D,L,W",
+     "won": 2,
+     "draw": 1,
+     "lost": 1,
+     "points": 7,
+     "goalsFor": 6,
+     "goalsAgainst": 4,
+     "goalDifference": 2
+    },
+    {
+     "position": 4,
+     "team": {
+      "id": 9004,
+      "name": "Westleigh Rovers FC",
+      "shortName": "Westleigh",
+      "tla": "WES",
+      "crest": null
+     },
+     "playedGames": 4,
+     "form": "W,D,L,W",
+     "won": 2,
+     "draw": 1,
+     "lost": 1,
+     "points": 7,
+     "goalsFor": 6,
+     "goalsAgainst": 4,
+     "goalDifference": 2
+    }
+   ]
+  }
+ ]
+}

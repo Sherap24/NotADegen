@@ -1,0 +1,153 @@
+# Handoff: NotADegen v1.0
+
+Date: 2026-12-10. Released to `main` through [PR 1](https://github.com/Sherap24/NotADegen/pull/1)
+after the owner's final validation and approval. Earlier handoffs (M1/M2, Sprint 2, Sprint 3)
+are in the pre-release branch history of PR 1 (commits `418d999` and `396c062`).
+
+Scope: paper-only analytics. Nothing in the code places wagers, executes orders or ranks bets.
+
+## Release status
+
+| Area | Status |
+| --- | --- |
+| PL live forecasts | Done and owner-verified on Windows (2026-12-09/10): 380 fixtures, 20 clubs, `audit-current` 0 result conflicts, 0 identity problems; the 73 kickoff differences are openfootball's provisional Saturday 15:00 slots, and football-data.org is authoritative |
+| CL live forecasts | Built and tested on synthetic provider data: CL profile (36-club league phase, knockouts, no PL assumptions), stage/leg/tie parsing, 90-minute scores separated from extra time and penalties, identity checks, freshness checks, CL v1 and v2 into the ledger with `competition: "CL"`, qualification estimates (labelled approximation). **Owner-verified live on 2026-12-10 (owner-reported): 144 fixtures, 36 clubs, audit ok** |
+| Dashboard | PL/CL selector; searchable fixtures; overview with the range across models; 1X2, expected goals, score heatmap, total goals, BTTS; form, head-to-head, standings, ratings; team news with sources; freshness, abstention and missing-data notices; qualification tab; model evaluation and prospective ledger pages filtered by competition |
+| Statistics | Manual importer for your football-data.co.uk CSVs (shots, shots on target, corners, fouls, cards, historical odds) with provenance, duplicate, identity, coverage and temporal checks. Research context only. The football-data.org free plan was verified to have no lineups, events or statistics |
+| Modelling | PL v1 and v2.1 frozen; CL v1 frozen and tested once; CL v2 (domestic-strength global Elo) tuned on dev, validated once, tested once. Shot-ratings experiment ready but not run (needs your CSVs) |
+| Reliability | Owner-verified non-admin task registration and scheduled run (2026-12-10). Hourly Windows task, run lock and ledger lock with stale takeover, retries, read-only DB with retries, rotating logs, verified backups that refuse a shrunken ledger, 90-day daily retention, recovery guide |
+| Security | No secrets or data in git (staged-file checker and hygiene tests); key only in a header and redacted from errors; malformed-key errors never echo the key |
+| Docs | README (Windows setup, update, launch, troubleshooting), architecture, release checklist, model, CL, data-source, ledger and licensing docs |
+
+## Results (summary)
+
+**PL** (docs/evaluation.md, docs/model_versions.md). Poisson, Dixon-Coles and Elo beat the naive
+league rate on 1X2 and exact score in development, validation and the 2025/26 test season. No
+model reliably beats naive on total goals, over 2.5 or BTTS. The team models cannot be ranked
+against each other. v2.1 improves totals log loss on validation (−0.0082 [−0.0148, −0.0018]) but
+not over naive. An Elo + Dixon-Coles pool gave no reliable gain (−0.0012 [−0.0032, +0.0006]).
+
+**CL** (docs/champions_league.md, docs/research/cl_domestic_strength.md). 90-minute target,
+non-neutral matches, T-24h.
+- CL v1 test (2024/25–2025/26, 376 matches, one run): every team model beats naive on 1X2 by about
+  0.07–0.08 log loss; none reliably beats another.
+- CL v2 validation (checked once): elo_global 0.8902 vs elo_cl 0.9128, difference −0.0227
+  [−0.0382, −0.0055].
+- CL v2 test (one run): elo_global 0.9316; elo_cl − elo_global +0.0056 [−0.0182, +0.0287];
+  elo_global − poisson +0.0018 [−0.0316, +0.0335]. **The validation gain did not hold up on
+  test.** Total goals vs naive: −0.0197 [−0.0363, −0.0034].
+- No model is promoted. All frozen sets are collected prospectively, and only the ledger will give
+  genuinely out-of-sample evidence. Backtest numbers and prospective numbers are reported
+  separately and must not be pooled.
+
+## Final owner validation (daebcc4, 2026-12-10, owner-reported)
+
+Reported by the owner from a non-admin Windows PC; not reproduced in the cloud development session. All release
+blockers in the [release checklist](release_checklist.md) passed:
+
+- Task registration succeeded with all hourly triggers and the log-on trigger, no fallback and no
+  admin rights; state Ready, wrapper exit 0. `scheduled-run`: ok, no errors, no blocked
+  competitions; automatic ledger backup created.
+- CL: fresh fetch 144 fixtures, 36 clubs, 108 completed, 0 overdue. The nine earlier overdue
+  matches were `TIMED` with null scores in the provider response and resolved on a forced
+  refresh, which confirms a provider-side lag rather than a code defect. Audit ok, no errors,
+  no suggested aliases; AEK alias resolved; six reviewed newcomers. Collection `inputs_ok=true`.
+- Ledger intact (32 records, head `593702102ccb5754`); key check 0 of 385 files.
+- Dashboard: both competitions; sidebar separates task state, past run, retrieval and readiness;
+  CL probabilities shown without the override. CL v2 `elo_global` abstains as expected.
+
+Future work noted by the owner: Windows console encoding of accented club names; clearer
+competition-specific retrieval timestamps.
+
+## Release-fix pass (owner validation, 2026-12-10)
+
+Owner's Windows run at `f8ab850`: PL audit 0 result conflicts, 0 missing identities, 0
+collisions, temporal integrity true; 73 kickoff differences (63 provisional Saturday slots, **10
+"reschedule or data error", still listed as `KICKOFF_UNEXPLAINED` for review**); CL v1 validation
+matched exactly (elo_cl 0.9128, 248 matches); ledger OK, 32 records, head `593702102ccb5754`.
+
+| Defect | Cause | Fix |
+| --- | --- | --- |
+| Task registration failed ("The parameter is incorrect", UserId set to the account's short name) yet printed success | A bare `$env:USERNAME` that Task Scheduler could not resolve; errors were not terminating | The script uses the signed-in identity (SID for the task, DOMAIN\name for the log-on trigger), stops on any error, re-enables a disabled task, and prints success only after reading the task back. CI registers, disables, re-registers and removes a test task on `windows-latest` |
+| CL content hash `f3cb6143…` on Windows vs `0d675e47…` on Linux | pandas wrote the hash input with the platform line ending (CRLF on Windows). Re-serialising the same rows with CRLF reproduces `f3cb6143…` exactly, so the data were identical | Hash input and every CSV the project writes use LF and UTF-8. The documented hash is unchanged. `.gitattributes` keeps checkouts LF. Windows CI asserts the PL, CL and domestic hashes and the CL v1 validation numbers |
+
+Frozen models and test splits were not touched; no test split was re-run.
+
+## Release-fix pass 2 (owner validation of b0f0494)
+
+Confirmed by the owner: hashes, validation numbers, ledger (32 records, head `593702102ccb5754`),
+key check (0 of 380 files), and that registration now stops on failure.
+
+| Item | Classification | Finding | Change |
+| --- | --- | --- | --- |
+| Registration still refused ("(129,8):UserId:") | Confirmed defect | `Register-ScheduledTask` writes an explicit user into the task principal; on the owner's account Task Scheduler rejected it, first as the short name, then as the SID. The exact element could not be read from the cmdlet's own XML | The script writes its own XML with an InteractiveToken principal that names no user and registers it through the COM API with `TASK_LOGON_INTERACTIVE_TOKEN` and no credentials, which Microsoft documents as registering under the calling user. If Task Scheduler rejects exactly the log-on trigger, the task is registered hourly-only (documented); any other refusal names the element. CI now also registers as a throwaway standard (non-admin) user |
+| CL inputs blocked: 9 fixtures over 6 h without a result | Suspected upstream delay, not yet confirmed | 9 fixtures is one CL match night (MD6, 9 December). The status mapping treats only FINISHED/AWARDED as results; cache refresh is 10 minutes and per competition URL | The error now names each fixture, its provider status and the snapshot time; `scripts/diagnose_cl_results.py` shows the provider's raw status and lastUpdated from local snapshots before and after a fresh fetch. The 6-hour rule is unchanged |
+| "0 abstained" next to an ABSTAIN REASON | Confirmed output defect | No CL fixture was inside a forecast window (next matches are in January), so no record was due; the reasons were competition-level | `collect` prints `COMPETITION BLOCKED` and `BLOCKING REASON`; `scheduled-run` writes `blocked_competitions`; the dashboard sidebar shows blocked competitions |
+| Seven unrecognised clubs | 1 identity defect, 6 genuine newcomers | "PAE AEK" is AEK Athens, in the history as "AEK Athen (GRE)" (2018/19). Como 1907, Fenerbahçe SK, LASK Linz, Real Betis Balompié, Sabah FK and Viking FK have no CL match in 2011/12–2025/26 | Alias added; the six listed under `confirmed_new` and reported as reviewed newcomers |
+
+### Dashboard checks from the owner's review (same pass)
+
+| Item | Change |
+| --- | --- |
+| "Show forecasts despite inadequate inputs" | Relabelled as a research/debug override, unticked by default, display only. An orange "override is ON" warning sits above every overridden view (PL forecast and ratings, CL forecast and qualification). Ledger collection never reads it (AppTest checks both states) |
+| Sidebar implied health from a past run | Separate rows: last scheduled run (marked as a past run), Windows task state (read-only `schtasks /Query` on Windows), live-data retrieval age (retrieval only), and per-competition forecast readiness from the last run's input checks (BLOCKED with the reason) |
+| Domestic message suggested re-ingesting | The message now says rerunning `cl-ingest-domestic` cannot add results the pinned source does not have (it ends 2026-09-20) |
+| Standings show 6 played vs 9 overdue fixtures | Not resolvable without the owner's snapshots. `diagnose_cl_results.py` now prints each overdue match's teams' `playedGames` from the held standings snapshot and says whether the two provider endpoints disagree |
+
+## Changes in the v1.0 release phase
+
+- **Champions League live path**: `cl/live.py`, `cl/ties.py`, competition profiles in the
+  football-data.org client, `--competition CL` on `fetch-current`, `current-status`,
+  `audit-current`, `collect`, `record-outcomes`; `scheduled-run` runs PL then CL in separate
+  error boundaries.
+- **CL v2**: `cl/global_elo.py`, `cl-ingest-domestic`, `cl-evaluate --model-version cl_v2`.
+- **Statistics importer**: `match_stats.py`, `import-match-stats`.
+- **Dashboard**: `app/cl_section.py`, competition selector, search, overview, head-to-head,
+  standings fallback, research statistics, gating of every probability view.
+- **Independent review fixes (2026-12-10)**. A fresh reviewer found no leakage. Fixed:
+
+| Finding | Severity | Fix |
+| --- | --- | --- |
+| A model that abstained everywhere vanished from reports, and `cl-evaluate` could log a test run without it | High | Reports list `excluded_models`; `cl-evaluate` stops instead |
+| Models without a neutral-venue term forecast the CL final with home advantage | Medium | They abstain on neutral fixtures in the ledger and dashboard; tie probabilities skip them |
+| `elo_global` had no freshness rule; the domestic file was not in the provenance | Medium | Abstains when the newest domestic result is older than 30 days; the file's sha256 is in CL inputs and CL test logs. CL v1 and v2 validation results are unchanged |
+| Abstention records multiplied when reason text changed; each append re-read the whole ledger | Medium | Reasons deduplicated with numbers removed; verified chain cached per file state |
+| Qualification and ratings tabs ignored the abstention gate | Medium | Gated |
+| A ledger lock left by a killed run blocked collection forever | Medium | Taken over after 10 minutes and logged |
+| Backups copied without the lock and could rotate good copies away after damage | Low–Medium | Copied under the lock, checked, refused when the ledger shrank or was rewritten; daily copies kept 90 days |
+| Every ±1 h kickoff gap was called DST | Low | Only within two weeks of a UK clock change |
+| A known club under a new provider name became a "newcomer" with only a warning | Low–Medium | Now an error that stops CL forecasts until aliased or confirmed new |
+| Others | Low | Malformed-key errors never echo the key; CL fingerprint covers live code; `task_stdout.log` rotates; version 1.0.0 |
+
+The kickoff classification fix was re-audited: only openfootball's Saturday 15:00 UK slot moved
+within the same Friday–Monday weekend counts as a placeholder; everything else, including any
+one-hour gap away from a clock change, is counted in `kickoff_unexplained` and printed.
+
+## Limitations and blockers
+
+| Item | Effect | Next step |
+| --- | --- | --- |
+| football-data.org results can lag (owner-confirmed) | CL inputs blocked until a fetch has the results; forecasts abstain meanwhile | None needed; the 6-hour rule stays |
+| Windows console encoding; per-competition retrieval times in the sidebar | Cosmetic (owner observation) | Future release |
+| Free domestic data (openfootball/football.json) ends 2026-09-20 | CL v2 `elo_global` abstains live (by design); CL v1 and the other CL v2 models forecast | v1.1: domestic feed from football-data.org's free competitions |
+| football-data.org terms (storage, attribution) | Not readable from the public docs | Owner reads them in the account area |
+| Tie simulator assumptions (extra time at one third of the 90-minute rates, penalties 50/50) | Qualification probabilities are approximations, never in the ledger | Validate on past knockouts in a later release |
+| Shot-ratings experiment | Ready, not run | Needs your football-data.co.uk CSVs |
+| Totals, over 2.5 and BTTS | No model reliably beats the league rate | Shots-based ratings research |
+| Prospective evidence | No resolved forecasts yet | Hourly collection; meaningful after roughly 100+ fixtures per competition |
+| Forecasts only while the PC is on | Missed horizons stay missing (never back-filled) | Owner decision on a hosted runner |
+| Code licence | Not chosen | Owner decision |
+
+## Owner actions
+
+1. Final review of PR 1. Merge and tag only on your explicit authorisation; nothing else is
+   required before that decision.
+
+## Tests and CI
+
+See the PR description for the latest commit, test count and GitHub Actions runs. CI has three
+jobs: `test` (ruff, schema-doc drift, pytest on synthetic data, licence gate, hygiene),
+`real-data` (pinned ingest with content-hash checks, PL v1 and v2.1 validation, CL ingest and
+v1/v2 validation, domestic ingest, collect and ledger smoke test) and `windows` (tests, the same
+hashes as Linux, CL v1 validation numbers, script parsing, task registration as the runner and
+as a standard non-admin user).

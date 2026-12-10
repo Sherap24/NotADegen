@@ -1,0 +1,248 @@
+"""Append-only ledger and prospective collection (synthetic league, invented data)."""
+
+import json
+from datetime import timedelta
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from notadegen.evaluation.protocol import config_hash
+from notadegen.ledger import Ledger, LedgerError, fold_matrix, horizon_for
+from notadegen.prospective import Inputs, collect, prospective_summary, record_outcomes
+
+CFGS = [{"model": "naive"}, {"model": "poisson"},
+        {"model": "dixon_coles", "safeguards": True, "totals_shrink": 0.5}]
+SETS = {"test_v": {"config_hash": config_hash(CFGS), "models": CFGS}}
+
+
+def _inputs(df, as_of, errors=()):
+    future = df["kickoff_utc"] > as_of
+    frame = df.copy()
+    frame.loc[future, ["fthg", "ftag"]] = np.nan
+    frame.loc[future, "status"] = "scheduled"
+    frame.loc[future, "result_available_utc"] = pd.NaT
+    snaps = [{"snapshot_id": "abc123", "source": "test",
+              "observed_at_utc": (as_of - pd.Timedelta(hours=1)).isoformat()}]
+    return Inputs(frame, as_of.to_pydatetime(), "test", snaps, list(errors), ["w1"])
+
+
+@pytest.fixture
+def setup(synthetic_league, tmp_path):
+    df = synthetic_league
+    # 30 h before a kickoff late in the last season -> that fixture is in the T-72h bucket
+    k = df["kickoff_utc"].iloc[-10]
+    as_of = k - pd.Timedelta(hours=30)
+    led = Ledger(tmp_path / "ledger" / "forecasts.jsonl", clock=lambda: as_of.to_pydatetime())
+    return df, as_of, led
+
+
+def test_horizon_buckets():
+    assert horizon_for(timedelta(hours=100)) is None
+    assert horizon_for(timedelta(hours=72)) == "T-72h"
+    assert horizon_for(timedelta(hours=30)) == "T-72h"
+    assert horizon_for(timedelta(hours=24)) == "T-24h"
+    assert horizon_for(timedelta(hours=2)) == "T-3h"
+    assert horizon_for(timedelta(0)) is None
+
+
+def test_collect_records_forecasts_and_refuses_duplicates(setup):
+    df, as_of, led = setup
+    s = collect(led, _inputs(df, as_of), SETS)
+    assert s["recorded"] == 3 * s["fixtures"] > 0 and s["abstained"] == 0
+    again = collect(led, _inputs(df, as_of), SETS)
+    assert again["recorded"] == 0 and again["skipped_existing"] == s["recorded"]
+    ok, msg, head = led.verify()
+    assert ok, msg
+    rec = led.records()[0]
+    assert rec["forecast_time_utc"] < rec["kickoff_utc"]
+    assert rec["data"]["data_snapshot_id"] and rec["code_fingerprint"]
+    assert abs(sum(map(sum, rec["score_matrix"])) - 1) < 1e-9
+    assert abs(rec["markets"]["p_home"] + rec["markets"]["p_draw"] + rec["markets"]["p_away"]
+               - 1) < 1e-9
+
+
+def test_stale_inputs_abstain_with_reasons(setup):
+    df, as_of, led = setup
+    s = collect(led, _inputs(df, as_of, errors=["error: stale"]), SETS)
+    assert s["recorded"] == 0 and s["abstained"] > 0
+    f = led.forecasts()
+    assert f["abstained"].all()
+    assert all("error: stale" in r["abstain_reasons"] for r in led.records())
+
+
+def test_tampering_is_detected_and_blocks_appends(setup):
+    df, as_of, led = setup
+    collect(led, _inputs(df, as_of), SETS)
+    lines = led.path.read_text().splitlines()
+    rec = json.loads(lines[0])
+    rec["markets"]["p_home"] = 0.99
+    lines[0] = json.dumps(rec, sort_keys=True, separators=(",", ":"))
+    led.path.write_text("\n".join(lines) + "\n")
+    ok, msg, _ = led.verify()
+    assert not ok and "modified" in msg
+    with pytest.raises(LedgerError, match="verification"):
+        led.add_outcome(fixture_id="x", fthg=1, ftag=0, status="played",
+                        observed_at_utc=as_of.to_pydatetime(), snapshot_id=None, source="t",
+                        kickoff_utc=(as_of - pd.Timedelta(hours=3)).to_pydatetime())
+
+
+def test_deleting_a_line_breaks_the_chain(setup):
+    df, as_of, led = setup
+    collect(led, _inputs(df, as_of), SETS)
+    lines = led.path.read_text().splitlines()
+    led.path.write_text("\n".join(lines[1:]) + "\n")
+    assert not led.verify()[0]
+
+
+def test_forecast_guards(setup):
+    df, as_of, led = setup
+    base = {"fixture_id": "f", "kickoff_utc": as_of, "forecast_time_utc": as_of,
+            "horizon": "T-3h", "model": "m", "model_version": "v", "config_hash": "h",
+            "code_fingerprint": "c", "data": {"snapshots": []}, "warnings": [],
+            "abstained": True}
+    with pytest.raises(LedgerError, match="before kickoff"):
+        led.add_forecast(base)
+    ok = {**base, "kickoff_utc": as_of + pd.Timedelta(hours=1)}
+    with pytest.raises(LedgerError, match="synthetic"):
+        led.add_forecast({**ok, "is_synthetic": True})
+    late = {**ok, "data": {"snapshots": [{"snapshot_id": "s",
+                                          "observed_at_utc": as_of.isoformat()}]}}
+    with pytest.raises(LedgerError, match="observed at or after"):
+        led.add_forecast(late)
+    with pytest.raises(LedgerError, match="distribution"):
+        led.add_forecast({**ok, "abstained": False})
+    assert led.add_forecast(ok) is not None
+    assert led.add_forecast(ok) is None  # identical abstention is not repeated
+
+
+def test_outcomes_scoring_and_summary(setup):
+    df, as_of, led = setup
+    collect(led, _inputs(df, as_of), SETS)
+    # later run: all results known
+    later = df["kickoff_utc"].max() + pd.Timedelta(days=2)
+    led.clock = lambda: later.to_pydatetime()
+    inp = _inputs(df, later)
+    assert record_outcomes(led, inp) > 0
+    assert record_outcomes(led, inp) == 0  # idempotent
+    scored = led.scored()
+    assert len(scored) == len(led.forecasts()) and scored["p_score_actual"].between(0, 1).all()
+    summ = prospective_summary(led, n_boot=50)
+    assert summ["n_forecasts"] == len(scored)
+    assert "T-72h" in summ["by_horizon"]
+    assert set(summ["by_horizon"]["T-72h"]["models"]) == {
+        "naive@test_v", "poisson@test_v", "dixon_coles@test_v"}
+    assert led.verify()[0]
+
+
+def test_outcome_before_kickoff_refused(setup):
+    _, as_of, led = setup
+    with pytest.raises(LedgerError, match="after kickoff"):
+        led.add_outcome(fixture_id="x", fthg=1, ftag=0, status="played",
+                        observed_at_utc=as_of.to_pydatetime(), snapshot_id=None, source="t",
+                        kickoff_utc=as_of.to_pydatetime())
+
+
+def test_fold_matrix_keeps_mass():
+    m = np.full((16, 16), 1 / 256)
+    f = np.array(fold_matrix(m))
+    assert f.shape == (11, 11) and abs(f.sum() - 1) < 1e-9
+
+
+def _fc(as_of, **kw):
+    return {"fixture_id": "f", "kickoff_utc": as_of + pd.Timedelta(hours=5),
+            "forecast_time_utc": as_of, "horizon": "T-24h", "model": "m",
+            "model_version": "v", "config_hash": "h", "code_fingerprint": "c",
+            "data": {"snapshots": []}, "warnings": [], "abstained": False,
+            "markets": {"p_home": 0.5}, "score_matrix": [[1.0]], **kw}
+
+
+def test_back_dated_forecast_refused(setup):
+    _, as_of, led = setup
+    old = as_of - pd.Timedelta(days=30)
+    with pytest.raises(LedgerError, match="back-dated"):
+        led.add_forecast(_fc(old, kickoff_utc=as_of + pd.Timedelta(hours=5)))
+    rec = led.add_forecast(_fc(as_of))
+    assert rec["recorded_at_utc"] == as_of.isoformat()
+
+
+def test_rescheduled_fixture_new_forecast_and_old_one_void(setup):
+    _, as_of, led = setup
+    led.add_forecast(_fc(as_of))
+    new_ko = as_of + pd.Timedelta(days=20)
+    led.clock = lambda: (new_ko - pd.Timedelta(hours=10)).to_pydatetime()
+    led.add_forecast(_fc(new_ko - pd.Timedelta(hours=10), kickoff_utc=new_ko))
+    led.clock = lambda: (new_ko + pd.Timedelta(hours=4)).to_pydatetime()
+    led.add_outcome(fixture_id="f", fthg=1, ftag=0, status="played",
+                    observed_at_utc=(new_ko + pd.Timedelta(hours=3)).to_pydatetime(),
+                    snapshot_id=None, source="t", kickoff_utc=new_ko.to_pydatetime())
+    sc = led.scored()
+    assert len(sc) == 1 and sc["kickoff_utc"].iloc[0] == new_ko  # the stale one is void
+
+
+def test_abstention_does_not_block_a_later_forecast(setup):
+    _, as_of, led = setup
+    ab = _fc(as_of, abstained=True, abstain_reasons=["error: stale"])
+    ab.pop("markets")
+    assert led.add_forecast(ab) is not None
+    assert led.add_forecast(ab) is None  # identical abstention not repeated
+    assert led.add_forecast(_fc(as_of)) is not None
+    with pytest.raises(LedgerError, match="already recorded"):
+        led.add_forecast(_fc(as_of))
+
+
+def test_torn_line_reported_not_crashing(setup):
+    _, as_of, led = setup
+    led.add_forecast(_fc(as_of))
+    with led.path.open("a") as fh:
+        fh.write('{"kind": "forec')
+    ok, msg, _ = led.verify()
+    assert not ok and "not valid JSON" in msg
+
+
+def test_reserved_fields_and_lock(setup):
+    _, as_of, led = setup
+    with pytest.raises(LedgerError, match="reserved"):
+        led.add_forecast(_fc(as_of, kind="outcome"))
+    led.lock_timeout = 0.3
+    led.lock_path.write_text("other run")
+    with pytest.raises(LedgerError, match="locked"):
+        led.add_forecast(_fc(as_of))
+    led.lock_path.unlink()
+    assert led.add_forecast(_fc(as_of)) is not None and not led.lock_path.exists()
+
+
+def test_stale_lock_is_taken_over_but_fresh_lock_blocks(setup, tmp_path):
+    import os
+    import time as _t
+    ledger = Ledger(tmp_path / "l.jsonl", lock_timeout=0.3)
+    ledger.lock_path.write_text("999999")
+    with pytest.raises(LedgerError, match="locked"):
+        with ledger._locked():
+            pass
+    old = _t.time() - 3600
+    os.utime(ledger.lock_path, (old, old))
+    with ledger._locked():
+        pass
+    assert ledger.stale_lock_taken_over and not ledger.lock_path.exists()
+
+
+def test_abstention_reason_numbers_do_not_create_duplicates():
+    from notadegen.ledger import reason_code
+    assert reason_code("snapshot is 25.3 h old") == reason_code("snapshot is 31 h old")
+    assert reason_code("no domestic data") != reason_code("snapshot is 31 h old")
+
+
+def test_cache_sees_appends_by_another_instance(setup):
+    df, as_of, led = setup
+    collect(led, _inputs(df, as_of), SETS)
+    n = len(led.records())
+    other = Ledger(led.path, clock=led.clock)
+    assert other.verify()[0] and len(other.records()) == n
+    # tamper through the file: the first instance's cache must not hide it
+    lines = led.path.read_text().splitlines()
+    rec = json.loads(lines[0])
+    rec["markets"]["p_home"] = 0.99
+    lines[0] = json.dumps(rec, sort_keys=True, separators=(",", ":"))
+    led.path.write_text("\n".join(lines) + "\n")
+    assert not led.verify()[0]

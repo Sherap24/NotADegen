@@ -1,0 +1,4 @@
+{
+  "note": "football-data.org team name -> canonical name used by the historical (openfootball) data. Only needed where stripping FC/AFC does not already give the same name. Unmapped names are reported as new_team, never guessed.",
+  "aliases": {}
+}

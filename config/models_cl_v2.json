@@ -1,0 +1,68 @@
+{
+  "version": "cl_v2",
+  "competition": "UEFA Champions League",
+  "frozen_at_utc": "2026-12-10T02:08:54+00:00",
+  "config_hash": "c83b00e6cf3e94bb",
+  "selection": "cl_v1 models unchanged plus elo_global: one Elo scale over domestic top flights (openfootball/football.json e0819dc1, ENG/GER/ESP/ITA/FRA/POR/NED) and CL matches (docs/research/cl_domestic_strength.md). Tuned on the CL development split only (2013/14-2021/22, 1,104 non-neutral matches, T-24h walk-forward) by lowest 1X2 log loss over 102 configurations from two pre-declared grids (the second extends the first along the edges where its best sat). The single dev-chosen configuration was checked once on validation (2022/23-2023/24, 248 matches). The test split was NOT run for cl_v2; note that the cl_v1 test split (same seasons) was already evaluated once for cl_v1, so a cl_v2 test run is not a fresh hold-out for the cl_v1 models.",
+  "target": "90-minute score; neutral-venue matches are training-only",
+  "requires": "data/cl/domestic_matches.csv (notadegen.cl.global_elo.ingest_domestic) for elo_global",
+  "models": [
+    {
+      "model": "naive",
+      "window_days": 1095
+    },
+    {
+      "model": "poisson",
+      "half_life_days": 1095,
+      "ridge": 4.0,
+      "window_days": 3285,
+      "safeguards": true
+    },
+    {
+      "model": "dixon_coles",
+      "half_life_days": 1095,
+      "ridge": 4.0,
+      "window_days": 3285,
+      "safeguards": true
+    },
+    {
+      "model": "elo_cl",
+      "k": 30.0,
+      "hfa": 50.0,
+      "season_regression": 0.2,
+      "newcomer_offset": -50.0,
+      "assoc_weight": 1.0,
+      "goal_window_days": 2190,
+      "goal_half_life_days": 1095.0,
+      "safeguards": true
+    },
+    {
+      "model": "elo_cl",
+      "label": "elo_cl_noassoc",
+      "k": 30.0,
+      "hfa": 50.0,
+      "season_regression": 0.2,
+      "newcomer_offset": -50.0,
+      "assoc_weight": null,
+      "goal_window_days": 2190,
+      "goal_half_life_days": 1095.0,
+      "safeguards": true
+    },
+    {
+      "model": "elo_global",
+      "assoc_weight": 1.0,
+      "entry_offset": -100.0,
+      "goal_half_life_days": 1095.0,
+      "goal_window_days": 2190,
+      "hfa_cl": 90.0,
+      "hfa_dom": 60.0,
+      "k_cl": 40.0,
+      "k_dom": 20.0,
+      "newcomer_offset": -50.0,
+      "offset_k": null,
+      "offset_regression": 0.5,
+      "safeguards": true,
+      "season_regression": 0.05
+    }
+  ]
+}

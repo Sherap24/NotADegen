@@ -1,0 +1,26 @@
+{
+  "frozen_at_utc": "2026-12-09T19:25:45+00:00",
+  "config_hash": "0d925f8ec499f73f",
+  "selection": "lowest mean 1X2 log loss on the dev split (2001/02-2022/23)",
+  "models": [
+    {
+      "model": "naive",
+      "window_days": 1095
+    },
+    {
+      "model": "poisson",
+      "half_life_days": 365,
+      "ridge": 4.0
+    },
+    {
+      "model": "dixon_coles",
+      "half_life_days": 365,
+      "ridge": 4.0
+    },
+    {
+      "model": "elo",
+      "k": 15.0,
+      "hfa": 50.0
+    }
+  ]
+}
