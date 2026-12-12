@@ -121,7 +121,7 @@ These fields are research context with provenance. They are never inputs to the 
 | Dashboard says "Abstaining" | Read the listed reasons: usually data older than 24 h (`fetch-current`), results missing, or an unresolved club name |
 | CL: "resembles ... add an alias" | Edit `config/team_aliases_football_data_org_cl.json`: add the provider name under `aliases` if it is that club, or under `confirmed_new` if it is a different club. Rerun `audit-current --competition CL` |
 | CL v2 `elo_global` abstains | Expected today: the free domestic data ends 2026-09-20 (see HANDOFF limitations) |
-| "ledger is locked by another run" | Another collection is running; a lock left by a crashed run clears itself after 10 minutes |
+| "ledger is locked by another run" | Wait for any active writer. If a writer crashed, follow the [recovery guide](docs/prospective.md#recovery) before removing its lock |
 | `ledger` prints verification FAILED | Stop the task and restore from `data\backups\` ([docs/prospective.md](docs/prospective.md#recovery)) |
 | Database is locked | Close other `notadegen ingest` runs; collection and the dashboard only read it |
 | Task registration prints an error | The task was not registered (success is only printed after a read-back check). Send the error; re-running the script is safe and replaces the task |
