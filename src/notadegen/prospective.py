@@ -41,6 +41,7 @@ MODEL_SETS = {"baseline_v1": ROOT / "config" / "models.json",
               "baseline_v2_1": ROOT / "config" / "models_v2_1.json"}
 ALL_MODEL_SETS = {**MODEL_SETS, "baseline_v2": ROOT / "config" / "models_v2.json"}
 RESULT_GRACE = timedelta(hours=6)
+PROSPECTIVE_V2 = "prospective_v2"
 MARKET_KEYS = ("p_home", "p_draw", "p_away", "exp_home", "exp_away", "p_over_1_5",
                "p_over_2_5", "p_over_3_5", "p_btts")
 
@@ -67,9 +68,13 @@ class Inputs:
     current: pd.DataFrame | None = None  # parsed football-data.org rows
     standings: pd.DataFrame | None = None
     competition: str = "PL"
+    policy: str = PROSPECTIVE_V1.name
 
     @property
     def data_snapshot_id(self) -> str:
+        if self.policy != PROSPECTIVE_V1.name:
+            view = json.dumps([self.policy, self.snapshots], sort_keys=True)
+            return hashlib.sha256(view.encode()).hexdigest()[:16]
         ids = sorted(s["snapshot_id"] for s in self.snapshots)
         return hashlib.sha256("|".join(ids).encode()).hexdigest()[:16]
 
@@ -77,16 +82,34 @@ class Inputs:
 def build_inputs(tables: dict, ingest_run: dict, store: SnapshotStore, as_of: datetime, *,
                  competition: str = "PL") -> Inputs:
     as_of = require_utc(as_of)
-    started = pd.Timestamp(ingest_run["started_at_utc"]).tz_convert("UTC")
-    if not started < pd.Timestamp(as_of):
-        raise LedgerError("the history build was made after the forecast time")
+    observations = store.list()
+    held_at = pd.Timestamp(ingest_run["started_at_utc"]).tz_convert("UTC")
+    wanted = set(json.loads(ingest_run.get("snapshot_ids") or "[]"))
+    first_seen: dict[str, datetime] = {}
+    for snapshot in observations:
+        if snapshot.snapshot_id in wanted:
+            observed = snapshot.observed_at_utc
+            first_seen[snapshot.snapshot_id] = min(
+                first_seen.get(snapshot.snapshot_id, observed), observed)
+    if first_seen:
+        held_at = max(held_at, pd.Timestamp(max(first_seen.values())))
+    if held_at >= pd.Timestamp(as_of):
+        raise LedgerError("the history build was not available before the forecast time")
     history = match_frame(tables, RETRO_V1)
     snaps = [{"snapshot_id": ingest_run["content_hash"], "source": "openfootball (CC0) build",
-              "observed_at_utc": started.isoformat()}]
+              "observed_at_utc": held_at.isoformat()}]
     errors: list[str] = []
     warnings: list[str] = []
+    if missing := wanted.difference(first_seen):
+        warnings.append(f"warning: {len(missing)} historical input snapshots have no local "
+                        "observation metadata. Using the build start and available observations.")
     prefix = fdo.FootballDataOrgClient.url(f"competitions/{competition}/matches")
-    snap = fdo.latest_snapshot(store, prefix, before=as_of)  # exact URL: current season only
+    # Capture the observation sequence once. Filter the exact current-season URL.
+    matches = sorted((s for s in observations if s.source_url == prefix
+                      and not s.is_synthetic and s.observed_at_utc < as_of),
+                     key=lambda s: s.observed_at_utc, reverse=True)
+    snap = matches[0] if matches else None
+    policy = PROSPECTIVE_V2 if competition == "PL" else PROSPECTIVE_V1.name
     if snap is None:
         frame = history
         source = "openfootball-only"
@@ -100,7 +123,33 @@ def build_inputs(tables: dict, ingest_run: dict, store: SnapshotStore, as_of: da
         a = fdo.assess(cur, issues, as_of)
         errors += a.errors
         warnings += a.warnings
-        frame, merge_issues = fdo.merge_current(history, fdo.to_match_frame(cur))
+        result_observed_at = None
+        if policy == PROSPECTIVE_V2:
+            def prior_matches():
+                for older in matches[1:]:
+                    try:
+                        raw = store.read(older)
+                    except (OSError, RuntimeError):
+                        warnings.append(f"warning: could not verify older {competition} matches "
+                                        f"snapshot {older.snapshot_id[:12]}")
+                        break
+                    try:
+                        rows, issues = fdo.parse_matches(json.loads(raw), older, rec)
+                    except (fdo.SchemaError, json.JSONDecodeError, UnicodeDecodeError):
+                        warnings.append(f"warning: malformed older {competition} matches "
+                                        f"snapshot {older.snapshot_id[:12]}")
+                        break
+                    if any(issue.startswith("error") for issue in issues):
+                        warnings.append(f"warning: older {competition} matches snapshot "
+                                        f"{older.snapshot_id[:12]} has invalid rows")
+                        break
+                    snaps.append({"snapshot_id": older.snapshot_id, "source": older.source_url,
+                                  "observed_at_utc": older.observed_at_utc.isoformat()})
+                    yield rows
+
+            result_observed_at = fdo.continuous_result_observations(cur, prior_matches())
+        frame, merge_issues = fdo.merge_current(
+            history, fdo.to_match_frame(cur, result_observed_at=result_observed_at))
         for m in merge_issues:
             # Historical fixtures missing from the provider mean an identity mismatch (e.g. a
             # misspelled club treated as new): inputs are not trustworthy.
@@ -124,7 +173,7 @@ def build_inputs(tables: dict, ingest_run: dict, store: SnapshotStore, as_of: da
     if len(pending):
         errors.append(f"error: {len(pending)} fixtures of {newest} kicked off more than "
                       f"{RESULT_GRACE} ago without a result in the inputs (stale data)")
-    return Inputs(frame, as_of, source, snaps, errors, warnings, cur, std)
+    return Inputs(frame, as_of, source, snaps, errors, warnings, cur, std, competition, policy)
 
 
 def upcoming(inputs: Inputs) -> pd.DataFrame:
@@ -163,6 +212,12 @@ def collect(ledger: Ledger, inputs: Inputs, model_sets: dict[str, dict], *,
     existing = ledger.existing_keys()
     abstain_reasons = list(inputs.errors)
     fp = fingerprint()
+    if inputs.policy != PROSPECTIVE_V1.name:
+        digest = hashlib.sha256(f"{inputs.policy}|{fp}".encode())
+        if inputs.competition == "PL":
+            for path in (Path(__file__), Path(fdo.__file__)):
+                digest.update(path.read_bytes().replace(b"\r\n", b"\n"))
+        fp = digest.hexdigest()[:16]
     blind = todo.drop(columns=[c for c in OUTCOME_COLUMNS if c in todo])
     for version, doc in model_sets.items():
         for cfg in doc["models"]:
@@ -215,7 +270,7 @@ def _base_record(row, inputs: Inputs, name: str, version: str, doc: dict, cfg: d
                             .total_seconds() / 3600, 3),
         "model": name, "model_version": version, "config_hash": doc["config_hash"],
         "model_config": cfg, "code_fingerprint": fp, "code_version": __version__,
-        "policy": PROSPECTIVE_V1.name, "source": inputs.source,
+        "policy": inputs.policy, "source": inputs.source,
         "data": {"data_snapshot_id": inputs.data_snapshot_id, "snapshots": inputs.snapshots},
         "warnings": warnings, "is_synthetic": False,
     }
@@ -233,21 +288,32 @@ def record_outcomes(ledger: Ledger, inputs: Inputs) -> int:
     if inputs.current is not None:
         snap_by_fixture = dict(zip(inputs.current["fixture_id"], inputs.current["snapshot_id"],
                                    strict=True))
+    provider_observed = (
+        dict(zip(inputs.current["fixture_id"], inputs.current["observed_at_utc"], strict=True))
+        if inputs.policy == PROSPECTIVE_V2 and inputs.current is not None else {}
+    )
     history_observed = pd.Timestamp(inputs.snapshots[0]["observed_at_utc"]).to_pydatetime()
     n = 0
     for r in done.itertuples():
+        kickoff = r.kickoff_utc.to_pydatetime()
         if r.fixture_id in snap_by_fixture:  # football-data.org: real availability time
             observed = pd.Timestamp(r.result_available_utc).to_pydatetime()
+            if r.fixture_id in provider_observed:
+                if observed >= inputs.as_of:
+                    continue  # Publication-delay gate is independent of the cited observation.
+                observed = provider_observed[r.fixture_id].to_pydatetime()
+                if observed <= kickoff:
+                    continue
         else:  # openfootball: we only held it from the build's real retrieval time
             observed = history_observed
         if observed >= inputs.as_of:  # not yet usable at this run's time
             continue
         out = ledger.add_outcome(
             fixture_id=r.fixture_id, fthg=int(r.fthg), ftag=int(r.ftag), status=r.status,
-            observed_at_utc=max(observed, r.kickoff_utc.to_pydatetime()
-                                + timedelta(seconds=1)),
+            observed_at_utc=(observed if r.fixture_id in provider_observed else
+                             max(observed, kickoff + timedelta(seconds=1))),
             snapshot_id=snap_by_fixture.get(r.fixture_id), source=inputs.source,
-            kickoff_utc=r.kickoff_utc.to_pydatetime())
+            kickoff_utc=kickoff)
         n += out is not None
     return n
 

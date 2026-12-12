@@ -441,7 +441,7 @@ def _ledger(args):
 
 def _inputs(args):
     from notadegen.prospective import build_inputs
-    from notadegen.store import DB_NAME, latest_run
+    from notadegen.store import DB_NAME, read_build
     from notadegen.timeutil import utc_now
     if getattr(args, "competition", "PL") == "CL":
         from notadegen.cl.live import build_cl_inputs
@@ -449,10 +449,13 @@ def _inputs(args):
             return build_cl_inputs(data_dir(args), _store(args), utc_now())
         except FileNotFoundError as exc:
             sys.exit(str(exc))
-    run = latest_run(data_dir(args) / DB_NAME)
+    db = data_dir(args) / DB_NAME
+    if not db.exists():
+        sys.exit(f"no database at {db}; run `notadegen ingest` first")
+    tables, run = read_build(db)
     if run is None:
         sys.exit("no ingest run recorded; run `notadegen ingest`")
-    return build_inputs(load_tables(args), run, _store(args), utc_now())
+    return build_inputs(tables, run, _store(args), utc_now())
 
 
 def cmd_collect(args) -> int:
@@ -734,6 +737,10 @@ def cmd_scheduled_run(args) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # Legacy consoles and redirected streams can have a restricted encoding.
+    for stream in (sys.stdout, sys.stderr):
+        if reconfigure := getattr(stream, "reconfigure", None):
+            reconfigure(errors="backslashreplace")
     ap = argparse.ArgumentParser(prog="notadegen")
     ap.add_argument("--data-dir", default=None, help="default: $NOTADEGEN_DATA_DIR or ./data")
     sub = ap.add_subparsers(dest="cmd", required=True)

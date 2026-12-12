@@ -50,8 +50,10 @@ def test_schema_errors_are_reported_not_guessed(store, fixtures_dir):
     data["matches"][0]["score"]["fullTime"] = {"home": None, "away": None}  # FINISHED, no score
     data["matches"][1]["utcDate"] = "2030-08-17T14:00:00+02:00"  # not UTC
     data["matches"][2]["status"] = "WEIRD"
+    data["matches"][3]["homeTeam"] = None
+    data["matches"][4] = "malformed row"
     df, issues = fdo.parse_matches(data, res.snapshot, fdo.TeamReconciler(KNOWN, {}))
-    assert len(df) == 9
+    assert len(df) == 7
     errs = [i for i in issues if i.startswith("error")]
     assert any("without a full-time score" in e for e in errs)
     assert any("not UTC" in e for e in errs)
@@ -115,6 +117,28 @@ def test_merge_current_reports_conflicts(store, fixtures_dir):
     merged, issues = fdo.merge_current(hist, cur)
     assert len(merged) == len(cur)
     assert any("score conflict" in s for s in issues)
+
+
+@pytest.mark.parametrize("revision", ["score", "kickoff", "omission", "status"])
+def test_result_observation_stops_at_last_revision(store, fixtures_dir, revision):
+    res = _load(store, fixtures_dir)
+    original, _ = fdo.parse_matches(res.data, res.snapshot, fdo.TeamReconciler(KNOWN, {}))
+    middle = original.assign(observed_at_utc=pd.Timestamp("2030-10-01T10:05Z"))
+    current = original.assign(observed_at_utc=pd.Timestamp("2030-10-01T10:10Z"))
+    changed, stable = original.index[original["status"] == "played"][:2]
+    if revision == "score":
+        middle.loc[changed, "fthg"] += 1
+    elif revision == "kickoff":
+        middle.loc[changed, "kickoff_utc"] += pd.Timedelta(hours=1)
+    elif revision == "omission":
+        middle = middle.drop(changed)
+    else:
+        middle.loc[changed, "status"] = "awarded"
+    observed = fdo.continuous_result_observations(current, [middle, original])
+    assert observed.loc[changed] == current.loc[changed, "observed_at_utc"]
+    assert observed.loc[stable] == original.loc[stable, "observed_at_utc"]
+    frame = fdo.to_match_frame(current, result_observed_at=observed)
+    assert frame.loc[stable, "result_available_utc"] == observed.loc[stable]
 
 
 # --- client: credentials, caching, retries, rate limits -------------------------------------------
@@ -182,6 +206,17 @@ def test_cache_avoids_repeat_requests(store):
     c.get("competitions/PL/matches")
     again = c.get("competitions/PL/matches")
     assert again.from_cache and len(t.calls) == 1
+
+
+def test_retrieval_timestamp_captured_before_response_processing(store, monkeypatch):
+    receipt = datetime(2030, 10, 1, 10, 5, tzinfo=UTC)
+    clock = [receipt]
+    c, _ = _client(store, FakeTransport([OK]), now=lambda: clock[0])
+    monkeypatch.setattr(c.limiter, "observe",
+                        lambda _: clock.__setitem__(0, receipt + timedelta(seconds=10)))
+    result = c.get("competitions/PL/matches", use_cache=False)
+    assert result.snapshot.observed_at_utc == receipt
+    assert c.get("competitions/PL/matches").snapshot == result.snapshot
 
 
 def test_cache_ignores_synthetic_and_expired(store, fixtures_dir):

@@ -34,7 +34,7 @@ def load_frame(key: tuple) -> pd.DataFrame:
     return dd.build_frame(dd.load_tables(Path(key[0])))
 
 
-@st.cache_resource(show_spinner="Fitting models...")
+@st.cache_resource(show_spinner="Fitting models...", max_entries=16)
 def fit_cached(key: tuple, anchor_iso: str, cfg_json: str, _train: pd.DataFrame):
     return dd.fit_models(_train, pd.Timestamp(anchor_iso), json.loads(cfg_json))
 
@@ -253,52 +253,63 @@ def section_eval(base: Path, competition: str = "PL") -> None:
 
 
 # --- Sprint 2: current-fixture intelligence ------------------------------------------------------
-@st.cache_data(show_spinner="Reading current fixtures...")
-def load_inputs(key: tuple, minute: str):
+def load_inputs(key: tuple, as_of: pd.Timestamp):
     """Inputs as held now: history + latest football-data.org snapshot (if any)."""
+    from notadegen.ledger import LedgerError
     from notadegen.prospective import build_inputs
     from notadegen.snapshots import SnapshotStore
-    from notadegen.store import latest_run
-    base = Path(key[0]).parent
-    run = latest_run(Path(key[0]))
-    return build_inputs(dd.load_tables(Path(key[0])), run, SnapshotStore(base),
-                        pd.Timestamp(minute).to_pydatetime())
+    from notadegen.store import read_build
+
+    db = Path(key[0])
+    tables, run = read_build(db)
+    if run is None:
+        raise LedgerError("no ingest run recorded")
+    return build_inputs(tables, run, SnapshotStore(db.parent), as_of.to_pydatetime())
 
 
 def source_status(inputs) -> None:
+    from notadegen.ingest.football_data_org import FootballDataOrgClient
+
     if inputs.source == "openfootball-only":
         st.warning("Current-season source: **openfootball only** (no football-data.org snapshot "
-                   "yet). Add your API key and run `uv run notadegen fetch-current`.")
+                   f"yet for {inputs.competition}). Add your API key and run "
+                   f"`uv run notadegen fetch-current --competition {inputs.competition}`.")
     else:
-        snap = inputs.snapshots[-1]
-        st.info(f"Current-season source: **football-data.org**, snapshot "
-                f"`{snap['snapshot_id'][:12]}` retrieved {snap['observed_at_utc']} (UTC).")
+        url = FootballDataOrgClient.url(f"competitions/{inputs.competition}/matches")
+        snap = max((s for s in inputs.snapshots if s["source"] == url),
+                   key=lambda s: s["observed_at_utc"])
+        retrieved = pd.Timestamp(snap["observed_at_utc"])
+        st.info(f"Current-season {inputs.competition} matches from **football-data.org**, "
+                f"snapshot `{snap['snapshot_id'][:12]}` retrieved "
+                f"{retrieved:%Y-%m-%d %H:%M:%S} UTC.")
     for e in inputs.errors:
         st.error("Inputs inadequate: " + e.removeprefix("error: "))
     for w in inputs.warnings:
         st.caption("Warning: " + w.removeprefix("warning: "))
 
 
-def current_time() -> pd.Timestamp:
+def current_time(*, minute_precision: bool = True) -> pd.Timestamp:
     """Now, or NOTADEGEN_NOW for tests and demonstrations (flagged on screen)."""
     import os
     override = os.environ.get("NOTADEGEN_NOW")
     if override:
         st.warning(f"Simulated current time {override} (NOTADEGEN_NOW is set).")
         return pd.Timestamp(override).tz_convert("UTC")
-    return pd.Timestamp.now(tz="UTC").floor("min")
+    now = pd.Timestamp.now(tz="UTC")
+    return now.floor("min" if minute_precision else "us")
 
 
 def section_upcoming(key: tuple, base: Path) -> None:
     st.header("Upcoming fixtures")
-    now = current_time()
+    now = current_time(minute_precision=False)
     from notadegen.ledger import LedgerError
     try:
-        inputs = load_inputs(key, now.isoformat())
+        inputs = load_inputs(key, now)
     except LedgerError as exc:
         st.error(f"Cannot assemble current inputs: {exc}.")
         return
     df = inputs.frame
+    now = pd.Timestamp(inputs.as_of)
     source_status(inputs)
     days = st.slider("Days ahead", 1, 60, 14)
     up = intel.upcoming_table(df, now, days)
@@ -337,9 +348,12 @@ def section_upcoming(key: tuple, base: Path) -> None:
     ko_note = "" if bool(r.get("kickoff_time_known", True)) else " (time not confirmed)"
     st.caption(f"Kickoff {r['kickoff_utc']} UTC{ko_note}; season {r['season']}. "
                f"Forecast cut-off: now ({now}).")
-    anchor = now.floor("h")
+    anchor = now
     train = dd.available_before(df, anchor)
     models, warns = intel.model_configs()
+    fit_key = key + (inputs.data_snapshot_id,)
+    cfg_json = json.dumps(models, sort_keys=True)
+    fits = None
     for w in warns:
         st.warning(w)
 
@@ -351,8 +365,7 @@ def section_upcoming(key: tuple, base: Path) -> None:
         else:
             if inputs.errors:
                 st.warning(dd.OVERRIDE_WARNING)
-            fits = fit_cached(key + (now.isoformat()[:13],), anchor.isoformat(),
-                              json.dumps(models, sort_keys=True), train)
+            fits = fit_cached(fit_key, anchor.isoformat(), cfg_json, train)
             table, mats, abstained = dd.forecast(fits, fx)
             for name, why in abstained.items():
                 st.warning(f"{name} abstained: {why}")
@@ -375,25 +388,24 @@ def section_upcoming(key: tuple, base: Path) -> None:
                 c2.bar_chart(dists["home"])
                 c3.caption(f"{r['away']} goals")
                 c3.bar_chart(dists["away"])
-            reliability(base, train, fx, anchor)
+            if any(fit.model is not None for fit in fits):
+                reliability(base, train, fx, anchor)
     with tabs[1]:
         for side in ("home", "away"):
             tid, name = r[f"{side}_team_id"], r[side]
             st.markdown(f"**{name}**")
-            ft = intel.form_table(df, tid, anchor)
+            ft = intel.form_table(train, tid, anchor)
             if ft.empty:
                 st.info("No league results for this team before the cut-off.")
             else:
                 show_df(ft)
-            adj = intel.opponent_adjusted(df, tid, anchor)
+            adj = intel.opponent_adjusted(train, tid, anchor)
             if adj:
                 st.caption(f"Opponent-adjusted (last {adj['matches']} matches vs opponents' "
                            f"12-month averages): attack {adj['attack_vs_opp_avg']:+.2f} goals/"
                            f"game, defence {adj['defence_vs_opp_avg']:+.2f} (negative = "
                            "concedes less than opponents usually score).")
-        fits = fit_cached(key + (now.isoformat()[:13],), anchor.isoformat(),
-                          json.dumps(models, sort_keys=True), train)
-        h2h = intel.head_to_head(df, r["home_team_id"], r["away_team_id"], anchor)
+        h2h = intel.head_to_head(train, r["home_team_id"], r["away_team_id"], anchor)
         st.markdown("**Head-to-head (league)**")
         st.caption(intel.h2h_summary(h2h, r["home"]))
         if not h2h.empty:
@@ -409,8 +421,8 @@ def section_upcoming(key: tuple, base: Path) -> None:
                     st.caption(r[side])
                     show_df(ts)
             st.caption("Shown for context only; never used by the forecasting models.")
-        rt = intel.ratings(fits, [r["home_team_id"], r["away_team_id"]]) \
-            if not inputs.errors or st.session_state.get("force_upcoming") else pd.DataFrame()
+        rt = (intel.ratings(fits, [r["home_team_id"], r["away_team_id"]])
+              if fits is not None else pd.DataFrame())
         if inputs.errors and not st.session_state.get("force_upcoming"):
             st.caption("Model ratings are hidden while inputs are inadequate.")
         elif inputs.errors and not rt.empty:
@@ -462,8 +474,8 @@ def reliability(base: Path, train: pd.DataFrame, fx: pd.DataFrame, anchor) -> No
     r = fx.iloc[0]
     counts = dd.recent_counts(train, [r["home_team_id"], r["away_team_id"]], anchor)
     latest = train["kickoff_utc"].max()
-    st.markdown(f"- Training matches: {len(train)}; latest result used: {latest}\n"
-                f"- Recent matches (last {dd.RECENT_DAYS} days): {r['home']} "
+    st.markdown(f"- Fit input pool: {len(train)} eligible results. Latest kickoff: {latest}.\n"
+                f"- Results in the pool over the last {dd.RECENT_DAYS} days: {r['home']} "
                 f"{counts[r['home_team_id']]}, {r['away']} {counts[r['away_team_id']]}")
     for t, n in counts.items():
         if n < dd.MIN_RECENT_MATCHES:

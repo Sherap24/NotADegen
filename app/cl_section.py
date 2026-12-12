@@ -16,7 +16,7 @@ import streamlit as st
 from notadegen.cl.live import CL_MODEL_SETS
 
 
-@st.cache_resource(show_spinner="Fitting Champions League models...", ttl=900)
+@st.cache_resource(show_spinner="Fitting Champions League models...", ttl=900, max_entries=16)
 def load_view(base: str, minute: str, days: int, version: str, stamp: tuple):
     from notadegen.cl.live import cl_dashboard_view
     return cl_dashboard_view(Path(base), pd.Timestamp(minute).to_pydatetime(),
@@ -27,8 +27,12 @@ def _stamp(base: Path) -> tuple:
     """Changes when the CL inputs change, so cached views are rebuilt."""
     out = []
     for p in (base / "cl" / "cl_matches.csv", base / "cl" / "domestic_matches.csv",
-              base / "raw" / "manifest.jsonl"):
-        out.append(p.stat().st_mtime_ns if p.exists() else 0)
+              base / "raw" / "manifest.jsonl", base / "reports" / "cl_ingest.json"):
+        try:
+            stat = p.stat()
+            out.append((stat.st_ino, stat.st_mtime_ns, stat.st_size))
+        except FileNotFoundError:
+            out.append(None)
     return tuple(out)
 
 
@@ -56,8 +60,9 @@ def section_cl_upcoming(base: Path, now: pd.Timestamp, show_df, heatmap) -> None
                    "CL`.")
     else:
         snap = inputs.snapshots[1] if len(inputs.snapshots) > 1 else inputs.snapshots[-1]
-        st.info(f"Current-season source: **football-data.org**, retrieved "
+        st.info(f"Champions League source: **football-data.org**, retrieved "
                 f"{str(snap['observed_at_utc'])[:16]} UTC.")
+    st.caption(f"Model input cutoff {inputs.as_of:%Y-%m-%d %H:%M:%S} UTC.")
     for e in inputs.errors:
         st.error("Inputs inadequate: " + e.removeprefix("error: "))
     for w in inputs.warnings:
@@ -100,7 +105,9 @@ def section_cl_upcoming(base: Path, now: pd.Timestamp, show_df, heatmap) -> None
         else:
             if inputs.errors:
                 st.warning(dd.OVERRIDE_WARNING)
-            rows = view.forecasts[view.forecasts["fixture_id"] == fid]
+            rows = view.forecasts
+            if not rows.empty:
+                rows = rows[rows["fixture_id"] == fid]
             table = intel.market_table_from_rows(rows)
             if table.empty:
                 st.info("No model produced a forecast for this fixture.")

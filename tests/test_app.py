@@ -389,6 +389,150 @@ def test_app_upcoming_and_ledger_pages(monkeypatch, tmp_path, built, eval_report
     assert any("integrity verified" in s.value for s in at.success)
 
 
+def test_pl_refresh_uses_same_cutoff_for_display_and_fit(
+    monkeypatch, tmp_path, built, eval_report
+):
+    pytest.importorskip("streamlit")
+    pytest.importorskip("duckdb")
+    from functools import partial
+
+    from notadegen.ingest import football_data_org as fdo
+    from notadegen.prospective import PROSPECTIVE_V2, build_inputs
+    from notadegen.snapshots import SnapshotStore
+    from notadegen.store import DB_NAME, latest_run
+
+    write_data_dir(tmp_path, built, eval_report)
+    monkeypatch.setattr(fdo, "assess", partial(fdo.assess, expected_teams=len(TEAMS),
+                                             expected_fixtures=len(TEAMS) * (len(TEAMS) - 1)))
+    url = fdo.FootballDataOrgClient.url("competitions/PL/matches")
+    now = pd.Timestamp(NOW_SYNTH).floor("h") + pd.Timedelta(minutes=10)
+    source = dd.build_frame(built.tables)
+    matches = []
+    for i, r in enumerate(source.itertuples(), 1):
+        played = pd.notna(r.fthg)
+        matches.append({
+            "id": i, "season": {"startDate": "2030-08-10"},
+            "utcDate": r.kickoff_utc.isoformat(),
+            "status": "FINISHED" if played else "TIMED",
+            "homeTeam": {"id": TEAMS.index(r.home) + 1, "name": r.home},
+            "awayTeam": {"id": TEAMS.index(r.away) + 1, "name": r.away},
+            "score": {"fullTime": {"home": int(r.fthg), "away": int(r.ftag)}} if played else {},
+        })
+    store = SnapshotStore(tmp_path)
+
+    def save(observed):
+        # Invented provider payload in an isolated store, exercising the live-only selection.
+        return store.save(json.dumps({"competition": {"code": "PL"}, "matches": matches})
+                          .encode(), url, observed.to_pydatetime())
+
+    first = save(now - pd.Timedelta(minutes=5))
+    fits = []
+    monkeypatch.setitem(sys.modules, "dashboard_data", dd)
+    real_fit = dd.fit_models
+
+    def capture(train, anchor, configs):
+        fits.append((anchor, len(train), train["fthg"].sum()))
+        return real_fit(train, anchor, configs)
+
+    monkeypatch.setattr(dd, "fit_models", capture)
+    monkeypatch.setenv("NOTADEGEN_NOW", now.isoformat())
+    at = app_test(monkeypatch, tmp_path).run(timeout=180)
+    assert not at.exception
+    assert not at.error, [item.value for item in at.error]
+    assert fits == [(now, N_ROUNDS_PLAYED * 5, source["fthg"].sum())]
+    assert any(f"Fit input pool: {N_ROUNDS_PLAYED * 5} eligible results"
+               in item.value for item in at.markdown)
+
+    matches[0]["score"]["fullTime"]["home"] += 1
+    snap = save(now + pd.Timedelta(seconds=5))
+    later = now + pd.Timedelta(seconds=10)
+    run = latest_run(tmp_path / DB_NAME)
+    inputs = build_inputs(built.tables, run, store, later.to_pydatetime())
+    assert inputs.policy == PROSPECTIVE_V2
+    assert [s["snapshot_id"] for s in inputs.snapshots[1:]] == [
+        first.snapshot_id, snap.snapshot_id]
+    result_times = inputs.frame.set_index("fixture_id")["result_available_utc"]
+    for match_id, observation in [(1, snap), (2, first)]:
+        fixture_id = inputs.current.set_index("provider_match_id").loc[match_id, "fixture_id"]
+        assert result_times.loc[fixture_id] == observation.observed_at_utc
+    at_boundary = build_inputs(built.tables, run, store, snap.observed_at_utc)
+    assert at_boundary.snapshots[-1]["snapshot_id"] == first.snapshot_id
+    monkeypatch.setenv("NOTADEGEN_NOW", later.isoformat())
+    at.run(timeout=180)
+    assert not at.exception
+    assert fits[-1] == (later, N_ROUNDS_PLAYED * 5, source["fthg"].sum() + 1)
+    assert any(snap.snapshot_id[:12] in item.value and "PL matches" in item.value
+               and f"{snap.observed_at_utc:%Y-%m-%d %H:%M:%S} UTC" in item.value
+               for item in at.info)
+
+    bad = store.save(b"[]", url, (now + pd.Timedelta(seconds=1)).to_pydatetime())
+    inputs = build_inputs(built.tables, run, store, later.to_pydatetime())
+    assert any(bad.snapshot_id[:12] in warning for warning in inputs.warnings)
+    assert [s["snapshot_id"] for s in inputs.snapshots[1:]] == [snap.snapshot_id]
+    available = inputs.frame["result_available_utc"].dropna()
+    assert available.eq(snap.observed_at_utc).all()
+
+    read = store.read
+
+    def read_with_missing_prior(snapshot):
+        if snapshot == bad:
+            raise FileNotFoundError(snapshot.raw_path)
+        return read(snapshot)
+
+    monkeypatch.setattr(store, "read", read_with_missing_prior)
+    inputs = build_inputs(built.tables, run, store, later.to_pydatetime())
+    assert any("could not verify" in warning and bad.snapshot_id[:12] in warning
+               for warning in inputs.warnings)
+    assert inputs.frame["result_available_utc"].dropna().eq(snap.observed_at_utc).all()
+
+
+def test_pl_history_held_after_all_inputs_are_first_observed(built, store, t0):
+    from notadegen.ledger import LedgerError
+    from notadegen.prospective import build_inputs
+
+    first = store.save(b"first invented history input", "https://example.com/a",
+                       t0 + timedelta(seconds=5))
+    second = store.save(b"second invented history input", "https://example.com/b",
+                        t0 + timedelta(seconds=10))
+    store.save(store.read(first), first.source_url, t0 + timedelta(minutes=1))
+    run = built.ingest_run_row(t0)
+    run["snapshot_ids"] = json.dumps([first.snapshot_id, second.snapshot_id])
+    with pytest.raises(LedgerError, match="history"):
+        build_inputs(built.tables, run, store, second.observed_at_utc)
+    inputs = build_inputs(built.tables, run, store, t0 + timedelta(seconds=11))
+    assert inputs.snapshots[0]["observed_at_utc"] == second.observed_at_utc.isoformat()
+    run["snapshot_ids"] = json.dumps(["legacy-missing"])
+    fallback = build_inputs(built.tables, run, store, t0 + timedelta(seconds=1))
+    assert fallback.snapshots[0]["observed_at_utc"] == t0.isoformat()
+    assert any("no local observation metadata" in warning for warning in fallback.warnings)
+
+
+@pytest.mark.parametrize("competition", ["PL", "CL"])
+def test_v2_outcome_keeps_provider_observation_separate_from_availability(frame, competition):
+    from unittest.mock import Mock
+
+    from notadegen.prospective import PROSPECTIVE_V2, Inputs, record_outcomes
+
+    result = frame.loc[frame["fthg"].notna()].iloc[[0]].copy()
+    fixture_id = result.iloc[0]["fixture_id"]
+    kickoff = result.iloc[0]["kickoff_utc"]
+    observed = kickoff + pd.Timedelta(hours=2)
+    available = kickoff + pd.Timedelta(hours=3)
+    result["result_available_utc"] = available
+    current = result.assign(snapshot_id="provider", observed_at_utc=observed)
+    ledger = Mock()
+    ledger.forecasts.return_value = pd.DataFrame({"fixture_id": [fixture_id]})
+    inputs = Inputs(result, available.to_pydatetime(), "football-data.org",
+                    [{"observed_at_utc": kickoff.isoformat()}], current=current,
+                    competition=competition, policy=PROSPECTIVE_V2)
+    assert record_outcomes(ledger, inputs) == 0
+    ledger.add_outcome.assert_not_called()
+    inputs.as_of += timedelta(seconds=1)
+    assert record_outcomes(ledger, inputs) == 1
+    assert ledger.add_outcome.call_args.kwargs["observed_at_utc"] == observed
+    assert ledger.add_outcome.call_args.kwargs["snapshot_id"] == "provider"
+
+
 def test_status_summary_reads_local_files_only(tmp_path):
     import json as _json
     from datetime import UTC, datetime

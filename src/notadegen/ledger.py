@@ -45,9 +45,6 @@ MATRIX_GOALS = 10  # score matrix stored for 0..10 goals each side (rest folded 
 # A forecast's claimed time must match the real wall-clock time at which it is written.
 MAX_CLOCK_SKEW = timedelta(minutes=10)
 RESERVED = {"kind", "schema", "seq", "prev_hash", "record_hash", "recorded_at_utc"}
-# A lock older than this is left over from a killed process: one append holds it for
-# milliseconds. Age is used instead of a pid check because Windows has no safe probe.
-STALE_LOCK = timedelta(minutes=10)
 
 
 def reason_code(reason: str) -> str:
@@ -110,7 +107,8 @@ class Ledger:
     # In-process cache of the parsed, verified file keyed by (size, mtime_ns): any change to the
     # file by anyone forces a full re-read and re-verification.
     _cache: tuple | None = field(default=None, init=False, repr=False, compare=False)
-    stale_lock_taken_over: bool = field(default=False, init=False, compare=False)
+    _backup_cache: dict[Path, tuple] = field(default_factory=dict, init=False, repr=False,
+                                             compare=False)
 
     def __post_init__(self):
         self.path = Path(self.path)
@@ -130,15 +128,6 @@ class Ledger:
                 fd = os.open(self.lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
                 break
             except FileExistsError:
-                try:
-                    age = time.time() - self.lock_path.stat().st_mtime
-                except FileNotFoundError:
-                    continue
-                if age > STALE_LOCK.total_seconds():
-                    # left by a killed run; remove it and retry (O_EXCL arbitrates races)
-                    self.lock_path.unlink(missing_ok=True)
-                    self.stale_lock_taken_over = True
-                    continue
                 if time.monotonic() > deadline:
                     raise LedgerError(
                         f"ledger is locked by another run ({self.lock_path}); if no run is "
@@ -166,11 +155,20 @@ class Ledger:
         if self._cache is not None and self._cache[0] == stat:
             return list(self._cache[1])
         out = []
-        for i, line in enumerate(self.path.read_text(encoding="utf-8").splitlines()):
+        try:
+            data = self.path.read_text(encoding="utf-8")
+        except UnicodeDecodeError as exc:
+            raise LedgerError("ledger is not valid UTF-8 (torn write?)") from exc
+        if data and not data.endswith("\n"):
+            raise LedgerError("last line has no newline (torn write or not valid JSON)")
+        for i, line in enumerate(data.splitlines()):
             if not line.strip():
                 continue
             try:
-                out.append(json.loads(line))
+                record = json.loads(line)
+                if not isinstance(record, dict):
+                    raise LedgerError(f"line {i + 1} is not a JSON object")
+                out.append(record)
             except json.JSONDecodeError as exc:
                 raise LedgerError(f"line {i + 1} is not valid JSON (torn write?)") from exc
         self._cache = (stat, out, None)
@@ -193,36 +191,114 @@ class Ledger:
             body = {k: v for k, v in r.items() if k != "record_hash"}
             if r.get("seq") != i or r.get("prev_hash") != prev:
                 return False, f"chain broken at line {i + 1} (sequence or previous hash)", prev
-            if _hash(prev, body) != r.get("record_hash"):
+            try:
+                expected = _hash(prev, body)
+            except ValueError:
+                return False, f"record at line {i + 1} is not canonical JSON", prev
+            if expected != r.get("record_hash"):
                 return False, f"record at line {i + 1} was modified", prev
             prev = r["record_hash"]
         if stat is not None and self._cache is not None and self._cache[0] == stat:
             self._cache = (stat, self._cache[1], prev)  # verified: remember the head
         return True, "ok", prev
 
+    def _backup_dirs(self) -> list[Path]:
+        # The CLI and scheduler share this layout. Standalone ledgers have no implicit backups.
+        if self.path.name != "forecasts.jsonl" or self.path.parent.name != "ledger":
+            return []
+        extra = os.environ.get("NOTADEGEN_BACKUP_DIR")
+        return [self.path.parent.parent / "backups"] + ([Path(extra)] if extra else [])
+
+    def _check_backup_continuity(self, directories: list[Path]) -> set[Path]:
+        """Under the append lock, require every verified backup to be a ledger prefix."""
+        records = self.records()
+        present = self.path.exists()
+        invalid = set()
+        verified = set()
+        observed = {}
+        for directory in directories:
+            try:
+                candidates = [p for p in directory.iterdir() if p.match("forecasts-*.jsonl")]
+            except (FileNotFoundError, NotADirectoryError):
+                continue
+            except OSError as exc:
+                raise LedgerError(f"cannot inspect backup directory {directory}: {exc}") from exc
+            for path in candidates:
+                try:
+                    candidate = Ledger(path)
+                    stat = candidate._stat()
+                    if stat is None:
+                        continue
+                    cached = self._backup_cache.get(path)
+                    if cached is not None and cached[0] == stat:
+                        _, ok, count, head = cached
+                    else:
+                        ok, _, head = candidate.verify()
+                        count = len(candidate.records()) if ok else None
+                        if candidate._stat() != stat:
+                            raise LedgerError(f"backup changed during verification: {path}")
+                    observed[path] = (stat, ok, count, head)
+                except OSError as exc:
+                    raise LedgerError(f"cannot inspect backup {path}: {exc}") from exc
+                if not ok:
+                    invalid.add(path)
+                    continue
+                verified.add(path)
+                if (not present or count > len(records)
+                        or (count and records[count - 1]["record_hash"] != head)):
+                    raise LedgerError(f"ledger is missing or is not an extension of backup {path}")
+        self._backup_cache = observed
+        if invalid and not verified:
+            raise LedgerError("backup files exist but none passed ledger verification")
+        return invalid
+
+    def _verify_for_write(self, directories: list[Path]) -> tuple[str, set[Path]]:
+        ok, msg, head = self.verify()
+        if not ok:
+            raise LedgerError(f"ledger failed verification, refusing to write: {msg}")
+        return head, self._check_backup_continuity(directories)
+
     # -- writing -----------------------------------------------------------------------------
-    def _append(self, kind: str, body: dict, check: Callable[[], None] | None = None) -> dict:
+    def _append(self, kind: str, body: dict,
+                prepare: Callable[[dict], dict | None] | None = None,
+                check_clock: Callable[[datetime], None] | None = None) -> dict | None:
         bad = RESERVED & set(body)
         if bad:
             raise LedgerError(f"reserved fields in record: {sorted(bad)}")
         with self._locked():
-            ok, msg, head = self.verify()
-            if not ok:
-                raise LedgerError(f"ledger failed verification, refusing to append: {msg}")
-            if check is not None:
-                check()  # duplicate checks run under the lock
+            head, _ = self._verify_for_write(self._backup_dirs())
+            if prepare is not None:
+                body = prepare(body)
+                if body is None:
+                    return None
             n = len(self.records())
+            prior = self._stat()
+            recorded = require_utc(self.clock())
+            if check_clock is not None:
+                check_clock(recorded)
             full = {**body, "kind": kind, "schema": LEDGER_SCHEMA, "seq": n, "prev_hash": head,
-                    "recorded_at_utc": require_utc(self.clock())}
+                    "recorded_at_utc": recorded}
             rec = {**full, "record_hash": _hash(head, full)}
             line = (_canonical(rec) + "\n").encode("utf-8")
-            prior = self._stat()
-            fd = os.open(self.path, os.O_WRONLY | os.O_APPEND | os.O_CREAT)
+            flags = os.O_WRONLY | os.O_APPEND | getattr(os, "O_BINARY", 0)
+            if prior is None:
+                flags |= os.O_CREAT | os.O_EXCL
+            fd = os.open(self.path, flags)
+            rejected = False
             try:
-                os.write(fd, line)  # one write call per record
+                if check_clock is not None:
+                    try:
+                        check_clock(require_utc(self.clock()))
+                    except (LedgerError, ValueError):
+                        rejected = True
+                        raise
+                if os.write(fd, line) != len(line):
+                    raise LedgerError("short ledger write; verify the ledger before recovery")
                 os.fsync(fd)
             finally:
                 os.close(fd)
+                if rejected and prior is None:
+                    self.path.unlink()
             written = json.loads(line)
             stat = self._stat()
             if self._cache is not None and prior is not None and self._cache[0] == prior \
@@ -262,15 +338,18 @@ class Ledger:
             raise LedgerError(f"forecast record missing {missing}")
         ft = require_utc(pd.Timestamp(rec["forecast_time_utc"]).to_pydatetime())
         ko = require_utc(pd.Timestamp(rec["kickoff_utc"]).to_pydatetime())
-        now = require_utc(self.clock())
         if not ft < ko:
             raise LedgerError("a forecast must be made strictly before kickoff")
-        if not now < ko:
-            raise LedgerError("the ledger clock is at or after kickoff")
-        if abs(now - ft) > MAX_CLOCK_SKEW:
-            raise LedgerError(f"forecast time {ft.isoformat()} differs from the real time "
-                              f"{now.isoformat()} by more than {MAX_CLOCK_SKEW}: back-dated "
-                              "or future-dated forecasts are not prospective")
+
+        def check_clock(now):
+            if not now < ko:
+                raise LedgerError("the ledger clock is at or after kickoff")
+            if abs(now - ft) > MAX_CLOCK_SKEW:
+                raise LedgerError(f"forecast time {ft.isoformat()} differs from the real time "
+                                  f"{now.isoformat()} by more than {MAX_CLOCK_SKEW}: back-dated "
+                                  "or future-dated forecasts are not prospective")
+
+        check_clock(require_utc(self.clock()))
         if rec.get("is_synthetic"):
             raise LedgerError("synthetic inputs cannot enter the prospective ledger")
         for s in rec["data"].get("snapshots", []):
@@ -282,30 +361,41 @@ class Ledger:
         key = (rec["fixture_id"], rec["model"], rec["model_version"], rec["horizon"],
                rec["kickoff_utc"])
 
-        def check():
+        def prepare(body):
+            if body["abstained"]:
+                reasons = tuple(reason_code(x) for x in body.get("abstain_reasons") or ())
+                if (*key, reasons) in self._abstention_keys():
+                    return None
             if key in self.existing_keys():
                 raise LedgerError(f"already recorded: {key}")
-        reasons = tuple(reason_code(x) for x in rec.get("abstain_reasons") or ())
-        if rec["abstained"] and (*key, reasons) in self._abstention_keys():
-            return None  # the same abstention is already on record
-        return self._append("forecast", rec, check)
+            return body
+
+        return self._append("forecast", rec, prepare, check_clock)
 
     def add_outcome(self, *, fixture_id: str, fthg: int, ftag: int, status: str,
                     observed_at_utc: datetime, snapshot_id: str | None, source: str,
                     kickoff_utc: datetime) -> dict | None:
-        """Append a final result. Skips an identical latest outcome (idempotent)."""
+        """Append a final result, skipping stale observations and identical outcomes."""
         obs = require_utc(observed_at_utc)
-        if not obs > require_utc(kickoff_utc):
+        kickoff = require_utc(kickoff_utc)
+        if not obs > kickoff:
             raise LedgerError("an outcome must be observed after kickoff")
         if obs > require_utc(self.clock()) + MAX_CLOCK_SKEW:
             raise LedgerError("an outcome cannot be observed in the future")
-        latest = self.outcomes().get(fixture_id)
-        if latest and (latest["fthg"], latest["ftag"], latest["status"]) == (fthg, ftag, status):
-            return None
+        def prepare(body):
+            latest = self.outcomes().get(fixture_id)
+            if latest:
+                if obs < pd.Timestamp(latest.get("observed_at_utc")):
+                    return None
+                if (latest["fthg"], latest["ftag"], latest["status"],
+                        pd.Timestamp(latest.get("kickoff_utc"))) == (fthg, ftag, status, kickoff):
+                    return None
+            return {**body, "correction": latest is not None}
+
         return self._append("outcome", {
             "fixture_id": fixture_id, "fthg": int(fthg), "ftag": int(ftag), "status": status,
             "observed_at_utc": obs, "snapshot_id": snapshot_id, "source": source,
-            "kickoff_utc": require_utc(kickoff_utc), "correction": latest is not None})
+            "kickoff_utc": kickoff}, prepare)
 
     # -- views -------------------------------------------------------------------------------
     def forecasts(self) -> pd.DataFrame:
@@ -322,7 +412,7 @@ class Ledger:
         df = pd.DataFrame(flat)
         for c in ("kickoff_utc", "forecast_time_utc", "recorded_at_utc"):
             if c in df:
-                df[c] = pd.to_datetime(df[c], utc=True)
+                df[c] = pd.to_datetime(df[c], utc=True, format="ISO8601")
         return df
 
     def outcomes(self) -> dict[str, dict]:
@@ -337,23 +427,24 @@ class Ledger:
         f = self.forecasts()
         if f.empty:
             return f
-        f = f[~f["abstained"].astype(bool)].copy()
+        recorded = f.get("recorded_at_utc")
+        if recorded is None:
+            return f.iloc[:0]
+        on_time = (recorded < f["kickoff_utc"]) & (f["forecast_time_utc"] < f["kickoff_utc"])
+        f = f[~f["abstained"].astype(bool) & on_time].copy()
         oc = self.outcomes()
         f["fthg"] = f["fixture_id"].map(lambda x: oc.get(x, {}).get("fthg"))
         f["ftag"] = f["fixture_id"].map(lambda x: oc.get(x, {}).get("ftag"))
         played_ko = f["fixture_id"].map(lambda x: oc.get(x, {}).get("kickoff_utc"))
         # A forecast made for a kickoff that was later moved is void, not scored.
-        same = pd.to_datetime(played_ko, utc=True) == f["kickoff_utc"]
+        same = pd.to_datetime(played_ko, utc=True, format="ISO8601") == f["kickoff_utc"]
         f = f[f["fthg"].notna() & same].copy()
         if f.empty:
             return f
-        recs = {(r["fixture_id"], r["model"], r["model_version"], r["horizon"],
-                 pd.Timestamp(r["kickoff_utc"])): r
-                for r in self.records() if r["kind"] == "forecast" and not r["abstained"]}
+        recs = {r["seq"]: r for r in self.records() if r["kind"] == "forecast"}
         exact = []
         for row in f.itertuples():
-            m = recs[(row.fixture_id, row.model, row.model_version, row.horizon,
-                      row.kickoff_utc)]["score_matrix"]
+            m = recs[row.seq]["score_matrix"]
             g = len(m) - 1
             exact.append(m[min(int(row.fthg), g)][min(int(row.ftag), g)])
         f["p_score_actual"] = exact

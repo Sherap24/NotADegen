@@ -33,6 +33,20 @@ def test_duckdb_round_trip_preserves_tables(store, t0, tmp_path):
     assert len(read_tables(db)["fixture"]) == len(res.tables["fixture"])
 
 
+def test_live_build_returns_metadata_of_last_commit_even_with_older_start(store, t0, tmp_path):
+    from notadegen.store import read_build
+
+    db = tmp_path / DB_NAME
+    res = build(_pairs(store, t0, OLD_LAYOUT, JS))
+    later_start = res.ingest_run_row(t0 + pd.Timedelta(minutes=1))
+    earlier_start = res.ingest_run_row(t0)
+    write_build(db, res, later_start)
+    write_build(db, res, earlier_start)
+    tables, run = read_build(db)
+    assert run["run_id"] == earlier_start["run_id"]
+    assert len(tables["fixture"]) == len(res.tables["fixture"])
+
+
 def _fake_repos(tmp_path):
     eng = tmp_path / "england" / "2030-31"
     eng.mkdir(parents=True)

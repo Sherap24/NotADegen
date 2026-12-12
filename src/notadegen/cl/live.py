@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -42,6 +43,7 @@ from notadegen.cl.build import (
     CL_COLUMNS,
     COMPETITION_KEY,
     _assign_ties,
+    content_hash,
     load_frame,
     team_key,
 )
@@ -49,6 +51,7 @@ from notadegen.cl.source import CL_KICKOFF_TZ
 from notadegen.ingest import football_data_org as fdo
 from notadegen.ingest.openfootball import normalize_team_name
 from notadegen.ledger import LedgerError
+from notadegen.prospective import PROSPECTIVE_V2, Inputs
 from notadegen.snapshots import Snapshot, SnapshotStore
 from notadegen.timeutil import require_utc
 
@@ -121,17 +124,18 @@ def load_history(data_dir: Path, store: SnapshotStore | None = None
     frame = load_frame(path)
     rep_path = Path(data_dir) / "reports" / "cl_ingest.json"
     held = None
-    content = None
+    content = content_hash(frame)
     if rep_path.exists():
         rep = json.loads(rep_path.read_text(encoding="utf-8"))
-        content = rep.get("content_hash")
+        if rep.get("content_hash") != content:
+            raise LedgerError("the CL history does not match its ingest report; rerun cl-ingest")
         wanted = set(rep.get("snapshot_ids") or [])
         if store is not None and wanted:
             obs = [s.observed_at_utc for s in store.list() if s.snapshot_id in wanted]
             held = max(obs) if obs else None
     if held is None:
         held = datetime.fromtimestamp(path.stat().st_mtime, UTC)
-    entry = {"snapshot_id": content or "cl-history-unhashed",
+    entry = {"snapshot_id": content,
              "source": "openfootball/champions-league (CC0) build",
              "observed_at_utc": require_utc(held).isoformat()}
     return frame, entry
@@ -522,9 +526,13 @@ def parse_held(store: SnapshotStore, history: pd.DataFrame, as_of: datetime, *,
 
 
 # --- prospective inputs ---------------------------------------------------------------------
+@dataclass
+class ClInputs(Inputs):
+    domestic_content: bytes | None = field(default=None, repr=False)
+
+
 def build_cl_inputs(data_dir: Path, store: SnapshotStore, as_of: datetime):
     """Inputs for CL forecasts held at ``as_of`` (same contract as ``prospective.build_inputs``)."""
-    from notadegen.prospective import Inputs
     as_of = require_utc(as_of)
     history, held = load_history(data_dir, store)
     if not pd.Timestamp(held["observed_at_utc"]) < pd.Timestamp(as_of):
@@ -538,29 +546,68 @@ def build_cl_inputs(data_dir: Path, store: SnapshotStore, as_of: datetime):
         warnings.append("no football-data.org CL snapshot: the history has no current-season "
                         "fixtures, so nothing can be forecast")
     else:
-        snap, parsed, issues, _rec, std, tsnap = got
+        snap, parsed, issues, rec, std, tsnap = got
         a = fdo.assess(parsed, issues, as_of, profile=fdo.PROFILES[CODE])
         errors += a.errors
         warnings += a.warnings
         cur, tie_issues = to_cl_frame(parsed)
+        snaps.append({"snapshot_id": snap.snapshot_id, "source": snap.source_url,
+                      "observed_at_utc": snap.observed_at_utc.isoformat()})
+        if not parsed.empty:
+            def score_observations(rows):
+                return rows.rename(columns={"ft90_h": "fthg", "ft90_a": "ftag"})
+
+            def prior_matches():
+                prior = sorted(
+                    (s for s in store.list() if s.source_url == snap.source_url
+                     and not s.is_synthetic and s.observed_at_utc < snap.observed_at_utc),
+                    key=lambda s: s.observed_at_utc, reverse=True)
+                for older in prior:
+                    try:
+                        rows, prior_issues = parse_cl_matches(
+                            json.loads(store.read(older)), older, rec)
+                        if any(issue.startswith("error:") for issue in prior_issues):
+                            raise fdo.SchemaError("archived matches contain parse errors")
+                    except (OSError, RuntimeError, fdo.SchemaError, json.JSONDecodeError):
+                        warnings.append("warning: archived CL snapshot unavailable or invalid; "
+                                        "using only newer verified result observations")
+                        break
+                    snaps.append({"snapshot_id": older.snapshot_id, "source": older.source_url,
+                                  "observed_at_utc": older.observed_at_utc.isoformat()})
+                    yield score_observations(rows)
+
+            first_held = fdo.continuous_result_observations(
+                score_observations(parsed), prior_matches())
+            first_held = first_held.fillna(parsed["observed_at_utc"])
+            available = pd.concat([cur["kickoff_utc"] + PUBLICATION_DELAY, first_held],
+                                  axis=1).max(axis=1)
+            cur["result_available_utc"] = available.where(cur["fthg"].notna())
         for m in tie_issues:
             (errors if m.startswith("error") else warnings).append(m)
         frame, merge_issues = merge_cl(history, cur)
         for m in merge_issues:
             (errors if m.startswith("error") else warnings).append(m)
-        snaps.append({"snapshot_id": snap.snapshot_id, "source": snap.source_url,
-                      "observed_at_utc": snap.observed_at_utc.isoformat()})
         if tsnap is not None:
             snaps.append({"snapshot_id": tsnap.snapshot_id, "source": tsnap.source_url,
                           "observed_at_utc": tsnap.observed_at_utc.isoformat()})
         source = fdo.PROVIDER
     dom = Path(data_dir) / "cl" / "domestic_matches.csv"
-    if dom.exists():  # provenance of the CL v2 elo_global input (a derived file, not a snapshot)
-        mtime = datetime.fromtimestamp(dom.stat().st_mtime, UTC)
-        if mtime < as_of:
-            snaps.append({"snapshot_id": "sha256:" + hashlib.sha256(dom.read_bytes()).hexdigest(),
-                          "source": "derived:cl/domestic_matches.csv (cl-ingest-domestic)",
-                          "observed_at_utc": mtime.isoformat()})
+    domestic_content = None
+    try:
+        with dom.open("rb") as file:
+            before = os.fstat(file.fileno())
+            mtime = datetime.fromtimestamp(before.st_mtime, UTC)
+            if mtime < as_of:
+                content = file.read()
+                after = os.fstat(file.fileno())
+                if (before.st_mtime_ns == after.st_mtime_ns
+                        and before.st_size == after.st_size == len(content)):
+                    domestic_content = content
+                    snaps.append({"snapshot_id": "sha256:" + hashlib.sha256(content).hexdigest(),
+                                  "source": "derived:cl/domestic_matches.csv (cl-ingest-domestic)",
+                                  "observed_at_utc": mtime.isoformat()})
+    except FileNotFoundError:
+        pass
     newest = frame["season"].max()
     season = frame[frame["season"] == newest]
     ko = season["kickoff_utc"]
@@ -582,8 +629,8 @@ def build_cl_inputs(data_dir: Path, store: SnapshotStore, as_of: datetime):
     if len(unknown90):
         warnings.append(f"warning: {len(unknown90)} finished CL matches have no 90-minute "
                         "score and are left out of the training data")
-    return Inputs(frame, as_of, source, snaps, errors, warnings, parsed, std,
-                  competition=CODE)
+    return ClInputs(frame, as_of, source, snaps, errors, warnings, parsed, std,
+                    competition=CODE, policy=PROSPECTIVE_V2, domestic_content=domestic_content)
 
 
 def load_cl_model_sets() -> dict[str, dict]:
@@ -591,11 +638,23 @@ def load_cl_model_sets() -> dict[str, dict]:
     return load_model_sets(CL_MODEL_SETS)
 
 
-def collect_cl(ledger, inputs) -> dict:
+def _live_model(inputs: ClInputs, cfg: dict):
+    from notadegen.cl.global_elo import DomesticDataMissing, build_global_elo
+    from notadegen.cl.models import build_cl_live_model
+
+    if cfg["model"] == "elo_global":
+        if inputs.domestic_content is None:
+            raise DomesticDataMissing("elo_global: no stable domestic build held before cutoff. "
+                                      "Run cl-ingest-domestic before forecasting.")
+        return build_global_elo(cfg, domestic_content=inputs.domestic_content)
+    return build_cl_live_model(cfg)
+
+
+def collect_cl(ledger, inputs: ClInputs) -> dict:
     from notadegen.cl.evaluate import cl_code_fingerprint
-    from notadegen.cl.models import build_cl_model
     from notadegen.prospective import collect
-    return collect(ledger, inputs, load_cl_model_sets(), builder=build_cl_model,
+    return collect(ledger, inputs, load_cl_model_sets(),
+                   builder=lambda cfg: _live_model(inputs, cfg),
                    fingerprint=cl_code_fingerprint)
 
 
@@ -622,7 +681,7 @@ def cl_dashboard_view(data_dir: Path, as_of: datetime, *, days_ahead: int = 14,
     knockout qualification probabilities and the data assessment (``view.inputs.errors`` /
     ``.warnings``: forecasts are still computed when inputs are inadequate; the caller must
     show the abstention reasons). Reads local files only."""
-    from notadegen.cl.models import NEUTRAL_AWARE, build_cl_live_model
+    from notadegen.cl.models import NEUTRAL_AWARE
     from notadegen.evaluation.walkforward import prediction_rows
     from notadegen.matches import available_before
     from notadegen.prospective import OUTCOME_COLUMNS, upcoming
@@ -631,16 +690,16 @@ def cl_dashboard_view(data_dir: Path, as_of: datetime, *, days_ahead: int = 14,
     inputs = build_cl_inputs(data_dir, store, as_of)
     doc = load_cl_model_sets()[version]
     now = pd.Timestamp(inputs.as_of)
-    up = upcoming(inputs)
-    up = up[up["kickoff_utc"] <= now + pd.Timedelta(days=days_ahead)].reset_index(drop=True)
+    eligible = upcoming(inputs)
+    up = eligible[eligible["kickoff_utc"] <= now + pd.Timedelta(days=days_ahead)]
+    up = up.reset_index(drop=True)
     view = ClView(inputs, up, pd.DataFrame(), version=version, config_hash=doc["config_hash"])
     if up.empty:
         return view
     # Fixtures whose tie needs both legs: also forecast the not-yet-played sibling legs.
     season = inputs.frame[inputs.frame["season"] == inputs.frame["season"].max()]
     tie_ids = set(up["tie_id"].dropna())
-    ko_future = season[season["tie_id"].isin(tie_ids) & season["fthg"].isna()
-                       & season["kickoff_utc"].notna() & (season["kickoff_utc"] > now)]
+    ko_future = eligible[eligible["tie_id"].isin(tie_ids)]
     targets = pd.concat([up, ko_future]).drop_duplicates("fixture_id").reset_index(drop=True)
     train = available_before(inputs.frame, now)
     blind = targets.drop(columns=[c for c in OUTCOME_COLUMNS if c in targets])
@@ -657,7 +716,7 @@ def cl_dashboard_view(data_dir: Path, as_of: datetime, *, days_ahead: int = 14,
             continue
         tk = targets[keep].reset_index(drop=True)
         try:
-            model = build_cl_live_model(cfg).fit(train, now)
+            model = _live_model(inputs, cfg).fit(train, now)
             m = model.predict_matrix(blind[keep].reset_index(drop=True))
         except (ValueError, FloatingPointError) as exc:
             view.model_errors[name] = str(exc)
@@ -671,12 +730,12 @@ def cl_dashboard_view(data_dir: Path, as_of: datetime, *, days_ahead: int = 14,
         view.forecasts = allp[allp["fixture_id"].isin(set(up["fixture_id"]))].reset_index(
             drop=True)
     view.ties = tie_table(season, view.matrices, [c.get("label", c["model"])
-                                                  for c in doc["models"]], tie_ids)
+                                                  for c in doc["models"]], tie_ids, as_of=now)
     return view
 
 
 def tie_table(season: pd.DataFrame, matrices: dict, models: list[str],
-              tie_ids: set) -> pd.DataFrame:
+              tie_ids: set, *, as_of: pd.Timestamp | None = None) -> pd.DataFrame:
     """P(advance) per model for undecided knockout ties and the final."""
     from notadegen.cl.ties import p_advance, p_win_single
     out = []
@@ -688,13 +747,33 @@ def tie_table(season: pd.DataFrame, matrices: dict, models: list[str],
         row = {"tie_id": tid, "round": first["round"], "stage": first["stage"],
                "club_a": first["home"], "club_b": first["away"], "legs": len(legs),
                "leg1_score": None, "note": None}
-        hk, ak = ("home_team_id", "away_team_id") if "home_team_id" in legs else ("home", "away")
-        if len(legs) == 2 and (legs.iloc[1][hk] != first[ak] or legs.iloc[1][ak] != first[hk]):
-            row["note"] = "legs do not mirror each other; not computed"
+        final = first["stage"] == "final"
+        expected_legs = 1 if final else 2
+        if len(legs) != expected_legs or legs["stage"].nunique() != 1:
+            row["note"] = f"expected {expected_legs} fixture(s), held {len(legs)}"
             out.append(row)
             continue
-        if len(legs) > 2:
-            row["note"] = f"{len(legs)} matches share this tie; not computed"
+        if final and not first.get("neutral", False):
+            row["note"] = "neutral final not established"
+            out.append(row)
+            continue
+        if as_of is not None:
+            scored = legs["fthg"].notna() & legs["ftag"].notna()
+            result_held = legs["result_available_utc"].lt(as_of)
+            future = legs["kickoff_utc"].gt(as_of)
+            if "kickoff_time_known" in legs:
+                future &= legs["kickoff_time_known"].eq(True)
+            if not ((scored & result_held) | (~scored & future)).all():
+                row["note"] = "tie result or future kickoff not established at cutoff"
+                out.append(row)
+                continue
+        hk, ak = ("home_team_id", "away_team_id") if "home_team_id" in legs else ("home", "away")
+        if len(legs) == 2 and legs["kickoff_utc"].nunique() != 2:
+            row["note"] = "two distinct leg kickoffs are required"
+            out.append(row)
+            continue
+        if len(legs) == 2 and (legs.iloc[1][hk] != first[ak] or legs.iloc[1][ak] != first[hk]):
+            row["note"] = "legs do not mirror each other; not computed"
             out.append(row)
             continue
         for name in models:
@@ -714,6 +793,8 @@ def tie_table(season: pd.DataFrame, matrices: dict, models: list[str],
                     if m1 is not None and m2 is not None:
                         p = p_advance(m1, m2)
             row[f"p_advance_a::{name}"] = p
+        if all(pd.isna(row[f"p_advance_a::{name}"]) for name in models):
+            row["note"] = "eligible forecasts for the remaining fixtures are unavailable"
         out.append(row)
     return pd.DataFrame(out)
 

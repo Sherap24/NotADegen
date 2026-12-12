@@ -157,6 +157,40 @@ def test_inputs_refuse_history_held_after_forecast_time(data):
         live.build_cl_inputs(data, SnapshotStore(data), datetime(2000, 1, 1, tzinfo=UTC))
 
 
+def test_cl_rejects_history_from_a_different_build_than_its_report(data):
+    from notadegen.ledger import LedgerError
+
+    reports = data / "reports"
+    reports.mkdir()
+    (reports / "cl_ingest.json").write_text(json.dumps({"content_hash": "older-build"}),
+                                           encoding="utf-8")
+    with pytest.raises(LedgerError, match="does not match"):
+        live.build_cl_inputs(data, SnapshotStore(data), AS_OF)
+
+
+def test_cl_refresh_preserves_observation_of_unchanged_result(data):
+    store = SnapshotStore(data)
+    newer = AS_OF - timedelta(minutes=1)
+    latest = store.save((FX / "football_data_org_cl_matches_synthetic.json").read_bytes(),
+                        live.matches_url(), newer)
+    inputs = live.build_cl_inputs(data, store, AS_OF)
+    played = inputs.frame.loc[inputs.frame["season"].eq("2030/31") & inputs.frame.fthg.notna()]
+    assert played.result_available_utc.max() == pd.Timestamp(OBSERVED)
+    entries = [s for s in inputs.snapshots if s["snapshot_id"] == latest.snapshot_id]
+    assert {s["observed_at_utc"] for s in entries} == {OBSERVED.isoformat(), newer.isoformat()}
+
+
+def test_cl_missing_archived_payload_keeps_latest_verified_snapshot(data):
+    store = SnapshotStore(data)
+    archived = store.save(b'{"matches":[]}', live.matches_url(), OBSERVED - timedelta(hours=1))
+    (store.root / archived.raw_path).chmod(0o644)
+    (store.root / archived.raw_path).unlink()
+    inputs = live.build_cl_inputs(data, store, AS_OF)
+    assert not inputs.errors
+    assert any("archived CL snapshot unavailable" in warning for warning in inputs.warnings)
+    assert archived.snapshot_id not in {s["snapshot_id"] for s in inputs.snapshots}
+
+
 def test_collect_cl_into_ledger_and_outcomes(data, monkeypatch):
     # No domestic file in this data folder: CL v2's elo_global must abstain, not crash.
     monkeypatch.setenv("NOTADEGEN_DATA_DIR", str(data))
@@ -252,6 +286,22 @@ def test_tie_table_uses_leg1_score():
     assert t.iloc[0]["leg1_score"] == "3-0" and t.iloc[0]["p_advance_a::m"] == 1.0
 
 
+def test_tie_table_projects_both_future_legs():
+    kickoff = pd.to_datetime(["2031-03-03 20:00", "2031-03-11 20:00"], utc=True)
+    season = pd.DataFrame({
+        "tie_id": ["t", "t"], "round": ["Round of 16"] * 2, "stage": ["knockout"] * 2,
+        "home": ["A", "B"], "away": ["B", "A"], "fixture_id": ["f1", "f2"],
+        "kickoff_utc": kickoff, "result_available_utc": pd.to_datetime([None, None], utc=True),
+        "fthg": [np.nan, np.nan], "ftag": [np.nan, np.nan]})
+    matrices = {("f1", "m"): _point(2, 0), ("f2", "m"): _point(1, 0)}
+    cutoff = kickoff[0] - pd.Timedelta(days=1)
+    row = live.tie_table(season, matrices, ["m"], {"t"}, as_of=cutoff).iloc[0]
+    assert row["p_advance_a::m"] == 1.0
+    del matrices[("f2", "m")]
+    row = live.tie_table(season, matrices, ["m"], {"t"}, as_of=cutoff).iloc[0]
+    assert row["note"] and pd.isna(row["p_advance_a::m"])
+
+
 def test_tie_table_refuses_legs_that_do_not_mirror():
     season = pd.DataFrame({
         "tie_id": ["t", "t"], "round": ["Round of 16"] * 2, "stage": ["knockout"] * 2,
@@ -260,6 +310,57 @@ def test_tie_table_refuses_legs_that_do_not_mirror():
         "fthg": [3.0, np.nan], "ftag": [0.0, np.nan]})
     t = live.tie_table(season, {("f2", "m"): _point(2, 0)}, ["m"], {"t"})
     assert "mirror" in t.iloc[0]["note"] and "p_advance_a::m" not in t
+
+
+@pytest.mark.parametrize("stage", ["playoff", "knockout", "final"])
+def test_single_fixture_qualification_requires_final(stage):
+    season = pd.DataFrame({
+        "tie_id": ["t"], "round": ["Round"], "stage": [stage], "neutral": [True],
+        "home": ["A"], "away": ["B"], "fixture_id": ["f1"],
+        "kickoff_utc": pd.to_datetime(["2031-03-03 20:00"], utc=True),
+        "fthg": [np.nan], "ftag": [np.nan]})
+    row = live.tie_table(season, {("f1", "m"): _point(2, 0)}, ["m"], {"t"}).iloc[0]
+    if stage == "final":
+        assert row["p_advance_a::m"] == 1.0
+    else:
+        assert row["note"] and "p_advance_a::m" not in row
+
+
+def test_tie_table_waits_for_first_leg_availability():
+    season = pd.DataFrame({
+        "tie_id": ["t", "t"], "round": ["Round of 16"] * 2, "stage": ["knockout"] * 2,
+        "home": ["A", "B"], "away": ["B", "A"], "fixture_id": ["f1", "f2"],
+        "kickoff_utc": pd.to_datetime(["2031-03-03 20:00", "2031-03-11 20:00"], utc=True),
+        "result_available_utc": pd.to_datetime(["2031-03-03 23:00", None], utc=True),
+        "fthg": [3.0, np.nan], "ftag": [0.0, np.nan]})
+    matrices = {("f2", "m"): _point(2, 0)}
+    cutoff = pd.Timestamp("2031-03-03 23:00", tz="UTC")
+    held = live.tie_table(season, matrices, ["m"], {"t"}, as_of=cutoff).iloc[0]
+    assert held["note"] and "p_advance_a::m" not in held
+    row = live.tie_table(season, matrices, ["m"], {"t"},
+                         as_of=cutoff + pd.Timedelta(seconds=1)).iloc[0]
+    assert row["p_advance_a::m"] == 1.0
+
+
+def test_domestic_model_is_bound_to_captured_bytes(data):
+    import hashlib
+    import os
+
+    from notadegen.cl.global_elo import DomesticDataMissing
+
+    path = data / "cl" / "domestic_matches.csv"
+    path.write_bytes(b"original bytes")
+    os.utime(path, (OBSERVED.timestamp(), OBSERVED.timestamp()))
+    inputs = live.build_cl_inputs(data, SnapshotStore(data), AS_OF)
+    path.write_bytes(b"replacement bytes")
+    os.utime(path, (AS_OF.timestamp(), AS_OF.timestamp()))
+    model = live._live_model(inputs, {"model": "elo_global"})
+    assert model.domestic_content == b"original bytes"
+    assert inputs.snapshots[-1]["snapshot_id"] == (
+        "sha256:" + hashlib.sha256(model.domestic_content).hexdigest())
+    missing = live.build_cl_inputs(data, SnapshotStore(data), AS_OF)
+    with pytest.raises(DomesticDataMissing, match="cl-ingest-domestic"):
+        live._live_model(missing, {"model": "elo_global"})
 
 
 def test_models_without_neutral_term_abstain_on_the_final():
