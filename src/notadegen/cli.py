@@ -83,6 +83,25 @@ def print_coverage(rows: list[dict]) -> None:
         print(" | ".join(cells))
 
 
+def cmd_bl1_history(args) -> int:
+    import subprocess
+
+    from notadegen.bl1_history import audit_history, build_history
+
+    root = data_dir(args) / "bl1"
+    try:
+        if args.cmd == "bl1-build":
+            report = build_history(Path(args.source_dir), root, args.first_season, args.last_season)
+        else:
+            report = audit_history(root)
+    except (OSError, ValueError, KeyError, TypeError, RuntimeError,
+            subprocess.SubprocessError) as exc:
+        print(f"BL1 history: {exc}", file=sys.stderr)
+        return 1
+    print(json.dumps(report, indent=2, ensure_ascii=False, default=_json_default))
+    return 0 if report["accepted"] else 1
+
+
 def cmd_ingest(args) -> int:
     from notadegen.ingest.sources import ENGLAND, FOOTBALL_JSON, acquire, epl_files
     from notadegen.pipeline import build
@@ -746,6 +765,16 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="notadegen")
     ap.add_argument("--data-dir", default=None, help="default: $NOTADEGEN_DATA_DIR or ./data")
     sub = ap.add_subparsers(dest="cmd", required=True)
+    from notadegen.bl1_history import FIRST_SEASON as BL1_FIRST
+    from notadegen.bl1_history import LAST_SEASON as BL1_LAST
+
+    p = sub.add_parser("bl1-build", help="build and audit completed Bundesliga history offline")
+    p.add_argument("--source-dir", required=True, help="local openfootball/football.json Git clone")
+    p.add_argument("--first-season", type=int, default=BL1_FIRST)
+    p.add_argument("--last-season", type=int, default=BL1_LAST)
+    p.set_defaults(func=cmd_bl1_history)
+    p = sub.add_parser("bl1-audit", help="verify the accepted Bundesliga history and show coverage")
+    p.set_defaults(func=cmd_bl1_history)
     p = sub.add_parser("ingest")
     p.add_argument("--latest", action="store_true", help="use master instead of pinned commits")
     p.add_argument("--england-dir", help="local clone of openfootball/england (manual import)")
@@ -831,6 +860,8 @@ def main(argv: list[str] | None = None) -> int:
                    help="comma-separated; CL is skipped when no CL history is loaded")
     p.set_defaults(func=cmd_scheduled_run)
     args = ap.parse_args(argv)
+    if args.cmd in {"bl1-build", "bl1-audit"} and not args.data_dir:
+        ap.error("BL1 history requires an explicit --data-dir")
     # one data folder for every component (e.g. the CL v2 domestic file), resolved once
     os.environ["NOTADEGEN_DATA_DIR"] = str(data_dir(args).resolve())
     return args.func(args)

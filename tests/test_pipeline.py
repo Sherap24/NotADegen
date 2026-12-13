@@ -3,6 +3,8 @@
 import json
 from datetime import UTC, date, datetime, timedelta
 
+import pytest
+
 from notadegen.availability import RETRO_V1
 from notadegen.ingest.openfootball import TeamResolver
 from notadegen.ingest.openfootball_txt import parse_league_txt
@@ -75,6 +77,15 @@ def _pairs(store, t0, txt, js):
     b = _snap(store, js, f"{raw}/{FOOTBALL_JSON}/def/{js_path}", t0)
     return [(SourceFile(ENGLAND, txt_path, "2030/31", "txt"), txt.encode(), a),
             (SourceFile(FOOTBALL_JSON, js_path, "2030/31", "json"), js, b)]
+
+
+def test_empty_pl_input_cannot_replace_a_build(store, t0):
+    raw = _json([])
+    path = "2030-31/en.1.json"
+    url = f"https://raw.githubusercontent.com/{FOOTBALL_JSON}/def/{path}"
+    snapshot = _snap(store, raw, url, t0)
+    with pytest.raises(ValueError):
+        build([(SourceFile(FOOTBALL_JSON, path, "2030/31", "json"), raw, snapshot)])
 
 
 def test_reconciliation_rules(store, t0):
