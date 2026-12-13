@@ -370,7 +370,7 @@ def test_app_upcoming_and_ledger_pages(monkeypatch, tmp_path, built, eval_report
     led = Ledger(tmp_path / "ledger" / "forecasts.jsonl",
                  clock=lambda: inputs.as_of)
     summary = collect(led, inputs, sets)
-    assert summary["recorded"] > 0 and led.verify()[0]
+    assert summary["recorded"] == 0 and summary["abstained"] > 0 and led.verify()[0]
     r = inputs.frame[inputs.frame["fthg"].isna()].iloc[0]
     EvidenceStore(tmp_path / "research" / "evidence.jsonl").import_items([{
         "fixture_date": str(r["kickoff_utc"].date()), "team": r["home"], "category": "injury",
@@ -382,11 +382,25 @@ def test_app_upcoming_and_ledger_pages(monkeypatch, tmp_path, built, eval_report
     at.run(timeout=180)
     assert not at.exception
     assert at.header[0].value == "Upcoming fixtures"
-    assert len(at.dataframe) >= 2  # market table and form tables
+    assert any("kickoff is provisional" in i.value for i in at.info)
     assert any("Simulated current time" in w.value for w in at.warning)
+
+    # Add a resolved fixture from a confirmed schedule to exercise the cohort display.
+    inputs.source = "football-data.org"
+    inputs.current = inputs.frame[["fixture_id"]]
+    assert collect(led, inputs, sets)["recorded"] > 0
+    forecast = next(rec for rec in led.records() if not rec["abstained"])
+    kickoff = pd.Timestamp(forecast["kickoff_utc"])
+    finished = kickoff + pd.Timedelta(hours=4)
+    led.clock = finished.to_pydatetime
+    led.add_outcome(fixture_id=forecast["fixture_id"], fthg=1, ftag=0, status="played",
+                    observed_at_utc=finished.to_pydatetime(), snapshot_id=None, source="test",
+                    kickoff_utc=kickoff.to_pydatetime())
     at.sidebar.radio(key="section").set_value("Prospective ledger").run(timeout=180)
     assert not at.exception
     assert any("integrity verified" in s.value for s in at.success)
+    assert any(forecast["code_fingerprint"] in e.label and "prospective_v2" in e.label
+               for e in at.expander)
 
 
 def test_pl_refresh_uses_same_cutoff_for_display_and_fit(

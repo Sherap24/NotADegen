@@ -344,8 +344,10 @@ def section_upcoming(key: tuple, base: Path) -> None:
     fid = st.selectbox("Fixture", list(labels), format_func=labels.get, key="upcoming_fixture")
     fx = up[up["fixture_id"] == fid].iloc[[0]]
     r = fx.iloc[0]
+    from notadegen.prospective import pl_kickoff_issue
+    kickoff_issue = pl_kickoff_issue(inputs, r)
     st.subheader(f"{r['home']} v {r['away']}")
-    ko_note = "" if bool(r.get("kickoff_time_known", True)) else " (time not confirmed)"
+    ko_note = " (time not confirmed)" if kickoff_issue else ""
     st.caption(f"Kickoff {r['kickoff_utc']} UTC{ko_note}; season {r['season']}. "
                f"Forecast cut-off: now ({now}).")
     anchor = now
@@ -359,8 +361,10 @@ def section_upcoming(key: tuple, base: Path) -> None:
 
     tabs = st.tabs(["Forecast", "Form & ratings", "Schedule", "Team news & research"])
     with tabs[0]:
-        if inputs.errors and not st.checkbox(dd.OVERRIDE_LABEL, value=False,
-                                             key="force_upcoming"):
+        if kickoff_issue:
+            st.info(f"Abstaining: {kickoff_issue}.")
+        elif inputs.errors and not st.checkbox(dd.OVERRIDE_LABEL, value=False,
+                                               key="force_upcoming"):
             st.info("Abstaining: no probabilities are shown while inputs are inadequate.")
         else:
             if inputs.errors:
@@ -502,7 +506,7 @@ def section_ledger(base: Path, competition: str = "PL") -> None:
                f"{'OK' if last.get('ok') else 'problems'}")
         (st.caption if last.get("ok") else st.warning)(msg + "".join(
             f"; {e}" for e in last.get("errors", [])[:3]))
-    ov = intel.ledger_overview(base)
+    ov = intel.ledger_overview(base, competition)
     if not ov["exists"]:
         st.info("No ledger yet. Record forecasts with `uv run notadegen collect` "
                 "(see docs/prospective.md for horizons and scheduling).")
@@ -516,8 +520,6 @@ def section_ledger(base: Path, competition: str = "PL") -> None:
     if "counts" in ov:
         show_df(ov["counts"])
     scored = ov["scored"]
-    if not scored.empty and "competition" in scored:
-        scored = scored[scored["competition"].fillna("PL") == competition]
     n = 0 if scored.empty else scored["fixture_id"].nunique()
     st.metric("Resolved fixtures with forecasts", n)
     if n == 0:
@@ -528,20 +530,24 @@ def section_ledger(base: Path, competition: str = "PL") -> None:
         from notadegen.prospective import prospective_summary
         summ = prospective_summary(Ledger(Path(base) / "ledger" / "forecasts.jsonl"),
                                    n_boot=300)
-        if n < 100:
-            st.warning(f"Only {n} resolved fixtures: intervals are wide and model rankings are "
-                       "not reliable yet.")
-        for h, rep in summ.get("by_competition", {}).get(competition, {}).items():
-            with st.expander(f"Horizon {h}: {rep['n_fixtures']} fixtures", expanded=True):
-                show_df(dd.metrics_table(rep))
-                st.caption("Calibration (ECE, slope)")
-                show_df(dd.calibration_summary(rep))
+        for rep in summ["by_cohort"]:
+            if rep["competition"] != competition:
+                continue
+            with st.expander(f"{rep['horizon']} · {rep['policy']} · {rep['code_fingerprint']} · "
+                             f"{rep['n_fixtures']} shared fixtures", expanded=True):
+                if rep["models"]:
+                    if rep["n_fixtures"] < 100:
+                        st.warning("Small sample. Model rankings and intervals are uncertain.")
+                    show_df(dd.metrics_table(rep))
+                    st.caption("Calibration (ECE, slope)")
+                    show_df(dd.calibration_summary(rep))
+                else:
+                    st.info("No shared resolved fixtures across models in this cohort.")
+                    by_model = rep["resolved_fixtures_by_model"]
+                    show_df(pd.DataFrame({"Model": list(by_model),
+                                          "Resolved fixtures": list(by_model.values())}))
     st.subheader("Recorded forecasts")
-    f = ov["forecasts"]
-    if not f.empty:
-        comp = f["competition"].fillna("PL") if "competition" in f else pd.Series("PL", f.index)
-        f = f[comp == competition]
-    show_df(intel.ledger_table(f))
+    show_df(intel.ledger_table(ov["forecasts"]))
 
 
 def section_limits() -> None:

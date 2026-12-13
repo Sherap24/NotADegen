@@ -5,12 +5,10 @@ Inputs
     * History: the openfootball build in DuckDB (CC0), observed at its ingest time.
     * Current season: the latest *real* (non-synthetic) football-data.org snapshot observed
       before the forecast time, when one exists. It replaces the history rows for its season.
-    Without football-data.org data the history's own scheduled fixtures are used and its source
-    lag is checked; stale inputs lead to abstention, not to a quietly degraded forecast.
+    Without football-data.org data the history's own scheduled fixtures are listed as provisional;
+    Premier League forecasts require a provider-confirmed kickoff.
 
-Abstention policy (``prospective_v1``): any freshness/completeness error, or past fixtures in the
-current season still lacking a result (team strengths would miss them). Warnings (new team,
-unconfirmed kickoff time, fixture count) are recorded with the forecast.
+Freshness and completeness errors also cause abstentions. Any warnings are recorded in the ledger.
 """
 
 from __future__ import annotations
@@ -184,6 +182,18 @@ def upcoming(inputs: Inputs) -> pd.DataFrame:
     return f[m].sort_values("kickoff_utc").reset_index(drop=True)
 
 
+def pl_kickoff_issue(inputs: Inputs, row: pd.Series) -> str | None:
+    """Openfootball times may be explicit but provisional, even at the correct venue time."""
+    if inputs.source == "openfootball-only" or (
+            inputs.source == fdo.PROVIDER and (inputs.current is None or not
+            inputs.current["fixture_id"].eq(row["fixture_id"]).any())):
+        return "kickoff is provisional until confirmed by football-data.org"
+    known = row.get("kickoff_time_known")
+    if pd.isna(known) or not bool(known):
+        return "kickoff time is not confirmed by the source"
+    return None
+
+
 # Outcome-side columns of the Champions League frame; never shown to a model at forecast time.
 OUTCOME_COLUMNS = ("fthg", "ftag", "status", "result_available_utc", "decided_by", "aet_h",
                    "aet_a", "pen_h", "pen_a", "ht_h", "ht_a")
@@ -211,6 +221,8 @@ def collect(ledger: Ledger, inputs: Inputs, model_sets: dict[str, dict], *,
         raise RuntimeError("prospective policy expected")
     existing = ledger.existing_keys()
     abstain_reasons = list(inputs.errors)
+    kickoff_issues = ([pl_kickoff_issue(inputs, row) for _, row in todo.iterrows()]
+                      if inputs.competition == "PL" else [None] * len(todo))
     fp = fingerprint()
     if inputs.policy != PROSPECTIVE_V1.name:
         digest = hashlib.sha256(f"{inputs.policy}|{fp}".encode())
@@ -223,7 +235,7 @@ def collect(ledger: Ledger, inputs: Inputs, model_sets: dict[str, dict], *,
         for cfg in doc["models"]:
             name = cfg.get("label", cfg["model"])
             model, fit_error = None, None
-            if not abstain_reasons:
+            if not abstain_reasons and None in kickoff_issues:
                 try:
                     model = builder(cfg).fit(train, pd.Timestamp(now))
                 except (ValueError, FloatingPointError) as exc:
@@ -237,6 +249,8 @@ def collect(ledger: Ledger, inputs: Inputs, model_sets: dict[str, dict], *,
                     continue
                 rec = _base_record(row, inputs, name, version, doc, cfg, fp)
                 reasons = abstain_reasons + ([fit_error] if fit_error else [])
+                if issue := kickoff_issues[i]:
+                    reasons.append(issue)
                 if not reasons:
                     try:
                         m = model.predict_matrix(blind.iloc[[i]])
@@ -258,7 +272,8 @@ def collect(ledger: Ledger, inputs: Inputs, model_sets: dict[str, dict], *,
 def _base_record(row, inputs: Inputs, name: str, version: str, doc: dict, cfg: dict,
                  fp: str) -> dict:
     warnings = list(inputs.warnings)
-    if not bool(row.get("kickoff_time_known", True)):
+    known = row.get("kickoff_time_known", True)
+    if pd.isna(known) or not bool(known):
         warnings.append("kickoff time not confirmed by the source")
     return {
         "competition": inputs.competition,
@@ -318,20 +333,37 @@ def record_outcomes(ledger: Ledger, inputs: Inputs) -> int:
     return n
 
 
+COHORT_FIELDS = ("competition", "horizon", "policy", "code_fingerprint")
+
+
+def forecast_cohorts(forecasts: pd.DataFrame) -> pd.DataFrame:
+    """Supply display metadata for older records without changing the ledger."""
+    defaults = {"competition": "PL", "policy": "unknown", "code_fingerprint": "unknown"}
+    return forecasts.assign(**forecasts.reindex(columns=defaults).fillna(defaults))
+
+
 def prospective_summary(ledger: Ledger, *, n_boot: int = 500) -> dict:
-    """Metrics per (model@version, horizon) on resolved, non-abstained ledger forecasts."""
+    """Paired metrics for resolved forecasts sharing a competition, horizon and provenance."""
     from notadegen.evaluation.metrics import summarize
     s = ledger.scored()
-    out = {"n_forecasts": 0 if s.empty else len(s), "by_horizon": {}, "by_competition": {}}
+    out = {"n_forecasts": len(s), "by_cohort": [], "by_horizon": {}, "by_competition": {}}
     if s.empty:
         return out
-    comp = s["competition"].fillna("PL") if "competition" in s else pd.Series("PL", s.index)
-    s = s.assign(model=s["model"] + "@" + s["model_version"], abstained=False, competition=comp)
-    for (c, h), g in s.groupby(["competition", "horizon"]):
-        models = g["model"].unique()
-        base = next((m for m in models if m.startswith("naive@")), models[0])
-        rep = summarize(g, baseline=base, n_boot=n_boot)
-        out["by_competition"].setdefault(c, {})[h] = rep
-        if c == "PL":  # backward-compatible view: Premier League only
-            out["by_horizon"][h] = rep
+    s = forecast_cohorts(s).assign(model=s["model"] + "@" + s["model_version"])
+    for (competition, horizon), rows in s.groupby(["competition", "horizon"]):
+        cohorts = rows.groupby(["policy", "code_fingerprint"])
+        for (policy, fingerprint), g in cohorts:
+            by_model = g.groupby("model")["fixture_id"].nunique().to_dict()
+            coverage = g.groupby("fixture_id")["model"].nunique()
+            rep = {"n_fixtures": 0, "models": {}}
+            if coverage.eq(len(by_model)).any():
+                baseline = next((m for m in by_model if m.startswith("naive@")), None)
+                rep = summarize(g, baseline=baseline or next(iter(by_model)), n_boot=n_boot)
+            out["by_cohort"].append({"competition": competition, "horizon": horizon,
+                                     "policy": policy, "code_fingerprint": fingerprint,
+                                     "resolved_fixtures_by_model": by_model, **rep})
+            if cohorts.ngroups == 1:  # compatibility views for unambiguous buckets only
+                out["by_competition"].setdefault(competition, {})[horizon] = rep
+                if competition == "PL":
+                    out["by_horizon"][horizon] = rep
     return out

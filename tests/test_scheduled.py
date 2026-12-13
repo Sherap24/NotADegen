@@ -26,7 +26,8 @@ def test_run_without_key_logs_fetch_failure_and_still_collects(data, monkeypatch
     from notadegen.scheduled import scheduled_run
     st = scheduled_run(data, now_fn=lambda: NOW)
     assert any("fetch failed" in e for e in st["errors"]) and not st["ok"]
-    assert st["steps"]["collect"]["recorded"] > 0
+    assert st["steps"]["collect"]["recorded"] == 0
+    assert st["steps"]["collect"]["abstained"] > 0
     assert st["steps"]["ledger"]["ok"] and len(st["steps"]["backup"]) == 1
     rep = json.loads((data / "reports" / "last_run.json").read_text())
     assert rep["finished_at_utc"] and "fetch failed" in rep["errors"][0]
@@ -215,7 +216,13 @@ def test_corrupt_newest_backup_preserved_and_verified_copy_can_restore(tmp_path,
     stage = Ledger(tmp_path / "restore" / "ledger" / "forecasts.jsonl")
     stage.path.write_bytes(good.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
     assert stage.verify()[0] and len(stage.records()) == 1
-    path.write_bytes(stage.path.read_bytes())
+    path.write_bytes(b"[]\n")
+    assert not led.verify()[0]
+    staged_restore = path.with_suffix(".restore")
+    staged_restore.write_bytes(stage.path.read_bytes())
+    assert staged_restore.read_bytes() == stage.path.read_bytes()
+    staged_restore.replace(path)
+    assert Ledger(path).verify() == stage.verify()
     _outcome(led, "second")
     assert scheduled.backup_ledger(path, tmp_path, NOW + timedelta(hours=1), log)
     assert corrupt.read_bytes() == b"[]\n"

@@ -6,12 +6,17 @@ Modules: `src/notadegen/ledger.py` and `src/notadegen/prospective.py`. Commands:
 ## What counts as a prospective forecast
 
 A forecast is prospective only if it is written to the ledger **before kickoff**, using data
-snapshots **actually retrieved before the forecast time** (policy `prospective_v1`). The ledger
+snapshots **actually retrieved before the forecast time**. Each new record identifies its input
+policy and code fingerprint. The ledger
 refuses:
 - a forecast at or after kickoff;
 - a forecast with a snapshot observed at or after the forecast time;
 - synthetic inputs;
-- a second forecast for the same fixture, model, version and horizon.
+- a second forecast for the same fixture, model, version, horizon and kickoff time.
+
+Premier League collection requires a kickoff confirmed by football-data.org. A listed time
+from openfootball or a provider fixture still marked `SCHEDULED` produces a recorded abstention
+when its listed kickoff falls in a collection window. The Upcoming page keeps the fixture visible.
 
 Three kinds of evaluation are kept apart everywhere:
 
@@ -53,9 +58,10 @@ Each `collect` run assigns every upcoming fixture to one bucket by its lead time
 | T-3h | up to 3 h |
 
 The real lead time is stored too. A fixture gets at most one forecast per bucket, model,
-version and kickoff time. Running `collect` hourly (the Windows task below) fills every bucket
-for every kickoff time; with fewer runs, some kickoffs miss T-3h and per-horizon comparisons
-cover different fixture sets. Fixtures more than 72 h ahead are skipped.
+version and kickoff time. The Windows task runs hourly during its configured hours. Overnight
+gaps, outages and unconfirmed kickoffs can leave buckets empty. Fixtures more than 72 h ahead
+are skipped. The labels describe lead-time windows, so compare the stored `lead_hours` when
+the exact forecast timing matters.
 
 **Rescheduled fixtures:** the kickoff time is part of the key, so a moved match is forecast
 again for its new date. Forecasts made for the old kickoff are kept but are **void**: they are
@@ -159,8 +165,12 @@ decision.
 ## Evaluation
 
 `uv run notadegen ledger` verifies the chain and writes `data/reports/prospective_report.json`.
-For each horizon it reports metrics per `model@version` on resolved fixtures every model
-forecast: log loss, Brier, RPS, totals, BTTS, calibration and bootstrap intervals. The dashboard
-warns when fewer than 100 fixtures are resolved.
+The `by_cohort` array groups resolved forecasts by competition, horizon, input policy and
+code fingerprint. Within each group it reports coverage per `model@version` and calculates
+log loss, Brier, RPS, totals, BTTS, calibration and bootstrap intervals on shared fixtures.
+Older records with missing provenance are displayed as `unknown`. If there are no shared
+fixtures, the dashboard shows resolved counts by model. It flags samples below 100 shared
+fixtures. The legacy `by_competition` and `by_horizon` views list a bucket only when it has a
+single cohort.
 
 Paper-only: the ledger stores probabilities, never stakes, prices, orders or recommendations.

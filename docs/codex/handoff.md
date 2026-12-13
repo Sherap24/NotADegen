@@ -25,6 +25,17 @@ Implementation commit `c1d6c3e74dc507bcfcb66185881c544c2934b111` on `codex/v1.1-
 
 ## Next engineering steps
 
-1. With owner permission, push this development branch for independent GitHub and cross-platform CI review. Keep the working Windows installation on its current release during review.
-2. Before widening collection, tighten the PL fallback kickoff eligibility and verify expected Windows recovery behavior with synthetic copies. Keep live data and real backups out of development.
-3. Build the Bundesliga pilot using pinned CC0 inputs and a provider profile, then roll out PD, SA and FL1 after source-rights and data-quality checks. Use local CL Elo shadow runs to measure coverage and abstentions.
+The pushed M0 baseline at `17695e0` passed `test`, `real-data` and `windows` in
+[GitHub Actions](https://github.com/Sherap24/NotADegen/actions/runs/48945228068).
+The follow-up changes require a provider-confirmed PL kickoff for forecasts, keep fixture-level
+abstentions retryable and report prospective metrics by policy and code fingerprint. The CLI's
+`by_cohort` report includes resolved coverage by model. The existing ledger schema and keys
+still apply. The synthetic recovery test checks a staged file replacement and chain verification,
+and tests clear inherited data, backup and credential environment variables.
+
+1. With owner permission, commit and push the follow-up to the development branch for
+   cross-platform CI. Validate these changes on Windows using the synthetic tests. Keep the
+   working installation on its current release during review.
+2. Build the Bundesliga pilot using pinned CC0 inputs and a provider profile, then roll out PD,
+   SA and FL1 after source-rights and data-quality checks. Use local CL Elo shadow runs to
+   measure coverage and abstentions.

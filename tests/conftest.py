@@ -66,6 +66,7 @@ def synthetic_league() -> pd.DataFrame:
 
 
 @pytest.fixture(autouse=True)
-def _isolated_data_dir_env(monkeypatch):
-    """`notadegen.cli.main` exports NOTADEGEN_DATA_DIR; keep it from leaking between tests."""
-    monkeypatch.delenv("NOTADEGEN_DATA_DIR", raising=False)
+def _isolated_data_environment(monkeypatch):
+    """Keep synthetic checks isolated from the caller's data, backups and credentials."""
+    for name in ("NOTADEGEN_DATA_DIR", "NOTADEGEN_BACKUP_DIR", "FOOTBALL_DATA_ORG_API_KEY"):
+        monkeypatch.delenv(name, raising=False)

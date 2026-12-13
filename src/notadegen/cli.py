@@ -502,11 +502,13 @@ def cmd_ledger(args) -> int:
     (reports_dir(args) / "prospective_report.json").write_text(
         json.dumps(summ, indent=1, default=_json_default), encoding="utf-8")
     print(f"resolved forecasts: {summ['n_forecasts']}")
-    for comp, by_h in summ["by_competition"].items():
-        for h, s in by_h.items():
-            for m, r in s["models"].items():
-                print(f"  {comp} {h} {m:28s} n={s['n_fixtures']} "
-                      f"logloss_1x2 {r['logloss_1x2']['mean']:.4f}")
+    for cohort in summ["by_cohort"]:
+        print(f"  {cohort['competition']} {cohort['horizon']} · {cohort['policy']} · "
+              f"{cohort['code_fingerprint']} · {cohort['n_fixtures']} shared fixtures")
+        if not cohort["models"]:
+            print("    No shared fixtures across models.")
+        for model, metrics in cohort["models"].items():
+            print(f"    {model:28s} logloss_1x2 {metrics['logloss_1x2']['mean']:.4f}")
     return 0
 
 

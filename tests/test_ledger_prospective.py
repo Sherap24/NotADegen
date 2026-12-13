@@ -71,6 +71,29 @@ def test_stale_inputs_abstain_with_reasons(setup):
     assert all("error: stale" in r["abstain_reasons"] for r in led.records())
 
 
+@pytest.mark.parametrize("fallback", [True, False])
+def test_pl_abstains_until_kickoff_confirmed(setup, fallback):
+    df, as_of, led = setup
+    inputs = _inputs(df, as_of)
+    inputs.source = "openfootball-only" if fallback else "football-data.org"
+    in_window = inputs.frame["kickoff_utc"].between(as_of, as_of + pd.Timedelta(hours=72))
+    inputs.frame.loc[in_window, "kickoff_time_known"] = fallback
+    if not fallback:
+        inputs.current = inputs.frame.loc[in_window, ["fixture_id"]]
+
+    first = collect(led, inputs, SETS)
+    assert first["recorded"] == 0 and first["abstained"] == 3
+    assert all("kickoff" in r["abstain_reasons"][0] for r in led.records())
+    assert collect(led, inputs, SETS)["skipped_existing"] == 3
+
+    inputs.source = "football-data.org"
+    inputs.current = inputs.frame.loc[in_window, ["fixture_id"]]
+    inputs.frame.loc[in_window, "kickoff_time_known"] = True
+    confirmed = collect(led, inputs, SETS)
+    assert confirmed["recorded"] == 3 and confirmed["abstained"] == 0
+    assert led.verify()[0]
+
+
 def test_tampering_is_detected_and_blocks_appends(setup):
     df, as_of, led = setup
     collect(led, _inputs(df, as_of), SETS)
@@ -133,6 +156,49 @@ def test_outcomes_scoring_and_summary(setup):
     assert set(summ["by_horizon"]["T-72h"]["models"]) == {
         "naive@test_v", "poisson@test_v", "dixon_coles@test_v"}
     assert led.verify()[0]
+
+
+def test_summary_keeps_policy_and_fingerprint_cohorts_separate(setup, capsys):
+    from notadegen.cli import main
+    from notadegen.ledger import RESERVED
+
+    df, as_of, led = setup
+    collect(led, _inputs(df, as_of), SETS)
+    sample = {key: value for key, value in led.records()[0].items() if key not in RESERVED}
+    versions = [
+        {"fixture_id": "changed-policy", "policy": "prospective_v2"},
+        {"fixture_id": "changed-code", "code_fingerprint": "new-code"},
+        {"fixture_id": "legacy", "policy": None},
+        {"fixture_id": "no-common-fixture", "code_fingerprint": "new-code", "model": "poisson"},
+    ]
+    for version in versions:
+        rec = sample | version
+        if rec["policy"] is None:
+            del rec["policy"]
+        led.add_forecast(rec)
+
+    finished = pd.Timestamp(sample["kickoff_utc"]) + pd.Timedelta(hours=4)
+    led.clock = finished.to_pydatetime
+    for fid in led.forecasts()["fixture_id"].unique():
+        led.add_outcome(fixture_id=fid, fthg=1, ftag=0, status="played",
+                        observed_at_utc=finished.to_pydatetime(), snapshot_id=None, source="test",
+                        kickoff_utc=pd.Timestamp(sample["kickoff_utc"]).to_pydatetime())
+    before = led.path.read_bytes()
+    data_dir = led.path.parent.parent
+    assert main(["--data-dir", str(data_dir), "ledger", "--n-boot", "5"]) == 0
+    assert "prospective_v2" in capsys.readouterr().out
+    report = json.loads((data_dir / "reports" / "prospective_report.json").read_text())
+    assert report["n_forecasts"] == 7 and not report["by_horizon"]
+    cohorts = {(c["policy"], c["code_fingerprint"]): c for c in report["by_cohort"]}
+    fp = sample["code_fingerprint"]
+    assert set(cohorts) == {("prospective_v1", fp), ("prospective_v2", fp),
+                            ("prospective_v1", "new-code"), ("unknown", fp)}
+    assert cohorts[("prospective_v1", fp)]["n_fixtures"] == 1
+    assert len(cohorts[("prospective_v1", fp)]["models"]) == 3
+    disjoint = cohorts[("prospective_v1", "new-code")]
+    assert disjoint["n_fixtures"] == 0 and not disjoint["models"]
+    assert disjoint["resolved_fixtures_by_model"] == {"naive@test_v": 1, "poisson@test_v": 1}
+    assert led.path.read_bytes() == before
 
 
 def test_outcome_before_kickoff_refused(setup):
