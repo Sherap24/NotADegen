@@ -6,6 +6,28 @@ are in the pre-release branch history of PR 1 (commits `418d999` and `396c062`).
 
 Scope: paper-only analytics. Nothing in the code places wagers, executes orders or ranks bets.
 
+## Injuries and availability scenario (2026-12-16)
+
+Write-up: [research/injury_impact.md](research/injury_impact.md) (sources and their terms,
+published effect sizes, method, evaluation status).
+
+- New `src/notadegen/absences.py`: reported absences (research items with the new optional
+  fields `availability`, `position`, `season_starts`, `team_matches_played`,
+  `stats_source_url`) become a goal-difference loss per team (central 0.12 per ever-present
+  starter, range 0.02-0.26, from Jedelhauser, Flepp & Franck 2023), split between own attack and
+  opponent attack by position, capped at 0.5, and applied by tilting each model's score matrix.
+  Teams without items are "no availability data", never "full squad".
+- Dashboard (Upcoming fixtures -> Team news & research): per-side absences with links and an
+  unadjusted vs low/central/high scenario table per model; an "Availability outlook" expander for
+  every fixture in the window. CLI: `availability-outlook`, `availability-evaluate`.
+- **Not validated.** No backtest: no permitted free source of historical availability was found
+  (FPL data is excluded by its terms). `availability-evaluate` scores the scenario on resolved
+  ledger forecasts using only items retrieved and imported before each forecast.
+- Frozen models, ledger records, test splits and the public-mode build are unchanged. Old
+  research item ids are unchanged (new fields enter the id only when filled).
+- Owner decisions: (1) free API-Football key for a backtest, or prospective scoring only;
+  (2) start importing availability items before matchdays (template in docs/research_import.md).
+
 ## Dashboard redesign and public-view prep (2026-12-16)
 
 - New look: theme (`.streamlit/config.toml`, light and dark), header band, Overview landing page

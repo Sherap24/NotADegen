@@ -374,6 +374,7 @@ def section_upcoming(key: tuple, base: Path) -> None:
         st.warning(w)
 
     tabs = st.tabs(["Forecast", "Form & ratings", "Schedule", "Team news & research"])
+    mats: dict = {}
     with tabs[0]:
         if inputs.errors and not st.checkbox(dd.OVERRIDE_LABEL, value=False,
                                              key="force_upcoming"):
@@ -473,6 +474,50 @@ def section_upcoming(key: tuple, base: Path) -> None:
                     "source_url": st.column_config.LinkColumn("Source")})
         st.caption("Research notes are context for the reader only. They are never used as "
                    "model inputs.")
+        availability_scenario(base, r, now, mats)
+    with st.expander("Availability outlook: all fixtures in this window (scenario)"):
+        ol = intel.availability_outlook(base, up, now)
+        if ol.empty:
+            st.info("No fixtures in the window.")
+        else:
+            show_df(ol)
+            st.caption("Net goal-difference effect for each team (negative = weakened), net of "
+                       "the opponent's absences, in three scenarios. 'no availability data' "
+                       "means nothing usable was imported for that team; it is not assumed to be "
+                       "at full strength. Method: docs/research/injury_impact.md.")
+
+
+def availability_scenario(base: Path, r, now, mats: dict) -> None:
+    """Experimental: how the imported absences could move this fixture's forecast."""
+    from notadegen.absences import LABEL, scenario_table
+    st.markdown("**Availability impact (experimental scenario)**")
+    st.caption(LABEL)
+    imp = {}
+    for side in ("home", "away"):
+        ab, im = intel.team_availability(base, r[side], r["kickoff_utc"], now)
+        imp[side] = im
+        if ab.empty:
+            st.caption(f"{r[side]}: no availability data imported. Nothing is assumed.")
+            continue
+        c = im["scenarios"]["central"]
+        st.caption(f"{r[side]}: {im['n_applied']} absence(s) applied, {im['n_unquantified']} "
+                   f"not quantified; goal-difference loss {c['gd']:.2f} (range "
+                   f"{im['scenarios']['low']['gd']:.2f}-{im['scenarios']['high']['gd']:.2f})"
+                   + (" (capped)" if im["capped"] else ""))
+        st.dataframe(ab, hide_index=True, column_config={
+            "source_url": st.column_config.LinkColumn("Source"),
+            "stats_source_url": st.column_config.LinkColumn("Stats source")})
+    if not mats:
+        st.caption("No model forecast is available (abstaining), so no adjusted forecast is "
+                   "shown.")
+        return
+    if imp["home"]["n_applied"] + imp["away"]["n_applied"] == 0:
+        st.caption("No quantified absence for either side: the scenario equals the forecast.")
+        return
+    t = scenario_table(mats, imp["home"], imp["away"])
+    pct = [c for c in t.columns if c != "Model" and not c.startswith("xG")]
+    show_df(t.assign(**{c: t[c].map("{:.1%}".format) for c in pct},
+                     **{c: t[c].map("{:.2f}".format) for c in t.columns if c.startswith("xG")}))
 
 
 @st.cache_data(show_spinner=False, ttl=600)
@@ -640,7 +685,8 @@ def section_limits() -> None:
   treated as available only after kickoff + 2h30 + 30 min (or end of day if the time is
   unknown), and later corrections cannot be reconstructed.
 - **Results-only models.** No lineups, injuries, expected goals or odds enter any model.
-  Imported research notes are shown for context only and kept apart from model inputs.
+  Imported research notes are kept apart from the frozen models. Absences with structured
+  fields feed only a labelled, unvalidated availability scenario shown next to the forecast.
 - **Rest and congestion** count league matches only; cup and European games are not in the data.
 - **football-data.org integration** is tested on synthetic files in CI. The owner reported a
   successful live run on 2026-12-09 (380 fixtures); `notadegen audit-current` checks live data
