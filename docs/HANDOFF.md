@@ -17,6 +17,21 @@ Scope: paper-only analytics. Nothing in the code places wagers, executes orders 
   (`app/bootstrap.py`); see docs/deployment.md. **Not deployed**: owner decision pending.
 - No model, data, evaluation or ledger code changed. Tests: AppTest landing page is now Overview;
   new public-mode and chart tests.
+## Update 2026-12-16 (later): draw calibration and collection schedule
+
+- Draw calibration ([research/draw_calibration.md](research/draw_calibration.md)): on 22
+  development seasons, no draw adjustment improved 1X2 log loss (all +0.0002 to +0.003 worse on
+  the held-out dev half). A shadow candidate `candidate_v3_draw` (Dixon-Coles v1 + adaptive draw
+  rate, parameters fixed a priori, hash `2f01c0c0d1235432`) is now collected in the ledger and
+  shown as "v3 draw (shadow)"; never the default. Promotion rule: 150+ resolved fixtures after
+  freezing, interval vs Dixon-Coles v1 entirely below zero.
+- Collection gap: `register_collect_task.ps1` now schedules hourly runs around the clock
+  (`-DaytimeOnly` restores 08:05-23:05) and adds opt-in `-WakeToRun`. **Owner action:** re-run
+  `powershell -ExecutionPolicy Bypass -File scripts\register_collect_task.ps1 -WakeToRun` (plus
+  your `-BackupDir` if used) and allow wake timers in Windows power options.
+- Code fingerprint changes with this release (new model module), as expected; frozen v1 and v2.1
+  configs are untouched.
+
 ## Update 2026-12-16: forecast review (past forecasts vs results)
 
 Full write-up: [research/forecast_review_2026-12.md](research/forecast_review_2026-12.md).

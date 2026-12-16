@@ -37,8 +37,11 @@ from notadegen.timeutil import require_utc
 # Model sets used for prospective collection and the dashboard. Baseline v2
 # (config/models_v2.json) stays frozen for reproducibility but is not collected: its Elo has the
 # opening-weekend defect fixed in v2.1 (docs/model_versions.md).
+# candidate_v3_draw is a shadow model: collected so it can be judged prospectively, never the
+# dashboard default (docs/research/draw_calibration.md).
 MODEL_SETS = {"baseline_v1": ROOT / "config" / "models.json",
-              "baseline_v2_1": ROOT / "config" / "models_v2_1.json"}
+              "baseline_v2_1": ROOT / "config" / "models_v2_1.json",
+              "candidate_v3_draw": ROOT / "config" / "models_v3_draw_candidate.json"}
 ALL_MODEL_SETS = {**MODEL_SETS, "baseline_v2": ROOT / "config" / "models_v2.json"}
 RESULT_GRACE = timedelta(hours=6)
 MARKET_KEYS = ("p_home", "p_draw", "p_away", "exp_home", "exp_away", "p_over_1_5",

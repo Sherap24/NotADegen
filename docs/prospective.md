@@ -92,6 +92,8 @@ forecast but do not stop it.
 powershell -ExecutionPolicy Bypass -File scripts\register_collect_task.ps1
 # optional off-machine ledger copies (e.g. OneDrive):
 powershell -ExecutionPolicy Bypass -File scripts\register_collect_task.ps1 -BackupDir "$env:OneDrive\NotADegenBackups"
+# recommended since the 2026-12 review: also wake a sleeping PC so T-3h forecasts are recorded
+powershell -ExecutionPolicy Bypass -File scripts\register_collect_task.ps1 -WakeToRun
 Start-ScheduledTask -TaskName NotADegenCollect      # test run now
 Get-Content data\logs\collect.log -Tail 20
 ```
@@ -101,7 +103,7 @@ The task calls `scripts\collect_once.ps1`, which runs `uv run --locked notadegen
 | Concern | Handling |
 | --- | --- |
 | PATH | The full path to `uv.exe` is stored at registration, because scheduled tasks don't see the interactive PATH. If uv moves, the wrapper logs an error to `data\logs\task_wrapper.log`; re-run the registration |
-| Computer asleep or off | Triggers hourly 08:05-23:05 and at log-on, with *StartWhenAvailable*, so a missed run starts when the PC is back. Each run is independent. Missed horizons are **not** back-filled: forecasts always carry their true lead time, and gaps show in the ledger counts. The owner does not need to keep the PC awake, but forecasts are only made while it is on |
+| Computer asleep or off | Triggers hourly around the clock (00:05-23:05; `-DaytimeOnly` restores 08:05-23:05) and at log-on, with *StartWhenAvailable*, so a missed run starts when the PC is back. Each run is independent. Missed horizons are **not** back-filled: forecasts always carry their true lead time, and gaps show in the ledger counts. Forecasts are only made while the PC is on and you are logged on. `-WakeToRun` lets the task wake a sleeping PC (Windows power options must allow wake timers); without it, T-3h windows for early kickoffs are usually missed. Re-run the registration to apply either option |
 | Overlapping runs | The Task Scheduler option *IgnoreNew* plus the program's own run lock (`data\locks\scheduled_run.lock`). An overlapping run exits immediately. A lock older than 45 minutes (crashed run) is taken over and logged. The ledger also has its own append lock; a ledger lock older than 10 minutes (an append takes milliseconds) is taken over and logged |
 | Network or API failure | The client retries 429, 5xx and timeouts. If the fetch still fails, the error is logged and collection runs on the snapshots already held. The freshness rules then decide whether to abstain (stale data over 24 h makes forecasts abstain) |
 | Database concurrency | Collection opens DuckDB read-only. If a writer (`ingest`) holds the lock, it retries 5 times with back-off |

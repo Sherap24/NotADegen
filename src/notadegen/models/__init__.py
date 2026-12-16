@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from notadegen.models.base import ScoreModel
+from notadegen.models.draws import DRAW_KEYS, DrawAdjustModel, DrawConfig
 from notadegen.models.elo import EloConfig, EloModel
 from notadegen.models.goals import GoalModel, GoalModelConfig
 from notadegen.models.naive import NaiveConfig, NaiveModel
@@ -17,10 +18,13 @@ SHRINK_KEYS = ("totals_shrink", "league_half_life_days", "league_window_days")
 def build_model(cfg: dict) -> ScoreModel:
     cfg = {k: v for k, v in cfg.items() if k not in ("label", "version")}
     shrink = {k: cfg.pop(k) for k in SHRINK_KEYS if k in cfg}
-    base = _build_base(cfg)
+    draw = {k: cfg.pop(k) for k in DRAW_KEYS if k in cfg}
+    model = _build_base(cfg)
     if shrink:
-        return TotalsShrinkModel(base, TotalsShrinkConfig(**shrink))
-    return base
+        model = TotalsShrinkModel(model, TotalsShrinkConfig(**shrink))
+    if draw:
+        model = DrawAdjustModel(model, DrawConfig(**draw))
+    return model
 
 
 def _build_base(cfg: dict) -> ScoreModel:

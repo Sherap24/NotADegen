@@ -23,7 +23,11 @@
 # says so; any other failure stops the script and names the element Task Scheduler rejected.
 #
 # Reliability choices (unchanged):
-# - Hourly from 08:05 to 23:05 local time, plus once at log-on when accepted.
+# - Hourly at :05 around the clock (00:05-23:05 local time), plus once at log-on when accepted.
+#   The 2026-12 forecast review found no T-3h forecasts at all: early UK kickoffs (12:30 UK) have
+#   their T-3h window before 08:05 in US time zones. Use -DaytimeOnly for the old 08:05-23:05.
+# - -WakeToRun (opt-in) lets the task wake a sleeping PC for each run; it needs wake timers
+#   allowed in Windows power options. Without it, a sleeping PC misses those windows.
 # - StartWhenAvailable: a run missed while the PC was asleep or off starts as soon as it is back.
 #   Missed horizons are not back-filled; forecasts always carry their true lead time.
 # - MultipleInstances IgnoreNew + the program's own run lock: runs never overlap.
@@ -37,7 +41,9 @@ param(
   [string]$Uv = "",
   [switch]$ValidateOnly,
   [switch]$NoLogonTrigger,
-  [switch]$WriteDiagnostics
+  [switch]$WriteDiagnostics,
+  [switch]$DaytimeOnly,
+  [switch]$WakeToRun
 )
 $ErrorActionPreference = "Stop"
 Set-StrictMode -Version 2.0
@@ -59,6 +65,8 @@ if ($domainPart -eq $env:COMPUTERNAME) { $accountKind = "local account" }
 elseif ($domainPart -eq "AzureAD") { $accountKind = "Microsoft Entra (AzureAD) account" }
 else { $accountKind = "domain or other account" }
 
+$hours = if ($DaytimeOnly) { @(8..23) } else { @(0..23) }
+
 function Esc([string]$s) { return [System.Security.SecurityElement]::Escape($s) }
 
 function New-TaskXml([bool]$withLogon) {
@@ -69,7 +77,7 @@ function New-TaskXml([bool]$withLogon) {
     '  <RegistrationInfo><Description>NotADegen paper-only prospective forecast collection</Description></RegistrationInfo>',
     '  <Triggers>'
   )
-  foreach ($h in 8..23) {
+  foreach ($h in $hours) {
     $lines += ('    <CalendarTrigger><StartBoundary>{0}T{1:D2}:05:00</StartBoundary><Enabled>true</Enabled><ScheduleByDay><DaysInterval>1</DaysInterval></ScheduleByDay></CalendarTrigger>' -f $start, $h)
   }
   if ($withLogon) {
@@ -84,6 +92,7 @@ function New-TaskXml([bool]$withLogon) {
     '    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>',
     '    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>',
     '    <StartWhenAvailable>true</StartWhenAvailable>',
+    ('    <WakeToRun>{0}</WakeToRun>' -f $(if ($WakeToRun) { 'true' } else { 'false' })),
     '    <RunOnlyIfNetworkAvailable>true</RunOnlyIfNetworkAvailable>',
     '    <AllowStartOnDemand>true</AllowStartOnDemand>',
     '    <Enabled>true</Enabled>',
@@ -123,7 +132,7 @@ function Try-Register([string]$xml, [int]$flags) {
 
 $withLogon = -not $NoLogonTrigger
 $xml = New-TaskXml $withLogon
-$logonLine = 21   # 4 header lines + 16 hourly triggers + 1: the LogonTrigger line
+$logonLine = 4 + $hours.Count + 1   # header lines + hourly triggers + 1: the LogonTrigger line
 
 if ($WriteDiagnostics) {
   New-Item -ItemType Directory -Force -Path (Join-Path $repo "data\logs") | Out-Null
@@ -148,7 +157,9 @@ if ($failure) {
   }
   throw "Task Scheduler refused the task definition, so nothing was registered.$where Message: $($failure.Message)"
 }
-if ($withLogon) { $mode = "hourly 08:05-23:05 and at log-on" } else { $mode = "hourly 08:05-23:05 (no log-on trigger)" }
+$span = "hourly {0:D2}:05-23:05" -f $hours[0]
+if ($WakeToRun) { $span += ", wakes the PC" }
+if ($withLogon) { $mode = "$span and at log-on" } else { $mode = "$span (no log-on trigger)" }
 if ($ValidateOnly) {
   Write-Host "Task definition accepted by Task Scheduler ($mode; $accountKind). Nothing was registered."
   exit 0
@@ -180,7 +191,7 @@ $act = @($got.Actions)[0]
 if ($act.Execute -ne "powershell.exe") { $problems += "program is '$($act.Execute)'" }
 if ($act.Arguments -notlike "*$Uv*") { $problems += "arguments do not contain the uv path" }
 if ($act.Arguments -notlike "*$wrapper*") { $problems += "arguments do not contain $wrapper" }
-if ($withLogon) { $want = 17 } else { $want = 16 }
+if ($withLogon) { $want = $hours.Count + 1 } else { $want = $hours.Count }
 if (@($got.Triggers).Count -ne $want) { $problems += "expected $want triggers, found $(@($got.Triggers).Count)" }
 if ($problems.Count -gt 0) {
   throw "Task $TaskName was registered but does not look right: $($problems -join '; ')"
