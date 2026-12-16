@@ -17,6 +17,30 @@ Scope: paper-only analytics. Nothing in the code places wagers, executes orders 
   (`app/bootstrap.py`); see docs/deployment.md. **Not deployed**: owner decision pending.
 - No model, data, evaluation or ledger code changed. Tests: AppTest landing page is now Overview;
   new public-mode and chart tests.
+## Update 2026-12-16: forecast review (past forecasts vs results)
+
+Full write-up: [research/forecast_review_2026-12.md](research/forecast_review_2026-12.md).
+New script `scripts/review_past_forecasts.py` (tests: `tests/test_review_past_forecasts.py`).
+No frozen config, test-run log, ledger record or model changed; no test split was logged.
+
+- Pinned PL and CL builds reproduced the documented content hashes and metrics exactly.
+- Live ledger (owner's PC, read-only copy): chain OK, head `5c0b196a…`, 210 records, 200 PL
+  forecasts, **10 resolved fixtures** (12–14 Dec). Dixon-Coles v1 T-24h 0.922 vs naive 1.094 log
+  loss; too few matches for any conclusion. **No T-3h forecasts were ever recorded**, and the
+  task skipped about 2.5 days.
+- PL: models beat naive in every period; draws under-forecast (never the top pick; observed
+  27% in 2025/26 and 32% in the 2026/27 hold-out vs about 23% forecast); 2025/26 over-confident
+  with fewer goals than forecast; v2.1 Elo worse than v1 Elo on 2025/26 (+0.011 [+0.000, +0.021]).
+- CL: since the 2024/25 format, more goals and fewer draws than forecast; slightly under-confident.
+- Totals and BTTS: still no skill over the league rate.
+- Market edge: **not assessed**. No closing odds on the PC; football-data.co.uk files must be
+  downloaded by hand and imported, then rerun the script with `--match-stats`.
+
+Owner actions from this review: (1) hand-download PL `E0.csv` 2023/24–2026/27 from
+football-data.co.uk and run `import-match-stats`; (2) decide how to make collection continuous
+(keep the PC awake on match days, or a hosted runner with the API key as a secret); (3) approve
+which improvement in section 5 of the review to pre-register first (recommended: draw
+calibration, PL v3 candidate).
 
 ## Release status
 
