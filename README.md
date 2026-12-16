@@ -67,6 +67,9 @@ Pick the competition in the sidebar. Every probability is a statistical estimate
 model, for the 90 minutes only, and is hidden while the inputs fail a freshness or integrity
 check (you can still reveal it with an explicit checkbox).
 
+To share a read-only copy with other people (free hosting, CC0 data only), see
+[docs/deployment.md](docs/deployment.md). Nothing is published until you decide to.
+
 ## Prospective forecasts (paper-only)
 
 ```powershell

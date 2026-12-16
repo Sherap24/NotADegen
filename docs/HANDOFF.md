@@ -6,6 +6,18 @@ are in the pre-release branch history of PR 1 (commits `418d999` and `396c062`).
 
 Scope: paper-only analytics. Nothing in the code places wagers, executes orders or ranks bets.
 
+## Dashboard redesign and public-view prep (2026-12-16)
+
+- New look: theme (`.streamlit/config.toml`, light and dark), header band, Overview landing page
+  (headline backtest tiles, each model against naive with 95% intervals), match card, forecast
+  range tiles, 1X2 bars per model, score heatmap, goal distributions, calibration (reliability)
+  chart, season points and rolling form. Charts live in `app/ui.py`; models keep a fixed colour
+  everywhere (naive is grey); every chart keeps a table next to it.
+- `NOTADEGEN_PUBLIC=1` public read-only mode with a first-start CC0 data build
+  (`app/bootstrap.py`); see docs/deployment.md. **Not deployed**: owner decision pending.
+- No model, data, evaluation or ledger code changed. Tests: AppTest landing page is now Overview;
+  new public-mode and chart tests.
+
 ## Release status
 
 | Area | Status |

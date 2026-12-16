@@ -18,15 +18,24 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import cl_section  # noqa: E402
 import dashboard_data as dd  # noqa: E402
 import intel_data as intel  # noqa: E402
+import ui  # noqa: E402
 
-SECTIONS = ["Upcoming fixtures", "Data coverage & freshness", "Fixture forecast",
+SECTIONS = ["Overview", "Upcoming fixtures", "Data coverage & freshness", "Fixture forecast",
             "Team history", "Model evaluation", "Prospective ledger", "Limitations & warnings"]
-CL_SECTIONS = ["Upcoming fixtures", "Data coverage & freshness", "Model evaluation",
+CL_SECTIONS = ["Overview", "Upcoming fixtures", "Data coverage & freshness", "Model evaluation",
                "Prospective ledger", "Limitations & warnings"]
 COMPETITIONS = {"Premier League": "PL", "Champions League": "CL"}
 MODE_RETRO = "Historical example (retrospective)"
 MODE_SCHED = "Scheduled fixtures (2026/27)"
 FOOTER = "Paper-only statistical research. Not betting advice."
+CREDITS = ("Match data: openfootball (CC0); current-season fixtures: football-data.org where "
+           "configured. Every probability is a 90-minute statistical estimate from a frozen "
+           "model.")
+
+
+def public_mode() -> bool:
+    """Read-only public deployment: hides local paths and machine status (NOTADEGEN_PUBLIC=1)."""
+    return os.environ.get("NOTADEGEN_PUBLIC", "").strip().lower() in {"1", "true", "yes"}
 
 
 @st.cache_data(show_spinner="Loading database...")
@@ -89,20 +98,8 @@ def section_coverage(df: pd.DataFrame, base: Path) -> None:
                "source; kickoff times come from the JSON source.")
 
 
-def heatmap(matrix, title: str) -> None:
-    try:
-        import altair as alt
-    except ImportError:
-        st.dataframe(dd.score_grid(matrix).map(lambda v: f"{v:.1%}"))
-        return
-    data = dd.grid_long(matrix)
-    data["label"] = data["p"].map(lambda v: f"{v:.1%}")
-    base = alt.Chart(data, title=title).encode(
-        x=alt.X("away:O", title="Away goals"), y=alt.Y("home:O", title="Home goals"))
-    rect = base.mark_rect().encode(color=alt.Color("p:Q", title="Probability"),
-                                   tooltip=["home", "away", "label"])
-    text = base.mark_text(fontSize=11).encode(text="label:N")
-    st.altair_chart(rect + text)
+def heatmap(matrix, title: str, home: str = "Home", away: str = "Away") -> None:
+    ui.show_chart(ui.score_heatmap(matrix, title, home, away))
 
 
 def pick_fixture(df: pd.DataFrame, mode: str, now: pd.Timestamp):
@@ -151,7 +148,7 @@ def section_forecast(df: pd.DataFrame, key: tuple) -> None:
     else:
         st.info(ctx.label)
     r = ctx.fixture.iloc[0]
-    st.subheader(f"{r['home']} v {r['away']}")
+    ui.match_card(r["home"], r["away"], f"Kickoff {r['kickoff_utc']:%a %d %b %Y, %H:%M} UTC")
     st.caption(f"Kickoff (UTC): {r['kickoff_utc']}  |  local day: {r['kickoff_date_local']}  |  "
                f"forecast cut-off: {ctx.cutoff}  |  model anchor: {ctx.anchor}")
     fits = fit_cached(key, ctx.anchor.isoformat(), json.dumps(models, sort_keys=True), ctx.train)
@@ -167,22 +164,19 @@ def section_forecast(df: pd.DataFrame, key: tuple) -> None:
     if table.empty:
         st.info("No model could produce a forecast for this fixture.")
         return
-    show_df(dd.format_market_table(table))
+    ui.forecast_tiles(table)
+    ui.show_chart(ui.outcome_bars(table))
+    with st.expander("All markets by model (table)"):
+        show_df(dd.format_market_table(table))
     if frozen_hash is None:
         st.caption("Model configuration is not frozen: default parameters.")
     actual = dd.actual_result(ctx.fixture)
     if actual and ctx.mode == "retrospective":
         st.success(f"Actual result (not used by any model): {actual}")
-    name = st.selectbox("Model for score and goal distributions", list(mats))
-    heatmap(mats[name], f"Score distribution, {name} (0-6 goals)")
-    dists = dd.goal_distributions(mats[name])
-    c1, c2, c3 = st.columns(3)
-    c1.caption("Total goals")
-    c1.bar_chart(dists["total"])
-    c2.caption(f"{r['home']} goals")
-    c2.bar_chart(dists["home"])
-    c3.caption(f"{r['away']} goals")
-    c3.bar_chart(dists["away"])
+    name = st.selectbox("Model for score and goal distributions", list(mats),
+                        index=ui.default_model_index(mats))
+    heatmap(mats[name], f"Score distribution, {name} (0-6 goals)", r["home"], r["away"])
+    ui.goal_distribution_row(dd.goal_distributions(mats[name]), r["home"], r["away"])
 
 
 def section_team(df: pd.DataFrame) -> None:
@@ -202,12 +196,24 @@ def section_team(df: pd.DataFrame) -> None:
     if matches.empty:
         st.info("No played matches for this team in the selected range.")
         return
-    st.subheader("Per-season summary")
-    show_df(dd.season_summary(matches))
     st.subheader("Last 10 results")
     show_df(dd.last_results(matches, 10))
+    st.subheader("Per-season summary")
+    summary = dd.season_summary(matches)
+    chart = ui.season_points_chart(summary)
+    if chart is not None:
+        ui.show_chart(chart)
+    with st.expander("Per-season table", expanded=False):
+        show_df(summary)
     st.subheader("Rolling goals for / against (10 matches)")
-    st.line_chart(dd.rolling_goals(matches, 10))
+    rolling = dd.rolling_goals(matches, 10)
+    if not st.toggle("Show every season", key="team_all_seasons") and len(rolling) > 190:
+        rolling = rolling.iloc[-190:]  # about the last five seasons
+    chart = ui.rolling_chart(rolling)
+    if chart is None:
+        st.info("Not enough matches for a rolling average.")
+    else:
+        ui.show_chart(chart)
 
 
 def section_eval(base: Path, competition: str = "PL") -> None:
@@ -226,14 +232,20 @@ def section_eval(base: Path, competition: str = "PL") -> None:
     pick = st.radio("Show", groups, horizontal=True, key="eval_group")
     if pick != "All":
         reports = {k: v for k, v in reports.items() if dd.report_group(k) == pick}
-    for split, rep in reports.items():
+    for i, (split, rep) in enumerate(reversed(reports.items())):  # newest model set first
         h = dd.eval_header(rep)
-        with st.expander(f"Split: {split}", expanded=len(reports) == 1):
+        with st.expander(f"Split: {split}", expanded=i == 0):
             st.markdown(f"- Fixtures: **{h['n_fixtures']}**; seasons: {', '.join(h['seasons'])}\n"
                         f"- Label: {h['label']}\n- Config hash: `{h['config_hash']}`\n"
                         f"- Test-set status: {h['test_set_status'] or 'not recorded'}")
             if any(h["abstentions"].values()):
                 st.caption(f"Abstentions: {h['abstentions']}")
+            if not ui.diff_frame(rep).empty:
+                st.markdown("**Each model against the naive league-rate baseline**")
+                st.caption("Dot = mean difference in loss, line = 95% interval. Left of the "
+                           "dashed zero line means lower loss than naive; an interval that "
+                           "crosses zero is not evidence of a difference.")
+                ui.show_diff_grid(rep)
             st.caption("Mean [95% CI]; lower is better.")
             show_df(dd.metrics_table(rep))
             diffs = dd.diff_table(rep)
@@ -242,14 +254,31 @@ def section_eval(base: Path, competition: str = "PL") -> None:
                 show_df(diffs)
                 n0 = len(dd.ci_includes_zero(rep))
                 st.caption(f"{n0} model/metric differences have a CI that includes zero.")
+            calibration_view(rep, split)
             st.caption("Calibration: ECE (lower is better) and slope (1 is ideal).")
             show_df(dd.calibration_summary(rep))
-            season_ll = dd.by_season_frame(rep)
-            if not season_ll.empty:
-                st.caption("1X2 log loss by season")
-                st.line_chart(season_ll)
+            season_chart = ui.season_chart(dd.by_season_frame(rep))
+            if season_chart is not None:
+                st.markdown("**1X2 log loss by season**")
+                ui.show_chart(season_chart)
             st.caption("Observed base rates vs mean predicted probabilities")
             show_df(dd.base_rate_table(rep))
+
+
+def calibration_view(rep: dict, split: str) -> None:
+    keys = {label: key for key, label in dd.CALIBRATION_LABELS.items()}
+    st.markdown("**Calibration: predicted vs observed**")
+    label = st.segmented_control("Market", list(keys), default="Home win",
+                                 key=f"calib_{split}", label_visibility="collapsed") \
+        or "Home win"
+    chart = ui.reliability_chart(rep, keys[label], label)
+    if chart is None:
+        st.caption("No calibration table in this report.")
+        return
+    ui.show_chart(chart)
+    st.caption("Each dot is a probability bin (size = matches in it). Dots on the dashed "
+               "diagonal are well calibrated; above it the event happened more often than "
+               "predicted.")
 
 
 # --- Sprint 2: current-fixture intelligence ------------------------------------------------------
@@ -333,7 +362,8 @@ def section_upcoming(key: tuple, base: Path) -> None:
     fid = st.selectbox("Fixture", list(labels), format_func=labels.get, key="upcoming_fixture")
     fx = up[up["fixture_id"] == fid].iloc[[0]]
     r = fx.iloc[0]
-    st.subheader(f"{r['home']} v {r['away']}")
+    ui.match_card(r["home"], r["away"], f"{r['kickoff_utc']:%a %d %b %Y, %H:%M} UTC · "
+                  f"season {r['season']}")
     ko_note = "" if bool(r.get("kickoff_time_known", True)) else " (time not confirmed)"
     st.caption(f"Kickoff {r['kickoff_utc']} UTC{ko_note}; season {r['season']}. "
                f"Forecast cut-off: now ({now}).")
@@ -358,23 +388,20 @@ def section_upcoming(key: tuple, base: Path) -> None:
                 st.warning(f"{name} abstained: {why}")
             if not table.empty:
                 st.markdown("**Overview: range across models**")
-                show_df(intel.model_spread(table))
+                ui.forecast_tiles(table)
                 st.caption("A wide range means the models disagree; treat any single number "
                            "with caution.")
-                show_df(dd.format_market_table(table))
+                ui.show_chart(ui.outcome_bars(table))
+                with st.expander("All markets by model (table)", expanded=True):
+                    show_df(dd.format_market_table(table))
                 st.caption("v1 = frozen Baseline v1; v2.1 = defect fixes plus totals shrinkage "
                            "(see docs/model_versions.md). 90-minute statistical estimates, not "
                            "recommendations.")
-                name = st.selectbox("Score distribution model", list(mats), key="up_model")
-                heatmap(mats[name], f"Score distribution, {name}")
-                dists = dd.goal_distributions(mats[name])
-                c1, c2, c3 = st.columns(3)
-                c1.caption("Total goals")
-                c1.bar_chart(dists["total"])
-                c2.caption(f"{r['home']} goals")
-                c2.bar_chart(dists["home"])
-                c3.caption(f"{r['away']} goals")
-                c3.bar_chart(dists["away"])
+                name = st.selectbox("Score distribution model", list(mats), key="up_model",
+                                    index=ui.default_model_index(mats))
+                heatmap(mats[name], f"Score distribution, {name}", r["home"], r["away"])
+                ui.goal_distribution_row(dd.goal_distributions(mats[name]), r["home"],
+                                         r["away"])
             reliability(base, train, fx, anchor)
     with tabs[1]:
         for side in ("home", "away"):
@@ -532,6 +559,80 @@ def section_ledger(base: Path, competition: str = "PL") -> None:
     show_df(intel.ledger_table(f))
 
 
+OVERVIEW_PREFERENCE = {
+    "PL": ["validation (v2.1)", "validation", "dev (v2.1)", "dev"],
+    "CL": ["Champions League validation (CL v2)", "Champions League validation (CL v1)",
+           "Champions League dev (CL v1)"],
+}
+
+
+def section_overview(base: Path, competition: str) -> None:
+    st.header("Overview")
+    name = "Premier League" if competition == "PL" else "Champions League"
+    ui.lede(f"How well do simple, transparent models forecast {name} matches? Every number "
+            "below comes from a walk-forward backtest: each match is forecast using only "
+            "results available before it, then scored against what happened.")
+    reports = dd.load_eval_reports(base)
+    label = next((k for k in OVERVIEW_PREFERENCE[competition] if k in reports), None)
+    if label is None:
+        st.info("No backtest report yet. Create one with "
+                + ("`uv run notadegen cl-evaluate --split validation`." if competition == "CL"
+                   else "`uv run notadegen evaluate --split validation`."))
+        how_it_works()
+        return
+    rep = reports[label]
+    h = dd.eval_header(rep)
+    diffs = ui.diff_frame(rep)
+    ll = diffs[diffs["Metric"] == "1X2 log loss"].sort_values("diff") if not diffs.empty \
+        else diffs
+    totals = diffs[diffs["Metric"] == "Total goals log loss"] if not diffs.empty else diffs
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Matches backtested", f"{h['n_fixtures']:,}",
+              help=f"Report: {label}; seasons {', '.join(h['seasons'])}.")
+    seasons = [x[2:] if len(x) == 7 else x for x in h["seasons"]]  # 2023/24 -> 23/24
+    c2.metric("Seasons", (seasons[0] if len(seasons) == 1 else f"{seasons[0]}–{seasons[-1]}")
+              if seasons else "n/a", help=", ".join(h["seasons"]))
+    if not ll.empty:
+        best = ll.iloc[0]
+        c3.metric("Best 1X2 gain vs naive", f"{-best['diff']:.3f}",
+                  help=f"{best['Model']}: reduction in 1X2 log loss vs the naive league rate; "
+                       f"95% CI [{-best['hi']:.3f}, {-best['lo']:.3f}].")
+    n_better = int((totals["Verdict"] == "Better than naive").sum()) if not totals.empty else 0
+    c4.metric("Beat naive on total goals", f"{n_better} of {len(totals)}",
+              help="Count of team models whose 95% interval on total-goals log loss lies "
+                   "entirely below the naive baseline.")
+    if not diffs.empty:
+        st.subheader("Where the models help, and where they don't")
+        st.caption(f"Report: {label}. Dot = mean difference in loss against the naive "
+                   "league-rate baseline; line = 95% bootstrap interval. Left of zero is better. "
+                   "Intervals crossing zero are not evidence of a difference.")
+        ui.show_diff_grid(rep)
+        with st.expander("Data behind this chart"):
+            show_df(diffs.round({"diff": 4, "lo": 4, "hi": 4}).rename(columns={
+                "diff": "Mean difference", "lo": "95% CI low", "hi": "95% CI high"}))
+    st.caption("Retrospective backtest only. Genuinely out-of-sample evidence comes from the "
+               "prospective ledger, which is reported separately and never pooled with these "
+               "numbers.")
+    how_it_works()
+
+
+def how_it_works() -> None:
+    st.subheader("How it works")
+    c1, c2, c3 = st.columns(3)
+    with c1.container(border=True):
+        st.markdown("**1 · Data**\n\nHistoric results from openfootball (CC0), pinned to fixed "
+                    "commits and hash-checked so every rebuild is identical. Conflicts between "
+                    "sources are resolved by fixed, documented rules.")
+    with c2.container(border=True):
+        st.markdown("**2 · Models**\n\nPoisson, Dixon-Coles and Elo team-strength models, plus "
+                    "a naive league-rate baseline. Parameters are frozen before testing and "
+                    "every model may abstain when its inputs are inadequate.")
+    with c3.container(border=True):
+        st.markdown("**3 · Evaluation**\n\nWalk-forward backtests scored with log loss, Brier "
+                    "and RPS, with bootstrap intervals and calibration checks. Forecasts made "
+                    "before kickoff go into a hash-chained ledger.")
+
+
 def section_limits() -> None:
     st.header("Limitations & warnings")
     st.markdown("""
@@ -567,26 +668,47 @@ def sidebar_status(base: Path) -> None:
 
 
 def main() -> None:
-    st.set_page_config(page_title="NotADegen", layout="wide")
+    st.set_page_config(page_title="NotADegen · football forecasting research", page_icon="⚽",
+                       layout="wide", menu_items={"About": "NotADegen: paper-only statistical "
+                                                           "football forecasting research."})
+    ui.inject_css()
+    ui.sidebar_brand("Football forecasting research")
     comp_label = st.sidebar.radio("Competition", list(COMPETITIONS), key="competition",
                                   horizontal=True)
     competition = COMPETITIONS[comp_label]
-    st.title(f"NotADegen: {comp_label} forecasting research")
+    public = public_mode()
+    ui.hero("Paper-only research" + (" · public read-only view" if public else ""),
+            f"{comp_label} forecasts, tested honestly",
+            "Reproducible 90-minute match probabilities from frozen statistical models, "
+            "evaluated on past seasons and on forecasts recorded before kickoff.",
+            ["Retrospective backtests", "Prospective ledger", "Abstains on stale inputs",
+             "Not betting advice"])
     base = dd.data_dir()
     path = dd.db_path(base)
+    if not path.exists() and public:
+        import bootstrap
+        bootstrap.ensure_data(base)
     if not path.exists():
         st.error(f"No database found at {path}. Create it first.")
         st.code("uv run notadegen ingest", language="bash")
         st.caption("Use `uv run notadegen --data-dir <dir> ingest` for another location "
                    "(or set NOTADEGEN_DATA_DIR).")
-        st.caption(FOOTER)
+        ui.footer(FOOTER)
         st.stop()
     key = dd.db_key(path)
-    st.sidebar.caption(f"Data: {base}")
-    sidebar_status(base)
+    if public:
+        st.sidebar.caption("Public read-only view. Data: openfootball (CC0) at pinned commits; "
+                           "no private data, keys or local machine status are shown.")
+    else:
+        st.sidebar.caption(f"Data: {base}")
+        sidebar_status(base)
     sections = SECTIONS if competition == "PL" else CL_SECTIONS
     section = st.sidebar.radio("Section", sections,
                                key="section" if competition == "PL" else "section_CL")
+    if section == "Overview":
+        section_overview(base, competition)
+        ui.footer(f"{FOOTER} {CREDITS}")
+        return
     if competition == "CL":
         if section == "Upcoming fixtures":
             cl_section.section_cl_upcoming(base, current_time(), show_df, heatmap)
@@ -598,8 +720,7 @@ def main() -> None:
             section_ledger(base, "CL")
         else:
             section_limits()
-        st.divider()
-        st.caption(FOOTER)
+        ui.footer(f"{FOOTER} {CREDITS}")
         return
     df = load_frame(key)
     if section == "Upcoming fixtures":
@@ -616,8 +737,7 @@ def main() -> None:
         section_ledger(base)
     else:
         section_limits()
-    st.divider()
-    st.caption(FOOTER)
+    ui.footer(f"{FOOTER} {CREDITS}")
 
 
 main()
