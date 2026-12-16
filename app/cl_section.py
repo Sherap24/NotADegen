@@ -12,6 +12,7 @@ import dashboard_data as dd
 import intel_data as intel
 import pandas as pd
 import streamlit as st
+import ui
 
 from notadegen.cl.live import CL_MODEL_SETS
 
@@ -87,7 +88,7 @@ def section_cl_upcoming(base: Path, now: pd.Timestamp, show_df, heatmap) -> None
                                f"{r['home']} v {r['away']}" for _, r in shown.iterrows()}
     fid = st.selectbox("Fixture", list(labels), format_func=labels.get, key="cl_fixture")
     r = shown[shown["fixture_id"] == fid].iloc[0]
-    st.subheader(f"{r['home']} v {r['away']}")
+    ui.match_card(r["home"], r["away"], f"{r['round']} · {r['kickoff_utc']:%a %d %b %Y, %H:%M} UTC")
     leg = "" if pd.isna(r.get("leg")) else f", leg {int(r['leg'])}"
     venue = " Neutral venue." if bool(r.get("neutral")) else ""
     st.caption(f"{r['round']}{leg}. Kickoff {r['kickoff_utc']} UTC.{venue} Model version "
@@ -107,24 +108,22 @@ def section_cl_upcoming(base: Path, now: pd.Timestamp, show_df, heatmap) -> None
             else:
                 spread = intel.model_spread(table)
                 st.markdown("**Overview: range across models**")
-                show_df(spread)
+                ui.forecast_tiles(table)
+                ui.show_chart(ui.outcome_bars(table))
+                with st.expander("Range across models (table)"):
+                    show_df(spread)
                 st.caption("90-minute result only (extra time and penalties excluded). "
                            "Statistical estimates from retrospective-tuned frozen models, not "
                            "recommendations.")
-                show_df(dd.format_market_table(table))
+                with st.expander("All markets by model (table)", expanded=True):
+                    show_df(dd.format_market_table(table))
                 name = st.selectbox("Score distribution model", list(table["Model"]),
+                                    index=ui.default_model_index(table["Model"]),
                                     key="cl_model")
                 m = view.matrices.get((fid, name))
                 if m is not None:
-                    heatmap(m, f"90-minute score distribution, {name}")
-                    dists = dd.goal_distributions(m)
-                    c1, c2, c3 = st.columns(3)
-                    c1.caption("Total goals")
-                    c1.bar_chart(dists["total"])
-                    c2.caption(f"{r['home']} goals")
-                    c2.bar_chart(dists["home"])
-                    c3.caption(f"{r['away']} goals")
-                    c3.bar_chart(dists["away"])
+                    heatmap(m, f"90-minute score distribution, {name}", r["home"], r["away"])
+                    ui.goal_distribution_row(dd.goal_distributions(m), r["home"], r["away"])
     with tabs[1]:
         tie = view.ties[view.ties["tie_id"] == r.get("tie_id")] if not view.ties.empty and \
             pd.notna(r.get("tie_id")) else pd.DataFrame()

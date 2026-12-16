@@ -283,7 +283,7 @@ def test_app_renders_every_section(monkeypatch, tmp_path, built, eval_report):
     at = app_test(monkeypatch, tmp_path)
     at.run(timeout=180)
     assert not at.exception
-    for section in ["Fixture forecast", "Team history", "Model evaluation",
+    for section in ["Overview", "Fixture forecast", "Team history", "Model evaluation",
                     "Limitations & warnings", "Data coverage & freshness"]:
         at.sidebar.radio(key="section").set_value(section).run(timeout=180)
         assert not at.exception, section
@@ -292,6 +292,32 @@ def test_app_renders_every_section(monkeypatch, tmp_path, built, eval_report):
     assert len(at.dataframe) >= 1
     at.radio(key="mode").set_value("Scheduled fixtures (2026/27)").run(timeout=180)
     assert not at.exception
+
+
+def test_public_mode_hides_local_details(monkeypatch, tmp_path, built, eval_report):
+    """NOTADEGEN_PUBLIC=1: no local data path or machine status in the sidebar."""
+    pytest.importorskip("streamlit")
+    pytest.importorskip("duckdb")
+    write_data_dir(tmp_path, built, eval_report)
+    monkeypatch.setenv("NOTADEGEN_PUBLIC", "1")
+    at = app_test(monkeypatch, tmp_path)
+    at.run(timeout=180)
+    assert not at.exception
+    captions = [c.value for c in at.sidebar.caption]
+    assert not any(str(tmp_path) in c for c in captions)
+    assert not any("Last scheduled run" in c for c in captions)
+    assert any("Public read-only view" in c for c in captions)
+
+
+def test_overview_charts_from_report(eval_report):
+    from app import ui
+    diffs = ui.diff_frame(eval_report)
+    assert not diffs.empty and set(diffs["Verdict"]) <= {
+        "Better than naive", "Not distinguishable", "Worse than naive"}
+    assert ui.diff_charts(eval_report)
+    assert ui.reliability_chart(eval_report, "p_home", "Home win") is not None
+    assert ui.model_color("naive") == ui.NEUTRAL
+    assert ui.model_color("poisson") == ui.model_color("poisson (v2.1)")
 
 
 def test_app_without_database_shows_commands(monkeypatch, tmp_path):
@@ -381,6 +407,9 @@ def test_app_upcoming_and_ledger_pages(monkeypatch, tmp_path, built, eval_report
     at = app_test(monkeypatch, tmp_path)
     at.run(timeout=180)
     assert not at.exception
+    assert at.header[0].value == "Overview"  # landing page
+    at.sidebar.radio(key="section").set_value("Upcoming fixtures").run(timeout=180)
+    assert not at.exception
     assert at.header[0].value == "Upcoming fixtures"
     assert len(at.dataframe) >= 2  # market table and form tables
     assert any("Simulated current time" in w.value for w in at.warning)
@@ -460,6 +489,8 @@ def test_app_champions_league_pages(monkeypatch, tmp_path, built, eval_report):
     at.run(timeout=180)
     at.sidebar.radio(key="competition").set_value("Champions League").run(timeout=300)
     assert not at.exception
+    at.sidebar.radio(key="section_CL").set_value("Upcoming fixtures").run(timeout=300)
+    assert not at.exception
     assert any("Champions League" in h.value for h in at.header)
     # cl_v1 has no domestic dependency; the selected fixture gets a market table
     at.selectbox[0].set_value("cl_v1").run(timeout=300)
@@ -479,7 +510,7 @@ def test_app_champions_league_pages(monkeypatch, tmp_path, built, eval_report):
     assert any("override is ON" in w.value for w in at.warning)
     monkeypatch.setenv("NOTADEGEN_NOW", cl_fx.AS_OF.isoformat())
     at.run(timeout=300)
-    for section in ["Data coverage & freshness", "Model evaluation", "Prospective ledger",
-                    "Limitations & warnings"]:
+    for section in ["Overview", "Data coverage & freshness", "Model evaluation",
+                    "Prospective ledger", "Limitations & warnings"]:
         at.sidebar.radio(key="section_CL").set_value(section).run(timeout=180)
         assert not at.exception, section

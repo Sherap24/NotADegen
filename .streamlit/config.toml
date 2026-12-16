@@ -1,0 +1,42 @@
+# Dashboard look and server defaults. No secrets belong here (use .streamlit/secrets.toml,
+# which is git-ignored, or the hosting provider's secrets settings).
+
+[server]
+headless = true
+runOnSave = false
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "viewer"
+
+[theme]
+baseRadius = "medium"
+headingFontWeights = [750, 700, 650, 600, 600, 600]
+showWidgetBorder = true
+# Validated categorical order (dataviz reference palette); models keep fixed colours in code.
+chartCategoricalColors = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
+chartSequentialColors = ["#e6f0fc", "#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1b64be", "#1757ac", "#0f4a96", "#0e3d7e"]
+
+[theme.light]
+primaryColor = "#1d6f58"
+backgroundColor = "#fbfcfb"
+secondaryBackgroundColor = "#eef3f0"
+textColor = "#17201c"
+borderColor = "#d9e2dd"
+linkColor = "#1d6f58"
+
+[theme.light.sidebar]
+backgroundColor = "#f2f6f3"
+
+[theme.dark]
+primaryColor = "#3fb391"
+backgroundColor = "#111614"
+secondaryBackgroundColor = "#1b2320"
+textColor = "#e8eeea"
+borderColor = "#2c3833"
+linkColor = "#5cc7a6"
+
+[theme.dark.sidebar]
+backgroundColor = "#151c19"
