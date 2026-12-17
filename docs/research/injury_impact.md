@@ -1,0 +1,100 @@
+# Injuries and availability: sources, method and status (2026-12-16)
+
+Question from the owner: track injuries, estimate how much each absence weakens a team, and show
+the effect on upcoming fixtures, without ignoring it in match predictions.
+
+Short answer: availability now feeds a **labelled availability scenario** next to every
+forecast (dashboard and CLI). It is built from source-linked items you import, its size comes
+from a published estimate with a wide range, and it is **not validated yet**. The frozen models
+and the ledger are unchanged. No public source I could check permits reuse of historical
+lineups or injury lists, so there is no backtest yet; prospective scoring is built in.
+
+## 1. Sources checked (2026-12-16)
+
+| Source | What it has | Terms (as read on 2026-12-16) | Decision |
+| --- | --- | --- | --- |
+| Premier League "Latest injury news" page (premierleague.com/en/latest-player-injuries) | Club-by-club list: player, injury, link to the club's own statement | Website terms: download/print for private and personal use; "creating a database ... that includes material downloaded or otherwise obtained from the Website" is not allowed; no commercial use | **Read by a person only**, to find the club's statement. Items are imported with the *club* page as the source. Never scraped or copied wholesale |
+| Club official sites (team news, press conferences) | Confirmed absences, expected returns | Vary by club; individual facts with a link | **Primary source** for `confirmed` items |
+| Fantasy Premier League API (`bootstrap-static`: status, news, chance of playing) | Daily availability flags for every player | FPL terms 28(d): you shall not "use automated systems to access the Game and extract information from the Game"; 29: the Premier League owns "any Game data" | **Not used.** Automated collection is forbidden |
+| vaastav/Fantasy-Premier-League (GitHub) | Per-player, per-match minutes, starts and xG 2016/17-2025/26 (FPL-derived) | Repository code is MIT; the data is FPL Game data, which FPL terms 29 reserve to the Premier League | **Not used.** The MIT licence covers the code, not the Premier League's data |
+| API-Football (api-sports.io) | `/injuries` (pre-match "missing" lists by fixture), `/fixtures/lineups`, per-match player stats | Free plan: 100 requests/day, all endpoints, "limited" seasons (not stated); no resale; publication needs rights-holder permission; betting/fantasy use may need extra licences | **Candidate for a backtest**, pending the owner's decision (needs a free account and key). Season coverage of the free plan is unverified |
+| football-data.org (free tier) | No lineups, events or statistics (verified earlier, docs/football_data_org.md) | See docs/licensing.md | No availability data |
+| Transfermarkt | Injury histories, market values | Terms not verified in this session; widely scraped by third parties | **Not used** |
+| Sportmonks, Opta/Stats Perform | Lineups, injuries | Paid | Not used (ask before any paid service) |
+
+## 2. How big is one absence? (published evidence)
+
+- **Jedelhauser, Flepp & Franck (2023)**, *Journal of Sports Economics*,
+  doi:10.1177/15270025231187880. Top five European leagues 2016/17-2018/19, 10,344 team
+  performances, injuries from Transfermarkt, OLS on goal difference with team, season and round
+  fixed effects. An injured player: **-0.138 goal difference per game (SE 0.061)**; injured
+  "second-tier star" (top 5-20% by market value): -0.123 (SE 0.052); superstar (top 5%): -0.081
+  (SE 0.076, not significant, not distinguishable from second-tier); other players: +0.002
+  (no effect). This is the anchor of the prior below.
+- **Arntzen & Hvattum (2021)**, *Statistical Modelling* 21(5), 449-470. Elo team ratings and
+  plus-minus ratings of the *starting line-ups* each predict about equally well; using both is
+  significantly better than either. Line-ups carry information that team ratings miss.
+- **Gelade & Hvattum (2020)**, *Journal of Sports Analytics* 6(2). Line-up plus-minus models
+  predict results; adding event statistics gives only marginal gains (quadratic loss 0.5704 to
+  0.5688), and predictions from different variants correlate above 0.98.
+- **Kharrat, McHale & Pena (2020)**, *European Journal of Operational Research* 283(2). Plus-minus
+  ratings from 20,868 matches; their line-up model reached Brier 0.292 against 0.295 for
+  bookmaker odds without the margin, i.e. close to the market.
+
+Reading: absences matter mainly through *regular starters*; a single starter is worth roughly a
+tenth of a goal of goal difference, with a wide interval; and markets already price line-ups,
+so any edge from injuries alone should be expected to be small. Player-level ratings
+(plus-minus) need historical line-ups, which no permitted free source provides here.
+
+## 3. Method implemented (`src/notadegen/absences.py`)
+
+Inputs: research items with `availability` (out, doubtful, available), `position`, and
+`season_starts` / `team_matches_played` read from a cited stats page (`stats_source_url`).
+
+| Step | Rule | Basis |
+| --- | --- | --- |
+| Size | Goal-difference loss = `start share x 0.12` (scenarios: low 0.02, central 0.12, high 0.26) | Jedelhauser et al. 2023: -0.138 +/- 1.96 x 0.061 gives about 0.02-0.26; -0.12 for second-tier stars. Start share replaces market value (assumption) |
+| Doubtful | Weight 0.5 | Assumption |
+| Position split (own attack / opponent attack) | GK 0/100, DEF 30/70, MID 50/50, FWD 70/30 | Assumption |
+| Cap | Team total at most 0.5 goals | No published estimate covers many simultaneous absences |
+| Freshness | News retrieved more than 10 days before kickoff is "stale" and not applied; an expected return on or before match day ends the absence; each player's latest item wins (`available` cancels) | Assumption |
+| Timing | Only items retrieved *and imported* before the forecast time are used | Leakage guard |
+| Apply | Tilt any model's score matrix, `P'[h,a] ~ P[h,a] x^h y^a`, to the new expected goals | Exactly a rate change for independent Poisson; keeps the Dixon-Coles low-score correction |
+| Missing news | No items for a team = **"no availability data"**, not "full squad"; items without position or starts are "not quantified" and change nothing | Project rule: never invent availability |
+
+Illustration (Poisson 1.5 v 1.1, home 46.4% / draw 25.8% / away 27.8%): one ever-present home
+forward out moves the home win to 43.4% (range 45.9-39.9%); three ever-present midfielders out
+move it to 37.7% (range 45.0-34.5%).
+
+Relation to the forecast review (PR 2): the scenario moves expected goals only. It does not
+address draw under-forecasting, and in matches with absences it may sharpen forecasts that were
+already over-confident in 2025/26; that is why it stays a scenario until scored.
+
+## 4. Where to see it
+
+- Dashboard, **Upcoming fixtures -> Team news & research**: each side's applied, unquantified and
+  stale items with links, and every model's 1X2 and expected goals unadjusted and in the three
+  scenarios. The expander **Availability outlook** lists the net effect for every fixture in the
+  window, which answers "how much it affects the upcoming fixtures".
+- CLI: `uv run notadegen availability-outlook --days 14` (writes
+  `data/reports/availability_outlook_PL.csv`).
+
+## 5. Evaluation status
+
+- **Backtest: not done.** It needs pre-match availability for past fixtures from a permitted
+  source. Option on the table: a free API-Football key (owner's decision; season coverage of the
+  free plan to be confirmed on first use).
+- **Prospective scoring: ready.** `uv run notadegen availability-evaluate` re-scores every resolved
+  ledger forecast whose fixture had at least one applied absence known (retrieved and imported)
+  before that forecast's time, adjusted (central) against unadjusted, 1X2 log loss, bootstrap
+  over fixtures. It reports "too few fixtures" below about 100 fixtures.
+- Promotion rule (proposed): the adjustment becomes a candidate model only if the prospective
+  difference is negative with a 95% interval below zero over at least 100 fixtures; the prior
+  values are fixed now and are not to be tuned on the same data.
+
+## 6. Collecting availability items
+
+Template and fields: docs/research_import.md. Suggested routine before each matchday: from each
+club's official team news (the Premier League injury page links to them), one item per player
+who is out or doubtful, with `position`, and starts / league matches read from a stats page you
+cite. Use `confirmed` only for official club or league statements.

@@ -23,6 +23,8 @@ import-match-stats research-only shots/corners/cards/odds from hand-downloaded C
 probe-fields       one request: which lineup/statistics fields your football-data.org plan returns
 audit-current      live football-data.org data vs history: conflicts, identity, freshness
 scheduled-run      one unattended run: lock, fetch, collect, verify, back up, log
+availability-outlook   upcoming fixtures: how reported absences could move each side (scenario)
+availability-evaluate  score the availability scenario against resolved ledger forecasts
 
 Champions League live (v1.0): ``--competition CL`` on fetch-current, current-status,
 audit-current, collect and record-outcomes; scheduled-run covers ``--competitions PL,CL``
@@ -507,6 +509,58 @@ def cmd_ledger(args) -> int:
     return 0
 
 
+def _evidence(args):
+    from notadegen.research import EvidenceStore
+    return EvidenceStore(data_dir(args) / "research" / "evidence.jsonl").frame()
+
+
+def cmd_availability_outlook(args) -> int:
+    import pandas as pd
+
+    from notadegen.absences import LABEL, outlook
+    from notadegen.prospective import upcoming
+    from notadegen.timeutil import utc_now
+    inputs = _inputs(args)
+    now = pd.Timestamp(utc_now())
+    up = upcoming(inputs)
+    up = up[up["kickoff_utc"] <= now + pd.Timedelta(days=args.days)]
+    if up.empty:
+        print(f"no fixtures in the next {args.days} days")
+        return 0
+    out = outlook(_evidence(args), up, as_of=now)
+    path = reports_dir(args) / f"availability_outlook_{inputs.competition}.csv"
+    out.to_csv(path, index=False, lineterminator="\n")
+    print(LABEL)
+    with pd.option_context("display.width", 200, "display.max_columns", 20,
+                           "display.max_colwidth", 60):
+        print(out.drop(columns=["players"]).to_string(index=False))
+    print(f"\nwritten {path}. net_gd_* = goal-difference effect for the team (negative = "
+          "weakened), net of the opponent's absences. 'no availability data' means nothing was "
+          "imported for that team; it is NOT assumed to be at full strength.")
+    return 0
+
+
+def cmd_availability_evaluate(args) -> int:
+    from notadegen.absences import evaluate_ledger
+    led = _ledger(args)
+    ok, msg, _ = led.verify()
+    if not ok:
+        sys.exit(f"ledger broken: {msg}")
+    scored = led.scored()
+    if scored.empty:
+        print("no resolved ledger forecasts yet")
+        return 0
+    mats = {r["record_hash"]: r["score_matrix"] for r in led.records()
+            if r["kind"] == "forecast" and not r["abstained"]}
+    rep = evaluate_ledger(scored.set_index("record_hash", drop=False), mats, _evidence(args),
+                          n_boot=args.n_boot)
+    (reports_dir(args) / "availability_evaluation.json").write_text(
+        json.dumps(rep, indent=1, default=_json_default), encoding="utf-8")
+    print(json.dumps({k: v for k, v in rep.items() if k != "by_model"}, indent=1,
+                     default=_json_default))
+    return 0
+
+
 def cmd_tune_v2(args) -> int:
     from notadegen.evaluation.protocol import SPLITS
     from notadegen.evaluation.shrink_tuning import base_rates_walk, dispersion_ratio, grid_losses
@@ -788,6 +842,15 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("ledger")
     p.add_argument("--n-boot", type=int, default=500)
     p.set_defaults(func=cmd_ledger)
+    p = sub.add_parser("availability-outlook",
+                       help="upcoming fixtures: effect of reported absences (scenario only)")
+    p.add_argument("--competition", default="PL", choices=["PL", "CL"])
+    p.add_argument("--days", type=int, default=14)
+    p.set_defaults(func=cmd_availability_outlook)
+    p = sub.add_parser("availability-evaluate",
+                       help="score the availability scenario on resolved ledger forecasts")
+    p.add_argument("--n-boot", type=int, default=1000)
+    p.set_defaults(func=cmd_availability_evaluate)
     sub.add_parser("tune-v2").set_defaults(func=cmd_tune_v2)
     p = sub.add_parser("cl-ingest", help="Champions League history (openfootball, CC0)")
     p.add_argument("--cl-dir", default=None, help="local clone of openfootball/champions-league")

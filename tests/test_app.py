@@ -401,7 +401,10 @@ def test_app_upcoming_and_ledger_pages(monkeypatch, tmp_path, built, eval_report
     EvidenceStore(tmp_path / "research" / "evidence.jsonl").import_items([{
         "fixture_date": str(r["kickoff_utc"].date()), "team": r["home"], "category": "injury",
         "status": "reported", "claim": "Invented test item.", "source_url": "https://example.com/x",
-        "source_name": "Example", "retrieved_at_utc": "2030-11-27T10:00:00Z"}],
+        "source_name": "Example", "retrieved_at_utc": "2030-11-27T10:00:00Z",
+        "player": "Invented Player", "availability": "out", "position": "FWD",
+        "season_starts": 10, "team_matches_played": 12,
+        "stats_source_url": "https://example.com/stats"}],
         source_file="t.json", now=now.to_pydatetime())
     monkeypatch.setenv("NOTADEGEN_NOW", NOW_SYNTH)
     at = app_test(monkeypatch, tmp_path)
@@ -413,6 +416,8 @@ def test_app_upcoming_and_ledger_pages(monkeypatch, tmp_path, built, eval_report
     assert at.header[0].value == "Upcoming fixtures"
     assert len(at.dataframe) >= 2  # market table and form tables
     assert any("Simulated current time" in w.value for w in at.warning)
+    assert any("Availability impact" in m.value for m in at.markdown)
+    assert any("Home (central)" in d.value.columns for d in at.dataframe)  # scenario rendered
     at.sidebar.radio(key="section").set_value("Prospective ledger").run(timeout=180)
     assert not at.exception
     assert any("integrity verified" in s.value for s in at.success)

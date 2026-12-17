@@ -163,6 +163,29 @@ def evidence_view(base: Path, home: str, away: str, date) -> dict[str, pd.DataFr
     return out
 
 
+# --- availability scenario ----------------------------------------------------------------------
+def _evidence_frame(base: Path) -> pd.DataFrame:
+    return EvidenceStore(Path(base) / "research" / "evidence.jsonl").frame()
+
+
+def team_availability(base: Path, team: str, kickoff, as_of) -> tuple[pd.DataFrame, dict]:
+    """Usable absence items for ``team`` at ``kickoff`` as known at ``as_of``, and their impact."""
+    from notadegen.absences import team_absences, team_impact
+    ab = team_absences(_evidence_frame(base), team, kickoff, as_of=as_of)
+    cols = ["player", "availability", "status", "position", "start_share", "weight",
+            "source_name", "source_url", "stats_source_url", "retrieved_at_utc"]
+    return ab[cols], team_impact(ab)
+
+
+def availability_outlook(base: Path, fixtures: pd.DataFrame, as_of) -> pd.DataFrame:
+    from notadegen.absences import outlook
+    if fixtures.empty:
+        return pd.DataFrame()
+    o = outlook(_evidence_frame(base), fixtures, as_of=as_of)
+    o["kickoff_utc"] = pd.to_datetime(o["kickoff_utc"]).dt.strftime("%a %d %b %H:%M")
+    return o
+
+
 # --- prospective ledger ---------------------------------------------------------------------------
 def ledger_overview(base: Path) -> dict:
     led = Ledger(Path(base) / "ledger" / "forecasts.jsonl")

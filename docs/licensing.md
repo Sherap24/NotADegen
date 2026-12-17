@@ -49,6 +49,10 @@ but is not a dependency.
 | football-data.co.uk (manual CSVs) | Free for private individuals; automated (bot, scraper, AI) collection for commercial or data-training products excluded | Never downloaded by this project. `import-match-stats` reads only files the owner saved by hand; the derived store is under `data/` (git-ignored), research-only, never a model input, never republished |
 | StatsBomb open data | User agreement: research use with attribution; no redistribution | Not used in v1.0 |
 | Kalshi and any betting or exchange data | Not used | Out of scope: paper-only project |
+| premierleague.com (injury news page) | Website terms: private and personal use; no database built from its material; no commercial use (read 2026-12-16) | Read by a person to find club statements; never scraped; items cite the club's page |
+| Fantasy Premier League API and FPL-derived archives (e.g. vaastav/Fantasy-Premier-League) | FPL terms 28(d) forbid automated extraction; 29 reserves "any Game data" to the Premier League (read 2026-12-16). The archive's MIT licence covers its code only | Not used |
+| API-Football (api-sports.io) | Free plan 100 requests/day; no resale; publication needs rights-holder permission (read 2026-12-16) | Not used yet; candidate for an availability backtest on the owner's decision. Data would stay local and unpublished |
+| Transfermarkt | Not verified | Not used |
 
 Published outputs (reports, charts) must cite each source and respect these terms. Data licences
 and code licences are separate: a permissive code licence grants nothing over third-party data.
