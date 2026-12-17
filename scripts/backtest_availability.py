@@ -236,7 +236,7 @@ def main() -> int:
     res = pd.DataFrame(rows)
     res.to_csv(out_dir / "per_forecast.csv", index=False, lineterminator="\n")
 
-    report = {"coverage": coverage, "fresh_matches": a.fresh_matches, "prior": {k: v for k, v in vars(prior).items()},
+    report = {"coverage": coverage, "fresh_matches": a.fresh_matches, "prior": vars(prior),
               "label": "retrospective backtest; provider injury lists, publication time unknown",
               "models": {}, "scale_curve_in_sample": {}}
     for name, g in res.groupby("model"):
