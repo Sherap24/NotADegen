@@ -17,7 +17,10 @@ def fake_transport(pages=3, fail_with=None, calls=None):
             calls.append(url)
         if fail_with:
             return Response(200, {}, json.dumps({"errors": fail_with, "response": []}).encode())
-        if "/injuries" in url:
+        if "/teams" in url:
+            body = {"errors": [], "paging": {"current": 1, "total": 1},
+                    "response": [{"team": {"id": 10}}, {"team": {"id": 11}}]}
+        elif "/injuries" in url:
             body = {"errors": [], "results": 1, "paging": {"current": 1, "total": 1},
                     "response": [{"player": {"id": 1, "name": "A. Player", "type":
                                              "Missing Fixture", "reason": "Knee Injury"},
@@ -25,9 +28,12 @@ def fake_transport(pages=3, fail_with=None, calls=None):
                                   "fixture": {"id": 99, "date": "2023-08-12T14:00:00+00:00"}}]}
         else:
             page = int(url.split("page=")[1].split("&")[0])
-            body = {"errors": [], "paging": {"current": page, "total": pages},
+            team = int(url.split("team=")[1].split("&")[0])
+            total = pages if team == 10 else 4  # club 11 has more than the free plan serves
+            assert page <= 3
+            body = {"errors": [], "paging": {"current": page, "total": total},
                     "response": [{"player": {"id": page, "name": f"P{page}"},
-                                  "statistics": [{"league": {"id": 39}, "team": {"id": 10},
+                                  "statistics": [{"league": {"id": 39}, "team": {"id": team},
                                                   "games": {"position": "Midfielder",
                                                             "lineups": 20, "appearences": 25,
                                                             "minutes": 1900}},
@@ -48,8 +54,9 @@ def test_backfill_resumes_within_budget(tmp_path):
     r1 = af.backfill(client(fake_transport(calls=calls)), tmp_path, budget=4, log=lambda m: None)
     assert r1["fetched"] == 4 and not r1["complete"] and "budget" in r1["stopped"]
     r2 = af.backfill(client(fake_transport(calls=calls)), tmp_path, budget=50, log=lambda m: None)
-    assert r2["complete"] and r2["fetched"] == 4  # 2 injuries + 2x3 pages = 8 in total
-    assert len(calls) == 8 and len(set(calls)) == 8  # nothing fetched twice
+    # 2 injury lists + per season (club list + 3 pages x 2 clubs) = 16 requests in total
+    assert r2["complete"] and r2["fetched"] == 12
+    assert len(calls) == 16 and len(set(calls)) == 16  # nothing fetched twice
     for f in af.raw_dir(tmp_path).iterdir():
         assert KEY not in f.read_text(encoding="utf-8")
 
@@ -75,9 +82,10 @@ def test_parsers(tmp_path):
     inj = af.injuries(tmp_path, 2023)
     assert inj.iloc[0]["availability"] == "out" and inj.iloc[0]["api_fixture_id"] == 99
     ps = af.player_season_stats(tmp_path, 2022)
-    assert len(ps) == 3 and set(ps["position"]) == {"MID"} and ps["starts"].eq(20).all()
-    (af.raw_dir(tmp_path) / "players_2023_p003.json").unlink()
-    with pytest.raises(FileNotFoundError, match="2 of 3"):
+    assert len(ps) == 6 and set(ps["position"]) == {"MID"} and ps["starts"].eq(20).all()
+    assert ps.attrs["truncated"] == [11]  # 4 pages, free plan serves 3
+    (af.raw_dir(tmp_path) / "players_2023_t10_p3.json").unlink()
+    with pytest.raises(FileNotFoundError, match="pages"):
         af.player_season_stats(tmp_path, 2023)
 
 

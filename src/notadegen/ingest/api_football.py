@@ -42,6 +42,7 @@ ENV_KEY = "API_FOOTBALL_KEY"
 LEAGUE_PL = 39
 FREE_SEASONS = (2022, 2023, 2024)
 PER_MINUTE = 9  # free plan limit is 10/minute; keep one spare
+MAX_FREE_PAGE = 3  # free plan: "maximum value of 3 for the Page parameter" (owner's run)
 
 
 class ApiFootballError(RuntimeError):
@@ -58,8 +59,10 @@ def raw_dir(data_dir: Path) -> Path:
     return Path(data_dir) / "raw" / "api_football"
 
 
-def file_for(data_dir: Path, kind: str, season: int, page: int | None = None) -> Path:
-    name = f"{kind}_{season}" + (f"_p{page:03d}" if page is not None else "") + ".json"
+def file_for(data_dir: Path, kind: str, season: int, team: int | None = None,
+             page: int | None = None) -> Path:
+    name = (f"{kind}_{season}" + (f"_t{team}" if team is not None else "")
+            + (f"_p{page}" if page is not None else "") + ".json")
     return raw_dir(data_dir) / name
 
 
@@ -122,7 +125,8 @@ PLAYER_SEASONS = (2022, 2023)
 
 
 def plan(injury_seasons=INJURY_SEASONS, player_seasons=PLAYER_SEASONS) -> list[tuple[str, int]]:
-    """Order of work: injury lists first (one request per season), then player statistics."""
+    """Order of work: injury lists first (one request per season), then per-club player
+    statistics (the club list, then up to three pages per club)."""
     return [("injuries", s) for s in injury_seasons] + [("players", s) for s in player_seasons]
 
 
@@ -153,22 +157,35 @@ def backfill(client: Client, data_dir: Path, *, injury_seasons=INJURY_SEASONS,
             done.append(path.name)
             log(f"saved {path.name}")
             continue
-        page, total = 1, None
-        while total is None or page <= total:
-            path = file_for(data_dir, kind, season, page)
-            if path.exists():
-                total = json.loads(path.read_text(encoding="utf-8"))["paging"]["total"]
-                skipped.append(path.name)
-                page += 1
-                continue
+        tpath = file_for(data_dir, "teams", season)
+        if not tpath.exists():
             if not can_send():
                 break
-            doc = client.get("players", {"league": LEAGUE_PL, "season": season, "page": page})
-            _save(path, doc)
-            total = int(doc.get("paging", {}).get("total", page))
-            done.append(path.name)
-            log(f"saved {path.name} (page {page} of {total})")
-            page += 1
+            _save(tpath, client.get("teams", {"league": LEAGUE_PL, "season": season}))
+            done.append(tpath.name)
+        team_ids = [r["team"]["id"] for r in
+                    json.loads(tpath.read_text(encoding="utf-8-sig"))["response"]]
+        for team in team_ids:
+            page, total = 1, 1
+            while page <= min(total, MAX_FREE_PAGE):
+                path = file_for(data_dir, kind, season, team, page)
+                if path.exists():
+                    total = int(json.loads(path.read_text(encoding="utf-8-sig"))
+                                ["paging"]["total"])
+                    skipped.append(path.name)
+                    page += 1
+                    continue
+                if not can_send():
+                    break
+                doc = client.get("players", {"league": LEAGUE_PL, "season": season,
+                                             "team": team, "page": page})
+                _save(path, doc)
+                total = int(doc.get("paging", {}).get("total", page))
+                done.append(path.name)
+                log(f"saved {path.name} (page {page} of {total})")
+                page += 1
+            if stop:
+                break
         if stop:
             break
     return {"fetched": len(done), "already_saved": len(skipped), "requests": client.requests_sent,
@@ -200,28 +217,51 @@ def injuries(data_dir: Path, season: int):
     return out.drop_duplicates(["api_fixture_id", "api_team_id", "api_player_id"])
 
 
+
 def player_season_stats(data_dir: Path, season: int):
-    """Premier League starts, appearances and minutes per player and team for one season.
-    Raises if the season's pages are incomplete."""
+    """Premier League starts, appearances and minutes per player and team for one season, from
+    per-club files ``players_<season>_t<team>_p<page>.json``.
+
+    The free plan serves at most 3 pages (60 players) per query, so a club with a larger
+    registered squad loses its later pages; those clubs are listed in ``df.attrs["truncated"]``
+    and their missing players count as "not quantified". Any other missing page is an error."""
+    import re
+
     import pandas as pd
-    files = sorted(raw_dir(data_dir).glob(f"players_{season}_p*.json"))
+    files = sorted(raw_dir(data_dir).glob(f"players_{season}_t*_p*.json"))
     if not files:
-        raise FileNotFoundError(f"no player pages saved for {season}")
-    total = json.loads(files[0].read_text(encoding="utf-8-sig"))["paging"]["total"]
-    if len(files) < total:
-        raise FileNotFoundError(f"player pages for {season}: {len(files)} of {total} saved")
-    rows = []
+        raise FileNotFoundError(f"no per-club player pages saved for {season}")
+    pages: dict[int, dict[int, dict]] = {}
     for fp in files:
-        for r in json.loads(fp.read_text(encoding="utf-8-sig")).get("response", []):
-            p = r["player"]
-            for s in r.get("statistics", []):
-                if (s.get("league") or {}).get("id") != LEAGUE_PL:
-                    continue
-                g = s.get("games") or {}
-                rows.append({"season": season, "api_player_id": p["id"], "player": p.get("name"),
-                             "api_team_id": (s.get("team") or {}).get("id"),
-                             "position": POSITION.get(g.get("position")),
-                             "starts": int(g.get("lineups") or 0),
-                             "appearances": int(g.get("appearences") or 0),
-                             "minutes": int(g.get("minutes") or 0)})
-    return pd.DataFrame(rows)
+        m = re.fullmatch(rf"players_{season}_t(\d+)_p(\d+)\.json", fp.name)
+        if m:
+            doc = json.loads(fp.read_text(encoding="utf-8-sig"))
+            pages.setdefault(int(m[1]), {})[int(m[2])] = doc
+    truncated = []
+    rows = []
+    for team, got in sorted(pages.items()):
+        total = int(next(iter(got.values()))["paging"]["total"])
+        want = set(range(1, min(total, MAX_FREE_PAGE) + 1))
+        if not want <= set(got):
+            raise FileNotFoundError(f"season {season} club {team}: pages {sorted(got)} of "
+                                    f"{total} saved")
+        if total > MAX_FREE_PAGE:
+            truncated.append(team)
+        for doc in got.values():
+            for r in doc.get("response", []):
+                p = r["player"]
+                for st in r.get("statistics", []):
+                    if (st.get("league") or {}).get("id") != LEAGUE_PL:
+                        continue
+                    g = st.get("games") or {}
+                    rows.append({"season": season, "api_player_id": p["id"],
+                                 "player": p.get("name"),
+                                 "api_team_id": (st.get("team") or {}).get("id"),
+                                 "position": POSITION.get(g.get("position")),
+                                 "starts": int(g.get("lineups") or 0),
+                                 "appearances": int(g.get("appearences") or 0),
+                                 "minutes": int(g.get("minutes") or 0)})
+    out = pd.DataFrame(rows).drop_duplicates(["api_player_id", "api_team_id"])
+    out.attrs["clubs"] = len(pages)
+    out.attrs["truncated"] = truncated
+    return out

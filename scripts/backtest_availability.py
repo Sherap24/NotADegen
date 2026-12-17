@@ -119,6 +119,24 @@ def absences_for(rows: pd.DataFrame, imp: pd.DataFrame, prior) -> pd.DataFrame:
     return pd.DataFrame(out, columns=["status", "weight", "position"])
 
 
+def fresh_only(inj: pd.DataFrame, n: int) -> pd.DataFrame:
+    """Keep each player's absence only for the first ``n`` consecutive team fixtures on which
+    he is listed. Long absences are then left to the team ratings, which have already seen the
+    results played without him."""
+    keep = []
+    for _, g in inj.sort_values("kickoff_utc").groupby("team_id"):
+        order = {f: i for i, f in enumerate(g.drop_duplicates("fixture_id")["fixture_id"])}
+        run: dict[int, tuple[int, int]] = {}
+        for idx, r in g.iterrows():
+            k = order[r["fixture_id"]]
+            last, length = run.get(r["api_player_id"], (-2, 0))
+            length = length + 1 if last == k - 1 else 1
+            run[r["api_player_id"]] = (k, length)
+            if length <= n:
+                keep.append(idx)
+    return inj.loc[keep]
+
+
 def walk_matrices(df: pd.DataFrame, seasons: list[str]) -> dict[tuple[str, str], np.ndarray]:
     sets = load_model_sets()
     cfgs = [(v, c) for v in VERSIONS for c in sets[v]["models"]]
@@ -146,25 +164,35 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data-dir", default="data")
     ap.add_argument("--out", default="build/availability")
+    ap.add_argument("--seasons", default="2023,2024", help="API seasons (2023 = 2023/24)")
+    ap.add_argument("--fresh-matches", type=int, default=0,
+                    help="exploratory variant: count an absence only for the first N of the "
+                         "team's consecutive listed matches (0 = every listed match)")
     a = ap.parse_args()
+    seasons = {int(x): SEASONS[int(x)] for x in a.seasons.split(",")}
     data_dir, out_dir = Path(a.data_dir), Path(a.out)
     out_dir.mkdir(parents=True, exist_ok=True)
     df = match_frame(read_tables(data_dir / DB_NAME), RETRO_V1)
     prior = DEFAULT_PRIOR
 
     per_fixture, coverage = [], {}
-    for s, label in SEASONS.items():
+    for s, label in seasons.items():
         inj = af.injuries(data_dir, s)
-        imp = importance(af.player_season_stats(data_dir, s - 1))
+        prev = af.player_season_stats(data_dir, s - 1)
+        imp = importance(prev)
         fx = df[(df["season"] == label) & df["fthg"].notna()]
         teams = map_teams(inj, fx)
         fmap = map_fixtures(inj, fx, teams)
         inj = inj[inj["api_fixture_id"].isin(fmap)].copy()
         inj["fixture_id"] = inj["api_fixture_id"].map(fmap)
         inj["team_id"] = inj["api_team_id"].map(teams)
+        if a.fresh_matches:
+            inj = fresh_only(inj, a.fresh_matches)
         coverage[label] = {"injury_records": int(len(inj)), "teams_mapped": len(teams),
                            "fixtures_with_lists": len(set(fmap.values())),
-                           "fixtures_played": int(len(fx))}
+                           "fixtures_played": int(len(fx)),
+                           "prior_season_clubs": prev.attrs.get("clubs"),
+                           "prior_season_clubs_truncated": prev.attrs.get("truncated")}
         for _, r in fx.iterrows():
             sub = inj[inj["fixture_id"] == r["fixture_id"]]
             per_fixture.append({"fixture_id": r["fixture_id"], "season": label,
@@ -179,7 +207,7 @@ def main() -> int:
         coverage[label]["quantified_share"] = round(float((q["status"] == "applied").mean()), 3)
     print(json.dumps(coverage, indent=1))
 
-    mats = walk_matrices(df, list(SEASONS.values()))
+    mats = walk_matrices(df, list(seasons.values()))
     meta = df.set_index("fixture_id")
     rows = []
     for x in per_fixture:
@@ -209,7 +237,7 @@ def main() -> int:
     res = pd.DataFrame(rows)
     res.to_csv(out_dir / "per_forecast.csv", index=False, lineterminator="\n")
 
-    report = {"coverage": coverage, "prior": {k: v for k, v in vars(prior).items()},
+    report = {"coverage": coverage, "fresh_matches": a.fresh_matches, "prior": {k: v for k, v in vars(prior).items()},
               "label": "retrospective backtest; provider injury lists, publication time unknown",
               "models": {}, "scale_curve_in_sample": {}}
     for name, g in res.groupby("model"):

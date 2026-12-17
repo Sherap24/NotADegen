@@ -92,6 +92,45 @@ already over-confident in 2025/26; that is why it stays a scenario until scored.
   difference is negative with a 95% interval below zero over at least 100 fixtures; the prior
   values are fixed now and are not to be tuned on the same data.
 
+## 5b. Backtest on API-Football injury lists (2026-12-17)
+
+Data: the owner's free API-Football plan (seasons 2022-2024 only; at most 3 pages per query, so
+player statistics are fetched club by club). Pre-match injury lists ("Missing Fixture" = out,
+"Questionable" = doubtful) for 2023/24, with each player's importance = his 2022/23 Premier League
+starts / 38, which was known before 2023/24 began. Clubs and fixtures were matched to ours by
+kickoff time with a one-to-one assignment: 20 of 20 clubs, 380 of 380 fixtures. 66% of listed
+absences could be quantified (the rest had no 2022/23 Premier League starts: promoted squads and
+new signings). Frozen Baseline v1 and v2.1, walk-forward T-24h, validation split; nothing was
+tuned. Script: `scripts/backtest_availability.py`; raw data stays on the owner's PC.
+
+Caveat: the provider gives no publication time for the lists and may revise them after kickoff.
+
+**2023/24 results (1X2 log loss, adjusted minus unadjusted; negative = better; 95% interval
+by week blocks):**
+
+| Variant | Dixon-Coles v1 | Elo v1 | Poisson v1 | Naive |
+| --- | --- | --- | --- | --- |
+| Pre-registered prior, every listed absence (central) | +0.0002 [-0.0147, +0.0142] | +0.0011 [-0.0138, +0.0155] | -0.0001 [-0.0152, +0.0141] | +0.0146 [+0.0052, +0.0234] |
+| Exploratory: only the first listed match of each absence | -0.0019 [-0.0070, +0.0037] | -0.0019 [-0.0072, +0.0035] | -0.0019 [-0.0071, +0.0035] | +0.0020 [-0.0013, +0.0053] |
+
+v2.1 results are within 0.001 of v1. Reading:
+- **As pre-registered, the adjustment adds nothing** over the team models in 2023/24. Lists are
+  long (6.7 quantified absences per fixture on average, many of them long-term), so the 0.5 cap
+  is often hit and the adjustment is mostly noise. Long absences are already reflected in a
+  team's recent results, which the ratings have seen.
+- Applied to the naive league-rate forecast it is clearly *worse*: big squads list more injured
+  regulars, so absences counted without a strength model penalise strong teams.
+- Counting an absence only on its **first** listed match (a *new* absence the ratings cannot yet
+  know about) points the right way in every team model (about -0.002) but is not significant.
+  The in-sample scale curve for this variant is flat between 1x and 2x the prior.
+
+**Pre-registered confirmation (fixed 2026-12-17, before any 2024/25 data was read with player
+importance):** on 2024/25, test the "first listed match only" variant with the unchanged prior
+(central 0.12 per ever-present starter, doubtful 0.5, position split, cap 0.5), importance from
+2023/24 starts. Primary metric: Dixon-Coles v1 1X2 log loss difference with a 95% week-block
+interval. It supports the variant only if the interval is below zero; otherwise the scenario
+stays a display aid and is not promoted. This is the only 2024/25 run planned.
+
 ## 6. Collecting availability items
 
 Template and fields: docs/research_import.md. Suggested routine before each matchday: from each
