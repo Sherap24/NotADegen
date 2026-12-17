@@ -1,0 +1,19 @@
+{
+  "version": "candidate_v3_draw",
+  "frozen_at_utc": "2026-12-16T22:38:25+00:00",
+  "config_hash": "2f01c0c0d1235432",
+  "selection": "Shadow candidate, NOT tuned and NOT promoted. Hypothesis from the 2026-12 forecast review: the league draw rate has shifted upward (27% in 2025/26 vs about 23% forecast). Dixon-Coles v1 plus an adaptive draw adjustment that tracks the training-only league draw rate (half-life 365 days vs a 10-year rate, beta 1). Parameters fixed a priori, not selected: on the development split every draw adjustment was slightly worse (dc h=365 beta=1: +0.0005 log loss on dev 2015/16-2022/23; scripts/experiment_draw_calibration.py). Judged only on ledger forecasts after the freeze time, against Dixon-Coles v1.",
+  "parent": "baseline_v1 0d925f8ec499f73f (dixon_coles entry)",
+  "models": [
+    {
+      "model": "dixon_coles",
+      "half_life_days": 365,
+      "ridge": 4.0,
+      "draw_mode": "adaptive",
+      "draw_theta": 0.0,
+      "draw_beta": 1.0,
+      "draw_half_life_days": 365.0,
+      "draw_window_days": 3650
+    }
+  ]
+}

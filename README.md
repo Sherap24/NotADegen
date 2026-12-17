@@ -76,7 +76,8 @@ To share a read-only copy with other people (free hosting, CC0 data only), see
 uv run notadegen collect                   # PL now
 uv run notadegen collect --competition CL  # CL now
 uv run notadegen ledger                    # verify the chain, report results
-# hourly collection 08:05-23:05 and at log-on, with optional off-machine backups:
+# hourly collection around the clock and at log-on (add -WakeToRun to wake a sleeping PC),
+# with optional off-machine backups:
 powershell -ExecutionPolicy Bypass -File scripts\register_collect_task.ps1 -BackupDir "$env:OneDrive\NotADegenBackups"
 Start-ScheduledTask -TaskName NotADegenCollect
 Get-Content data\logs\collect.log -Tail 20
