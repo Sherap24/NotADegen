@@ -11,6 +11,8 @@ It is paper-only research. It places no bets and gives no betting advice.
 baseline. They show no reliable skill on total goals or both teams to score. The live record is
 too small to judge.
 
+**Want to check?** [Four commands](#check-it-yourself) run the test suite with no API key.
+
 ## Results
 
 ### Historical backtests
@@ -65,7 +67,7 @@ key is needed. These commands are the same on Windows, macOS and Linux:
 git clone https://github.com/Sherap24/NotADegen.git
 cd NotADegen
 uv sync --locked
-uv run pytest -q        # synthetic data only, no network
+uv run pytest -q        # synthetic data only, no network; may take a few minutes
 ```
 
 To reproduce the Premier League validation row from public CC0 data:
