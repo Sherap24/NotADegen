@@ -90,7 +90,7 @@ calibration, PL v3 candidate).
 | Modelling | PL v1 and v2.1 frozen; CL v1 frozen and tested once; CL v2 (domestic-strength global Elo) tuned on dev, validated once, tested once. Shot-ratings experiment ready but not run (needs your CSVs) |
 | Reliability | Owner-verified non-admin task registration and scheduled run (2026-12-10). Hourly Windows task, run lock and ledger lock with stale takeover, retries, read-only DB with retries, rotating logs, verified backups that refuse a shrunken ledger, 90-day daily retention, recovery guide |
 | Security | No secrets or data in git (staged-file checker and hygiene tests); key only in a header and redacted from errors; malformed-key errors never echo the key |
-| Docs | README (Windows setup, update, launch, troubleshooting), architecture, release checklist, model, CL, data-source, ledger and licensing docs |
+| Docs | README, setup guide (Windows, macOS/Linux, update, launch, troubleshooting), architecture, release checklist, model, CL, data-source, ledger and licensing docs |
 
 ## Results (summary)
 
@@ -209,7 +209,7 @@ one-hour gap away from a clock change, is counted in `kickoff_unexplained` and p
 | Totals, over 2.5 and BTTS | No model reliably beats the league rate | Shots-based ratings research |
 | Prospective evidence | No resolved forecasts yet | Hourly collection; meaningful after roughly 100+ fixtures per competition |
 | Forecasts only while the PC is on | Missed horizons stay missing (never back-filled) | Owner decision on a hosted runner |
-| Code licence | Not chosen | Owner decision |
+| Code licence | MIT | See `LICENSE` |
 
 ## Owner actions
 

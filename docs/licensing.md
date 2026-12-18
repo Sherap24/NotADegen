@@ -2,9 +2,8 @@
 
 ## Code
 
-No open-source licence has been chosen yet, so the code is "all rights reserved" by default even
-though the repository is public. Choosing one (for example MIT or Apache-2.0) is a decision for
-the repository owner.
+The code is MIT licensed. See [LICENSE](../LICENSE). The licence covers this project's code only, not
+third-party data.
 
 ## Dependencies (runtime and dev)
 
