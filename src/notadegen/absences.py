@@ -43,8 +43,9 @@ from notadegen.models.base import markets, normalize
 
 SPLIT = {"GK": (0.0, 1.0), "DEF": (0.3, 0.7), "MID": (0.5, 0.5), "FWD": (0.7, 0.3)}
 SCENARIOS = ("low", "central", "high")
-LABEL = ("Availability scenario (experimental, not validated): frozen-model forecast tilted by "
-         "source-linked absences. Not a frozen model and never recorded in the ledger.")
+LABEL = ("Availability scenario: frozen-model forecast tilted by source-linked absences. In a "
+         "backtest on 2023/24-2024/25 injury lists this adjustment did not improve the forecasts, "
+         "so treat it as a what-if, not a better forecast. Never recorded in the ledger.")
 
 
 @dataclass(frozen=True)

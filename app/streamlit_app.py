@@ -490,7 +490,7 @@ def section_upcoming(key: tuple, base: Path) -> None:
 def availability_scenario(base: Path, r, now, mats: dict) -> None:
     """Experimental: how the imported absences could move this fixture's forecast."""
     from notadegen.absences import LABEL, scenario_table
-    st.markdown("**Availability impact (experimental scenario)**")
+    st.markdown("**Availability impact (what-if scenario)**")
     st.caption(LABEL)
     imp = {}
     for side in ("home", "away"):
@@ -686,7 +686,8 @@ def section_limits() -> None:
   unknown), and later corrections cannot be reconstructed.
 - **Results-only models.** No lineups, injuries, expected goals or odds enter any model.
   Imported research notes are kept apart from the frozen models. Absences with structured
-  fields feed only a labelled, unvalidated availability scenario shown next to the forecast.
+  fields feed only a labelled what-if, which did not improve forecasts in a backtest on
+  2023/24-2024/25 injury lists.
 - **Rest and congestion** count league matches only; cup and European games are not in the data.
 - **football-data.org integration** is tested on synthetic files in CI. The owner reported a
   successful live run on 2026-12-09 (380 fixtures); `notadegen audit-current` checks live data
