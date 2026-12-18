@@ -209,7 +209,7 @@ one-hour gap away from a clock change, is counted in `kickoff_unexplained` and p
 | Totals, over 2.5 and BTTS | No model reliably beats the league rate | Shots-based ratings research |
 | Prospective evidence | No resolved forecasts yet | Hourly collection; meaningful after roughly 100+ fixtures per competition |
 | Forecasts only while the PC is on | Missed horizons stay missing (never back-filled) | Owner decision on a hosted runner |
-| Code licence | Not chosen | Owner decision |
+| Code licence | MIT | See `LICENSE` |
 
 ## Owner actions
 

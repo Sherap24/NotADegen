@@ -153,7 +153,7 @@ you can run `uv run notadegen collect` by hand.
 
 ## Data and licensing
 
-No code licence has been chosen, so the code is all rights reserved by default. See
+The code is MIT licensed (see [LICENSE](LICENSE)). Data sources have their own terms: see
 [licensing](docs/licensing.md).
 
 No third-party data is committed. Snapshots, the database, the ledger and reports live under the
