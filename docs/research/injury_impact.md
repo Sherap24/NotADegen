@@ -3,11 +3,12 @@
 Question from the owner: track injuries, estimate how much each absence weakens a team, and show
 the effect on upcoming fixtures, without ignoring it in match predictions.
 
-Short answer: availability now feeds a **labelled availability scenario** next to every
-forecast (dashboard and CLI). It is built from source-linked items you import, its size comes
-from a published estimate with a wide range, and it is **not validated yet**. The frozen models
-and the ledger are unchanged. No public source I could check permits reuse of historical
-lineups or injury lists, so there is no backtest yet; prospective scoring is built in.
+Short answer: availability feeds a **labelled availability scenario** next to every forecast
+(dashboard and CLI), built from source-linked items you import, sized from a published estimate.
+**Backtest result (section 5b): on 2023/24 and 2024/25 Premier League injury lists it did not
+improve the frozen models' 1X2 forecasts, as pre-registered or in the one pre-registered
+refinement.** The scenario therefore stays a display aid that shows how much the listed
+absences *could* matter; it is not a model input, and the frozen models and ledger are unchanged.
 
 ## 1. Sources checked (2026-12-16)
 
@@ -130,6 +131,35 @@ importance):** on 2024/25, test the "first listed match only" variant with the u
 2023/24 starts. Primary metric: Dixon-Coles v1 1X2 log loss difference with a 95% week-block
 interval. It supports the variant only if the interval is below zero; otherwise the scenario
 stays a display aid and is not promoted. This is the only 2024/25 run planned.
+
+**2024/25 confirmation (run once, 2026-12-18), "first listed match only", unchanged prior,
+importance from 2023/24 starts:** 371 fixtures with lists, 252 with at least one applied absence,
+67% of absences quantified (3 clubs' squads truncated by the free plan's 3-page cap: their
+remaining players count as not quantified).
+
+| Model | Unadjusted log loss | Central minus unadjusted [95%] | Low | High |
+| --- | --- | --- | --- | --- |
+| **Dixon-Coles v1 (primary)** | 0.9847 | **+0.0019 [-0.0023, +0.0061]** | +0.0002 | +0.0061 |
+| Elo v1 | 0.9933 | +0.0023 [-0.0018, +0.0064] | +0.0003 | +0.0069 |
+| Poisson v1 | 0.9847 | +0.0019 [-0.0023, +0.0061] | +0.0002 | +0.0061 |
+| Elo v2.1 | 0.9805 | +0.0015 [-0.0027, +0.0056] | +0.0001 | +0.0051 |
+| Naive | 1.0811 | +0.0048 [+0.0015, +0.0081] | +0.0007 | +0.0116 |
+
+**Verdict: not supported.** The interval is not below zero, and the point estimate is slightly
+worse; larger effect sizes are worse in every model. Per the pre-registration the scenario is not
+promoted and no further 2024/25 variants will be tried.
+
+What this means:
+- With these lists and this importance proxy, the team ratings already carry what injuries add
+  at T-24h. That fits the literature (an absent starter is worth about a tenth of a goal, and
+  line-up effects are small next to team strength) and the market's known speed on team news.
+- It does not show injuries are irrelevant. Limits: provider lists of unknown timing and
+  quality; importance from last season's starts misses a third of absences (promoted squads,
+  new signings); no information about *who replaces* the player; T-24h, not the confirmed line-up
+  an hour before kickoff.
+- Most promising next step, if pursued: confirmed starting line-ups at T-1h with player ratings
+  (Arntzen & Hvattum 2021), which needs a line-up source (API-Football `/fixtures/lineups`, one
+  request per fixture, about 8 days of the free quota per season).
 
 ## 6. Collecting availability items
 
