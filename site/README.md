@@ -1,23 +1,38 @@
-# Matchday album (design preview)
+# Front page (design preview)
 
-A static, playable front page for NotADegen. **Status: proposal, not published.** It needs no
-server, API key or build step: open `index.html`, or serve this folder.
+A static page for NotADegen. **Status: proposal, not published.** It needs no server, API key or
+build step: open `index.html`, or serve this folder.
 
-- `index.html`, `app.js`: the page. `art.js`: all drawings. `card.html`: the portfolio card.
+- `index.html`, `style.css`, `app.js`: the page. `card.html`: the portfolio card, 1590 x 766.
 - `data.js`: written by `uv run python scripts/export_album.py`.
 
 ## Rules
 
-- Points of comparison only: no odds, stakes, coins, random packs or betting language.
-- Look-back and live forecasts are separate sheets and are never pooled.
-- Every small sample says it is small. Misses are shown as prominently as hits.
+- Photographs of real football, never drawings, mascots, robots or generated images.
+- Jokes are about the model, never about the people in the photographs.
+- One typeface family, white page, no cards, shadows, badges or section colours.
+- No odds, stakes or betting language. Look-back and live forecasts are never pooled.
+- Every small sample says it is small.
 
-## Artwork and credits
+## Photographs
 
-- All characters, scenes, shirts and stickers are original SVG drawn for this project. They use no
-  club crests, kit replicas, player likenesses, broadcast stills or existing meme images.
-- Meme jokes use familiar phrases and situations, redrawn with our own characters.
-- Typefaces: Bowlby One and Familjen Grotesk, loaded from Google Fonts.
-- October results: openfootball (CC0). December scores came through football-data.org and are as
-  already published in the forecast review. Its redistribution terms are still unverified
-  (docs/licensing.md), so settle them before publishing, or drop that sheet.
+All four are listed as [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) in the
+[Open Images](https://storage.googleapis.com/openimages/web/index.html) metadata, which is where the
+files came from (1024 px versions). Flickr could not be opened from the build machine, so check each
+page still shows that licence before publishing. The licence does not cover the rights of people
+shown. Cropped by CSS only. The repository's MIT licence does not cover these files.
+
+| File | Title | Author | Source |
+| --- | --- | --- | --- |
+| `alone.jpg` | Alone | Chris Eason | https://www.flickr.com/photos/mister-e/4946437998 |
+| `net.jpg` | IMG_3445 | Spi Cgil Emilia-Romagna | https://www.flickr.com/photos/51572740@N07/15112602877 |
+| `ball.jpg` | The Planner Punt | astrangelyisolatedplace | https://www.flickr.com/photos/astrangelyisolatedplace/14991617911 |
+| `pitch.jpg` | Bentley sports field | Ryan Bowse | https://www.flickr.com/photos/ryanbowse/4288082345 |
+
+Typefaces: Sofia Sans and Sofia Sans Extra Condensed, from Google Fonts.
+
+## Data
+
+October results: openfootball (CC0). December scores came through football-data.org and are as
+already published in the forecast review. Its redistribution terms are still unverified
+(docs/licensing.md), so settle them before publishing, or drop those matches.

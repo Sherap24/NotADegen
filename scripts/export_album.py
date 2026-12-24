@@ -1,4 +1,4 @@
-"""Write site/data.js: the matches behind the sticker-album page (site/index.html).
+"""Write site/data.js: the matches behind the front page (site/index.html).
 
 October sheet: retrospective Dixon-Coles v1 forecasts from the local CC0 build (run
 ``uv run notadegen ingest`` first). December sheet: the ten live forecasts exactly as published
@@ -20,10 +20,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "app"))
 import dashboard_data as dd  # noqa: E402
 
-LEAD = "Coventry City"  # the opening sticker: a match the model got wrong
+LEAD = "Coventry City"  # the opening example, a match the model got wrong
 SHORT = {"Leeds United": "Leeds", "Brighton & Hove Albion": "Brighton", "Ipswich Town": "Ipswich",
          "Manchester United": "Man United", "Tottenham Hotspur": "Tottenham",
-         "Nottingham Forest": "Nott'm Forest", "Nottm Forest": "Nott'm Forest",
+         "Nottingham Forest": "Nott’m Forest", "Nottm Forest": "Nott’m Forest",
          "Hull City": "Hull", "Manchester City": "Man City", "Coventry City": "Coventry",
          "Newcastle United": "Newcastle"}
 

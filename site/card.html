@@ -1,19 +1,7 @@
-<!DOCTYPE html><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Familjen+Grotesk:wght@700&display=swap" rel="stylesheet">
-<style>*{box-sizing:border-box}body{margin:0;width:1590px;height:766px;background:#7cc4f0;position:relative;overflow:hidden;color:#17171a;font:400 116px/1.02 "Bowlby One"}
-#t{position:absolute;left:64px;top:62px;white-space:nowrap}#t small{font:700 58px/1.1 "Familjen Grotesk";display:block}#t div+small{margin-top:26px}
-.st{position:absolute;left:920px;top:-66px;width:640px;height:896px;rotate:4deg;filter:drop-shadow(0 16px 0 #17171a40)}.st>*{position:absolute;inset:0;border-radius:18px;overflow:hidden}
-.top,.under{background:#fff;border:4px solid #17171a}.under{background:#ffc629}.top>svg{position:absolute;inset:28px;width:576px;height:832px;border-radius:8px}
-.flap{background:linear-gradient(135deg,#d3dbe7 40%,#fff);transform-origin:0 0}
-.under b{position:absolute;right:34px;bottom:92px;font-size:150px;line-height:1;font-weight:400}
-#pals{position:absolute;left:0;bottom:-70px;width:900px;height:330px}</style>
-<body><div id="t"><small>The model said</small><div>Newcastle, 59%</div><small>The score said</small><div>Coventry 4–1</div></div>
-<svg id="pals" viewBox="0 0 900 330"></svg>
-<div class="st"><div class="under"><b>4–1</b></div><div class="top"></div><div class="flap"></div></div>
-<script src="art.js"></script><script>
-document.querySelector('#t').style.fontSize='86px';
-const p=(a,x,y,s,r=0)=>`<g transform="translate(${x} ${y}) scale(${s}) rotate(${r} 100 120)">${a}</g>`;
-document.querySelector('#pals').innerHTML=p(ART.cone(),50,30,1.12)+p(ART.duo('no'),330,40,1.12)+p(ART.knight(),620,34,1.12);
-// the keeper dives the wrong way
-document.querySelector('.top').innerHTML=`<svg viewBox="0 0 576 832"><path d="M0 0h576v832H0z" fill="#1746c9"/><path d="M0 620h576v212H0z" fill="#3fa34d"/><path d="M40 640V84h560" fill="none" stroke="#fff" stroke-width="22"/><path d="M60 200h516M60 270h516M60 340h516M60 410h516M60 480h516M60 550h516M130 130v500M200 130v500M270 130v500M340 130v500M410 130v500M480 130v500M550 130v500" stroke="#fff" stroke-width="3" opacity=".5"/>${p(ART.fish('shock'),110,96,1.3,-62)}${ART.ball(500,330,46)}</svg>`;
-const st=document.querySelector('.st');window.setT=t=>fold(st,t);setT(.34);
-</script>
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>NotADegen portfolio card</title>
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@800&display=swap" rel="stylesheet">
+<style>body{margin:0;width:1590px;height:766px;position:relative;overflow:hidden;background:#4c7a1d}
+img{position:absolute;left:0;bottom:0;width:1590px}
+h1{position:absolute;left:530px;bottom:60px;margin:0;color:#fff;font:800 128px/.95 "Sofia Sans Extra Condensed","Arial Narrow",sans-serif;white-space:nowrap}</style></head>
+<body><!-- Photo: "Alone" by Chris Eason, CC BY 2.0, cropped --><img src="img/alone.jpg" alt=""><h1>It said Newcastle, 59%.<br>Coventry won 4–1.</h1></body></html>

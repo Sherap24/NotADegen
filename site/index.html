@@ -1,146 +1,58 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NotADegen matchday album</title>
-<meta name="claude:search" content="A playable football forecasting page, styled as a sticker album. You call Premier League matches, peel the sticker to see the score, and find out whether you beat a statistical model. Also replays a match 10,000 times, introduces the models as cartoon characters and shows their worst misses. Design preview, paper-only research, not betting.">
+<title>NotADegen football forecasts</title>
+<meta name="claude:search" content="A football forecasting page led by real match photographs. Pick the winner of ten Premier League matches from a results list, see what a statistical model thought, replay a match 10,000 times and read where the model goes wrong. Design preview, paper-only research, not betting.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Familjen+Grotesk:wght@400..700&display=swap" rel="stylesheet">
-<style>
-:root{color-scheme:light dark;--k:#17171a;--red:#d8232a;--blue:#1746c9;--sun:#ffc629;
---sky:light-dark(#7cc4f0,#101b46);--ink:light-dark(#17171a,#fff);--paper:light-dark(#fff,#17171a);--grass:light-dark(#3fa34d,#1d6b35);--far:light-dark(#4a86c9,#1c2c6b)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:16px}
-body{margin:0;background:var(--sky);color:var(--ink);font:500 18px/1.5 "Familjen Grotesk",Arial,sans-serif;overflow-x:clip}
-.band{padding:clamp(48px,7vw,96px) max(5vw,16px)}.in{max-width:1240px;margin:auto}
-h1,h2,h3,.big{font-family:"Bowlby One",Impact,sans-serif;font-weight:400;line-height:1.02;margin:0;text-wrap:balance}
-h1{font-size:clamp(38px,5.4vw,74px);line-height:1.1}h2{font-size:clamp(32px,4.4vw,56px)}h3{font-size:clamp(21px,2vw,27px);line-height:1.12}
-p{margin:0 0 .8em;max-width:62ch;text-wrap:pretty}a{color:inherit;text-underline-offset:.2em}
-button,select{font:700 17px/1.2 "Familjen Grotesk",Arial,sans-serif;color:var(--k);background:#fff;border:3px solid var(--k);border-radius:10px;min-height:48px;padding:10px 18px;cursor:pointer}
-button:disabled{opacity:.45;cursor:default}
-.go{background:var(--sun);box-shadow:0 5px 0 var(--k)}.go:active{transform:translateY(4px);box-shadow:0 1px 0 var(--k)}
-:focus-visible{outline:3px solid var(--k);outline-offset:0;box-shadow:0 0 0 6px #fff}
-.small{font-size:16px;line-height:1.45}
-nav{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center;justify-content:space-between;padding:14px max(5vw,16px);position:relative;z-index:3}
-nav b{font:400 23px "Bowlby One",Impact,sans-serif}nav div{display:flex;flex-wrap:wrap;gap:0 20px}nav a{display:inline-flex;align-items:center;min-height:44px;font-weight:700;font-size:16px}
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@700;800&family=Sofia+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head><body>
+<a class="skip" href="#ten">Skip to the matches</a>
+<header>
+  <img src="img/alone.jpg" width="1024" height="680" alt="A goalkeeper standing alone on a big empty stretch of grass" fetchpriority="high">
+  <nav aria-label="Main"><b>NotADegen</b><a href="#ten">Matches</a><a href="#again">Replay</a><a href="#models">Models</a><a href="#work">Does it work?</a></nav>
+  <h1>It said Newcastle, 59%.<br>Coventry won 4–1.</h1>
+</header>
+<main>
+<section class="wrap lead"><p>NotADegen gives every Premier League match a percentage, using nothing but past results. Then it gets marked. Some weeks that goes better than others.</p></section>
 
-/* opening */
-.open{position:relative;overflow:clip}
-.play{position:relative;z-index:2;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:18px clamp(24px,6vw,96px);padding:clamp(10px,2.4vw,34px) max(5vw,16px) 0;max-width:1370px;margin:auto}
-.head{align-self:end}.head p{font-size:clamp(17px,1.5vw,20px);margin:12px 0 0;max-width:46ch}
-.stage{grid-column:2;grid-row:1/3;justify-self:center;align-self:center}
-.desk{align-self:start;min-height:276px}
-.st{position:relative;width:100%;aspect-ratio:5/7;border-radius:12px;filter:drop-shadow(0 10px 0 #17171a38)}
-.stage .st{width:clamp(230px,44svh,400px);rotate:2.5deg;touch-action:pan-y}
-.st>*{position:absolute;inset:0;border-radius:12px;overflow:hidden}
-.under,.top{background:#fff;border:2px solid var(--k);color:var(--k)}
-.top svg{position:absolute;inset:4.2% 5.2% auto;width:89.6%;height:79%;border-radius:6px}
-.name{position:absolute;inset:auto 20% 0 6%;height:16%;display:grid;align-content:center;font:400 clamp(15px,1.7vw,21px)/1.1 "Bowlby One",Impact,sans-serif}
-.flap{background:linear-gradient(135deg,#dfe5ee 40%,#f7f9fc);transform-origin:0 0;visibility:hidden;pointer-events:none}
-.under{padding:7% 8%;display:flex;flex-direction:column;justify-content:space-between;background:var(--sun)}
-.under.wait>*{visibility:hidden}.under .big{font-size:clamp(72px,9vw,118px);line-height:.95;text-align:center;letter-spacing:-.02em}
-.under>svg{display:block;height:34%;margin:auto auto 0;border-bottom:3px solid var(--k)}.under h3{text-align:center;font-size:20px}
-.pb{display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;align-items:center;font-size:15px;font-weight:700;line-height:1.2}
-.pb i{height:16px;background:#fff;border:2px solid var(--k);display:block}.pb i b{display:block;height:100%;background:var(--blue)}
-.stamp{position:absolute;z-index:4;inset:auto auto 25% -8%;height:max-content;width:max-content;overflow:visible!important;padding:6px 14px;background:var(--red);color:#fff;border:3px solid var(--k);font:400 clamp(17px,2vw,24px)/1.1 "Bowlby One",Impact,sans-serif;rotate:-9deg;border-radius:6px!important}
-fieldset{border:0;padding:0;margin:0 0 14px}legend{font-weight:700;padding:0 0 6px}
-.seg{display:flex;flex-wrap:wrap;gap:8px}.seg label{position:relative;flex:1 1 auto}
-.seg input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
-.seg span{display:grid;place-content:center;text-align:center;min-height:50px;padding:6px 12px;border:3px solid var(--k);border-radius:10px;background:#fff;color:var(--k);font-weight:700;line-height:1.15}
-.seg input:checked+span{background:var(--k);color:#fff}.seg input:focus-visible+span{outline:3px solid var(--k);box-shadow:0 0 0 6px #fff}
-:root .seg input:checked+span{box-shadow:inset 0 0 0 2px #fff}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-#say:focus{outline:none;box-shadow:none}#say{font-size:clamp(24px,2.7vw,36px)}
-.scene{display:block;width:100%;height:clamp(210px,25vw,370px);margin-top:clamp(-64px,-3vw,0px)}
-.crowd{transition:translate .3s cubic-bezier(.2,.8,.2,1)}
+<section class="wrap" id="ten">
+  <div class="top"><h2>Your turn</h2><p id="note"></p></div>
+  <div class="sheets" role="group" aria-label="Choose a set of matches" id="sheets"></div>
+  <ul id="list"></ul>
+  <div class="tally"><p id="tally" aria-live="polite"></p><button id="copy" hidden>Copy my score</button><button id="clear" hidden>Clear my picks</button></div>
+</section>
 
-/* album */
-.album{background:var(--paper);color:var(--ink)}
-.tabs{margin:22px 0 14px}.tabs button[aria-pressed=true]{background:var(--blue);color:#fff}
-.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(14px,2vw,28px);margin:26px 0;padding:0;list-style:none}
-.slot{display:block;width:100%;padding:0;border:0;background:none;text-align:center;border-radius:10px;color:var(--ink)}
-.slot .c{display:block;position:relative;aspect-ratio:5/6;border:2px solid var(--k);outline:7px solid #fff;outline-offset:-8px;border-radius:8px;overflow:hidden;background:#fff;box-shadow:0 5px 0 #17171a30;transition:translate .16s}
-.slot .c svg{width:100%;height:100%;display:block}
-.slot:nth-child(n){transition:none}li:nth-child(3n+1) .c{rotate:-1.6deg}li:nth-child(3n) .c{rotate:1.4deg}
-.slot .done{display:grid;align-content:center;gap:4px;height:100%;background:var(--sun);color:var(--k);font-weight:700;font-size:15px;line-height:1.2;padding:12px}
-.slot .done .big{font-size:clamp(34px,4vw,54px)}
-.slot em{font-style:normal;display:block;font-size:15px;line-height:1.25;margin-top:10px}
-@media(hover:hover){.slot:hover .c{translate:0 -5px}}
-.tot{display:flex;flex-wrap:wrap;gap:12px 48px;align-items:end;border-top:4px solid currentColor;padding-top:18px}.tot div{flex:0 1 auto}.tot .big{display:block;font-size:44px}
+<figure class="full net"><img src="img/net.jpg" width="1024" height="768" loading="lazy" alt="An amateur goalkeeper bends down inside his own net to collect the ball">
+<figcaption><h2>Pick that one out</h2><p>Liverpool v Burnley, January 2026. All three models gave Liverpool at least a 76% chance. It finished 1–1.</p></figcaption></figure>
 
-/* replay */
-.sim{background:var(--blue);color:#fff}
-.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:32px clamp(28px,5vw,80px);align-items:center}
-.two h2+p{margin-top:16px}
-select{width:100%;max-width:420px;font-size:17px;margin-bottom:14px}
-.pitch{position:relative}canvas{display:block;width:100%;aspect-ratio:1}
-.bar{display:grid;grid-template-columns:minmax(92px,auto) 1fr 62px;gap:6px 12px;align-items:center;font-weight:700;margin:20px 0}
-.bar i{height:24px;display:block;border-radius:0 5px 5px 0;transition:width .1s linear}.bar b{text-align:right;font-variant-numeric:tabular-nums}
+<section class="wrap again" id="again">
+  <div><h2>Same match, 10,000 times</h2>
+  <p>Ask the model for a score and it won’t give you one. It gives every score a chance. Here it plays the match 10,000 times, and each dot is one full-time result.</p>
+  <label for="pick">Match</label><select id="pick"></select><button id="run">Play it again</button>
+  <p id="odd" class="odd" aria-live="polite"></p>
+  <div id="split" class="split"></div></div>
+  <canvas id="cv" role="img" aria-label="Every full-time score, with one dot for each simulated match"></canvas>
+</section>
 
-/* squad */
-.squad{background:var(--sun);color:var(--k)}
-.cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:22px;margin-top:36px;align-items:start}
-.card{background:#fff;border:2px solid var(--k);border-radius:12px;padding:10px;box-shadow:0 7px 0 #17171a30}
-.card:nth-child(odd){rotate:-1.2deg;margin-top:18px}.card:nth-child(even){rotate:1deg}
-.card .art{border-radius:6px;padding:12px 6px 0;display:block}.card svg{display:block;width:100%;height:auto}
-.card h3{margin:12px 0 6px}.card p{font-size:16px;line-height:1.35;margin:0 0 8px}.card dl{margin:0;border-top:2px solid var(--k);padding-top:8px;font-size:15px;line-height:1.3}.card dt{font-weight:400}.card dd{margin:0;font-weight:700;font-size:22px}
-.none{background:none;border:4px dashed var(--k);box-shadow:none}.none .art{display:grid;place-content:center;aspect-ratio:252/246;padding:0;font:400 110px "Bowlby One",Impact,sans-serif}
+<section class="wrap draws"><p class="huge">27%</p><div><h2>of 2025/26 matches were draws</h2><p>The models have never once made a draw the most likely result, in any Premier League season tested. On average they give it 22 to 24%, then back somebody to win.</p></div></section>
 
-/* bloopers */
-.oops{background:var(--red);color:#fff}
-.mm{display:grid;grid-template-columns:1.45fr 1fr;gap:26px;margin-top:32px}
-.m{background:#fff;color:var(--k);border:3px solid var(--k);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
-.m svg{display:block;width:100%;height:auto}.m figcaption{padding:16px 20px 18px;font-size:17px;line-height:1.42}.m h3{margin-bottom:6px}figure{margin:0}
-.m:first-child{grid-row:1/3}.m:first-child svg{flex:1;object-fit:cover}
+<section class="wrap models" id="models">
+  <figure><img src="img/ball.jpg" width="1024" height="1024" loading="lazy" alt="Two men shoving an enormous inflatable football across a dry field"><figcaption>Not Dixon and Coles.</figcaption></figure>
+  <div><h2>Three models and a yardstick</h2>
+  <dl>
+    <dt>Poisson</dt><dd>Rates each team’s attack and defence, then works out how likely every score is.</dd>
+    <dt>Dixon-Coles</dt><dd>Poisson with a correction for low scores like 0–0 and 1–1. Named after the two statisticians who published it. This is “the model” everywhere on this page.</dd>
+    <dt>Elo</dt><dd>Borrowed from chess. Beat a good team and your rating climbs. Win big and it climbs further.</dd>
+    <dt>The league average</dt><dd>Says the same thing about every match. It knows nothing about the teams, and a model that can’t beat it isn’t worth having.</dd>
+  </dl></div>
+</section>
 
-/* rain */
-.rain{position:relative;background:#14204f;color:#fff;overflow:clip}.rain .in{position:relative;z-index:1}
-.ci{margin:34px 0 22px}.ci>div{display:grid;grid-template-columns:250px minmax(0,1fr);gap:4px 24px;align-items:center;padding:15px 0;border-top:2px solid #ffffff40}
-.ci p{margin:0;line-height:1.25}.ci p span{display:block;font-size:16px;font-weight:400}
-.ax{position:relative;height:34px}.ax::before{content:"";position:absolute;left:75%;top:-6px;bottom:-6px;border-left:3px dashed #fff}
-.ax i{position:absolute;top:12px;height:10px;background:var(--sun);border-radius:5px}.ax b{position:absolute;top:4px;width:26px;height:26px;margin-left:-13px;border-radius:50%;background:#fff;border:6px solid var(--red)}
-.ax.maybe i{background:#aab4d8}.key{position:relative;height:28px;font-size:15px}.key span{position:absolute;white-space:nowrap}
-#drops{position:absolute;inset:0;pointer-events:none}#drops i{position:absolute;top:-60px;width:2px;height:46px;background:#a9c8ff;opacity:.6;rotate:12deg;animation:fall .8s linear infinite}
-@keyframes fall{to{transform:translate(-190px,110vh)}}
-footer{background:var(--k);color:#fff}footer p{max-width:80ch}
-@keyframes land{from{transform:translateY(-60px) rotate(-14deg) scale(1.12);opacity:0}}.land{animation:land .42s cubic-bezier(.2,.8,.2,1)}
-@keyframes stamp{from{transform:scale(1.9);opacity:0}}.stamp{animation:stamp .18s ease-out}
-@media(max-width:1000px){.cards{grid-template-columns:repeat(6,minmax(0,1fr))}.card{grid-column:span 2}.card:nth-child(n+4){grid-column:span 3}.card:nth-child(n+4) .art{max-width:260px;margin:auto}}
-@media(max-width:760px){.play{grid-template-columns:minmax(0,1fr);gap:18px}.stage{grid-column:1;grid-row:auto}.head{align-self:start}.stage .st{width:min(226px,60vw)}.desk{min-height:320px}
-.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two,.mm{grid-template-columns:minmax(0,1fr)}.m:first-child{grid-row:auto}
-.card,.card:nth-child(n+4){grid-column:span 3}.card:last-child{grid-column:1/-1}.none .art{aspect-ratio:auto;font-size:80px}.cards{gap:16px 12px}
-.ci>div{grid-template-columns:minmax(0,1fr)}nav div{gap:0 16px}.under.wait>*{visibility:hidden}.under{padding:6%}.stage .under .big{font-size:60px}.under h3{font-size:16px}.pb{font-size:13px;gap:2px 6px}.pb i{height:12px}.stamp{font-size:14px;padding:3px 9px;bottom:31%!important}}
-@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}#drops{display:none}}
-</style></head><body>
-<header class="open"><nav aria-label="Main"><b>NotADegen</b><div><a href="#album">Album</a><a href="#replay">Replay</a><a href="#squad">Squad</a><a href="#bloopers">Bloopers</a><a href="#proof">Proof</a></div></nav>
-<main class="play">
- <div class="head"><h1>Think you know ball?</h1><p>Call the match, then peel the sticker. A maths model made its own call from past results alone. See which of you got closer.</p></div>
- <div class="stage" id="stage"></div>
- <div class="desk" id="desk"></div>
+<figure class="full stoke" id="work"><img src="img/pitch.jpg" width="1024" height="768" loading="lazy" alt="An empty football pitch under heavy grey cloud"><figcaption><h2>But can it do it on a cold, rainy night in Stoke?</h2><p>This isn’t Stoke. It isn’t even night.</p></figcaption></figure>
+<section class="wrap proof"><p class="answer">A bit, yes. On matches it hadn’t seen, the model forecast home, draw or away better than the league average did.</p>
+  <div id="ci"></div>
+  <div class="cols"><p>It has shown no reliable skill at total goals, or at whether both teams will score. It has never been tested against market prices.</p><p>The live record is ten matches, from 12 to 14 December 2026. That’s far too few to judge anyone, including you.</p></div>
+</section>
 </main>
-<svg class="scene" id="scene" viewBox="0 0 1440 370" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></header>
-
-<section class="band album" id="album"><div class="in"><h2>Fill the page</h2>
-<div class="row tabs" id="tabs"></div><p id="note"></p><ul class="grid" id="grid"></ul>
-<div class="tot" id="tot"></div></div></section>
-
-<section class="band sim" id="replay"><div class="in two"><div><h2>Now play it 10,000 times</h2>
-<p>A forecast isn’t one score. It’s thousands of possible afternoons. Pick a match and the model plays it out, one dot for each full-time score.</p>
-<label for="pick" style="font-weight:700">Match</label><select id="pick"></select>
-<div class="row"><button class="go" id="run">Play 10,000 matches</button><button id="skip" hidden>Skip to the end</button></div>
-<div class="bar" id="bars"></div><p id="odd" aria-live="polite"></p></div>
-<div class="pitch"><canvas id="cv" role="img" aria-label="Grid of full-time scores filled with one dot per simulated match"></canvas></div></div></section>
-
-<section class="band squad" id="squad"><div class="in"><h2>Meet the squad</h2><p style="margin-top:14px">Four forecasters, one empty peg. The number is how much each beat the league average by over the 380 matches of 2025/26, in log loss. The three real models are too close to rank.</p><div class="cards" id="cards"></div></div></section>
-
-<section class="band oops" id="bloopers"><div class="in"><h2>We post our Ls</h2><div class="mm" id="mm"></div></div></section>
-
-<section class="band rain" id="proof"><div id="drops"></div><div class="in"><h2>But can it do it on a cold, rainy night in Stoke?</h2>
-<p style="margin-top:16px">On matches it had never seen, a bit, yes. It is better than knowing only the league’s averages at picking home, draw or away.</p>
-<div class="ci" id="ci"></div>
-<p>It has shown no reliable skill at total goals or at whether both teams score. It has never been compared with market prices. And ten live matches are far too few to judge anybody, including you.</p>
-<button id="wet">Bring the rain</button></div></section>
-
-<footer class="band"><div class="in"><p><b>Paper-only research.</b> NotADegen places no bets and gives no betting advice. Unofficial, and not affiliated with the Premier League or any club.</p>
-<p class="small">Results to 12 October 2026: openfootball (CC0). December forecasts and scores: the project’s forecast review, 16 December 2026. “The model” is Dixon-Coles v1. All drawings are original. <a href="https://github.com/Sherap24/NotADegen">Code and full methods on GitHub</a>.</p></div></footer>
-
-<script src="data.js"></script><script src="art.js"></script><script src="app.js"></script></body></html>
+<footer class="wrap"><p>NotADegen is research on paper. It places no bets and gives no betting advice. It isn’t connected to the Premier League or any club. <a href="https://github.com/Sherap24/NotADegen">The code and the full methods are on GitHub</a>.</p>
+<p>Results to 12 October 2026 come from openfootball (CC0). December forecasts and scores come from the project’s own review of 16 December 2026.</p>
+<p>Photographs, cropped, used under <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>: <a href="https://www.flickr.com/photos/mister-e/4946437998">Alone</a> by Chris Eason, <a href="https://www.flickr.com/photos/51572740@N07/15112602877">IMG_3445</a> by Spi Cgil Emilia-Romagna, <a href="https://www.flickr.com/photos/astrangelyisolatedplace/14991617911">The Planner Punt</a> by astrangelyisolatedplace, <a href="https://www.flickr.com/photos/ryanbowse/4288082345">Bentley sports field</a> by Ryan Bowse.</p></footer>
+<script src="data.js"></script><script src="app.js"></script></body></html>
