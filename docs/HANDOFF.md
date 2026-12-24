@@ -19,7 +19,8 @@ so **merging does not restart live scoring**.
   running. After merging, confirm the first attestation, the first stamp and its Bitcoin upgrade a day later.
   Then the owner should protect the `ledger-proofs` branch.
 - **Training across leagues:** tested, not worth adding. [cross_league.md](research/cross_league.md).
-- **Betting market benchmark:** not built. The owner picks a source: [odds_terms.md](research/odds_terms.md).
+- **Betting market benchmark:** the owner chose hand-downloaded football-data.co.uk files, with results kept
+  private: [odds_terms.md](research/odds_terms.md). Not run yet: it waits for the files.
 - **Date fault found:** 66 English results in the CL domestic file are dated a year early. The effect is
   0.0001 and no conclusion changes. [Correction](research/cl_domestic_strength.md). Fix it with the next CL
   model version.

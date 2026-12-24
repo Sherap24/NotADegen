@@ -133,15 +133,21 @@ def in_window(preds: pd.DataFrame, first: str | None, last: str | None) -> pd.Da
     return preds[keep]
 
 
+# football-data.co.uk warns that its Pinnacle odds are unreliable from this date.
+PINNACLE_UNRELIABLE_FROM = "2025-07-23"
+
+
 def market_probs(match_stats: Path) -> pd.DataFrame:
-    """De-vigged closing 1X2 probabilities: Pinnacle closing, else market-average closing."""
+    """De-vigged closing 1X2 probabilities: Pinnacle closing while the source vouches for it, else
+    market-average closing."""
     ms = pd.read_csv(match_stats)
     rows = []
     for book in ("pinnacle", "avg"):
         cols = [f"odds_1x2_close_{book}_{s}" for s in ("home", "draw", "away")]
         if not all(c in ms for c in cols):
             continue
-        o = ms[["fixture_id", *cols]].dropna()
+        usable = ms if book == "avg" else ms[ms["match_date"] < PINNACLE_UNRELIABLE_FROM]
+        o = usable[["fixture_id", *cols]].dropna()
         o = o[(o[cols] > 1.0).all(axis=1)]
         inv = 1.0 / o[cols].to_numpy(float)
         over = inv.sum(axis=1)

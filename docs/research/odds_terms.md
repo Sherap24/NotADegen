@@ -1,6 +1,7 @@
 # May we use betting odds as a benchmark?
 
-Date: 2026-12-24. Status: **owner decision needed**. No odds were downloaded. This reports what the terms
+Date: 2026-12-24. Status: **decided**. The owner chose football-data.co.uk files,
+downloaded by hand, with the results kept private. No odds had been downloaded when this was written. This reports what the terms
 say. It is not legal advice.
 
 The aim is one comparison: how close are our forecasts to the market's? No bets and no advice.
@@ -24,5 +25,5 @@ read the original before relying on a clause.
 
 `scripts/review_past_forecasts.py --match-stats` already compares our models with closing odds from
 football-data.co.uk files that the owner downloads by hand. It writes averages to a local folder and
-publishes nothing. It prefers Pinnacle's prices, which the site calls unreliable since 23 July 2025, so for
-2025/26 on it should use the market average instead. That is not changed yet.
+publishes nothing. It uses Pinnacle's prices up to 22 July 2025. The site calls them unreliable after that,
+so later matches use the market average.
