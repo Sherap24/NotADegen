@@ -19,7 +19,7 @@ build step: open `index.html`, or serve this folder.
 All four are listed as [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) in the
 [Open Images](https://storage.googleapis.com/openimages/web/index.html) metadata, which is where the
 files came from (1024 px versions). Flickr could not be opened from the build machine, so check each
-page still shows that licence before publishing. The licence does not cover the rights of people
+page still shows that licence before publishing. The owner confirmed `alone.jpg` on 2026-12-23. The licence does not cover the rights of people
 shown. Cropped by CSS only. The repository's MIT licence does not cover these files.
 
 | File | Title | Author | Source |
