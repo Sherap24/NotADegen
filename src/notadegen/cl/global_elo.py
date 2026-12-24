@@ -42,11 +42,15 @@ Germany, Spain, Italy, France, Portugal and the Netherlands. ``ingest_domestic``
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from collections import defaultdict
 from dataclasses import asdict, dataclass
+from io import BytesIO
 from pathlib import Path
+from tempfile import NamedTemporaryFile
+from threading import Lock
 
 import numpy as np
 import pandas as pd
@@ -239,11 +243,17 @@ def save_domestic(frame: pd.DataFrame, path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     # LF and UTF-8 on every platform, so the file's sha256 (recorded in ledger inputs and test
     # logs) is the same on Windows and Linux for the same data
-    frame.to_csv(path, index=False, date_format="%Y-%m-%dT%H:%M:%S%z", lineterminator="\n",
-                 encoding="utf-8")
+    with NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
+        temporary = Path(tmp.name)
+    try:
+        frame.to_csv(temporary, index=False, date_format="%Y-%m-%dT%H:%M:%S%z",
+                     lineterminator="\n", encoding="utf-8")
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
-def read_domestic_csv(path: Path) -> pd.DataFrame:
+def read_domestic_csv(path: Path | BytesIO) -> pd.DataFrame:
     df = pd.read_csv(path)
     for c in ("kickoff_utc", "result_available_utc"):
         df[c] = pd.to_datetime(df[c], utc=True)
@@ -304,6 +314,7 @@ class GlobalEloConfig:
 
 _DOMESTIC_CACHE: dict[tuple, dict] = {}
 _REPLAY_CACHE: dict[tuple, _State] = {}
+_REPLAY_CACHE_LOCK = Lock()
 _EVENTS_CACHE: dict[tuple, list] = {}
 
 
@@ -324,13 +335,15 @@ def _domestic_events(path: Path) -> dict:
                                   "`notadegen cl-ingest-domestic` first")
     st = path.stat()
     key = (str(path), st.st_mtime_ns, st.st_size)
-    if key not in _DOMESTIC_CACHE:
+    cached = _DOMESTIC_CACHE.get(key)
+    if cached is None:
         df = read_domestic_csv(path)
         df = df[df["fthg"].notna() & df["ftag"].notna()]
         df = df.sort_values(["result_available_utc", "kickoff_utc", "fixture_id"])
+        cached = {**_events_from_domestic(df.reset_index(drop=True)), "key": key}
         _DOMESTIC_CACHE.clear()
-        _DOMESTIC_CACHE[key] = {**_events_from_domestic(df.reset_index(drop=True)), "key": key}
-    return _DOMESTIC_CACHE[key]
+        _DOMESTIC_CACHE[key] = cached
+    return cached
 
 
 def _events_from_domestic(df: pd.DataFrame) -> dict:
@@ -360,9 +373,11 @@ def _merged_events(dom: dict, n_dom: int, train: pd.DataFrame, as_of: pd.Timesta
                      cl["home_assoc"], cl["away_assoc"], cl["fthg"].astype(int),
                      cl["ftag"].astype(int), cl["neutral"].astype(bool), [1] * len(cl),
                      strict=True))
-    key = (path, dom["key"], n_dom, as_of, tuple(cl_ev))
-    if key in _EVENTS_CACHE:
-        return _EVENTS_CACHE[key]
+    key = (path, dom["key"], n_dom, as_of, tuple(cl_ev),
+           tuple(cl["result_available_utc"]), tuple(cl["kickoff_utc"]))
+    cached = _EVENTS_CACHE.get(key)
+    if cached is not None:
+        return cached
     keys = np.concatenate([dom["avail"][:n_dom],
                            cl["result_available_utc"].to_numpy("datetime64[ns]")])
     kick = np.concatenate([dom["frame"]["kickoff_utc"].to_numpy("datetime64[ns]")[:n_dom],
@@ -406,7 +421,8 @@ class _State:
 class GlobalEloModel(EloModel):
     name = "elo_global"
 
-    def __init__(self, cfg: GlobalEloConfig | None = None, *, use_cache: bool = True, **kw):
+    def __init__(self, cfg: GlobalEloConfig | None = None, *, use_cache: bool = True,
+                 domestic_content: bytes | None = None, **kw):
         self.gcfg = cfg or GlobalEloConfig(**kw)
         c = self.gcfg
         super().__init__(EloConfig(k=c.k_cl, hfa=c.hfa_cl, season_regression=c.season_regression,
@@ -417,6 +433,7 @@ class GlobalEloModel(EloModel):
         self.state: _State | None = None
         self.as_of: pd.Timestamp | None = None
         self.domestic_used: pd.DataFrame | None = None
+        self.domestic_content = domestic_content
 
     def config(self) -> dict:
         d = {"model": self.name, **asdict(self.gcfg)}
@@ -537,10 +554,19 @@ class GlobalEloModel(EloModel):
             raise RuntimeError("replay needs fit(train, as_of)")
         as_of = self.as_of
         _assert_before(train["result_available_utc"], as_of, "CL training rows")
-        dom = _domestic_events(self.domestic_path)
+        if self.domestic_content is None:
+            dom = _domestic_events(self.domestic_path)
+        else:
+            frame = read_domestic_csv(BytesIO(self.domestic_content)).dropna(
+                subset=["fthg", "ftag", "result_available_utc"])
+            frame = frame.sort_values(["result_available_utc", "kickoff_utc", "fixture_id"])
+            dom = {**_events_from_domestic(frame.reset_index(drop=True)),
+                   "key": hashlib.sha256(self.domestic_content).hexdigest()}
         n_dom = int(np.searchsorted(dom["avail"], as_of.to_datetime64(), side="left"))
         max_age = self.gcfg.max_domestic_age_days
         last = pd.Timestamp(dom["avail"][n_dom - 1], tz="UTC") if n_dom else None
+        if self.domestic_content is not None and last is None:
+            raise DomesticDataStale("elo_global: no domestic results were available before cutoff")
         if max_age is not None and last is not None and as_of - last > pd.Timedelta(days=max_age):
             raise DomesticDataStale(
                 f"elo_global: newest domestic result is from {last:%Y-%m-%d}, more than "
@@ -557,16 +583,19 @@ class GlobalEloModel(EloModel):
         cached = _REPLAY_CACHE.get(ckey) if self.use_cache else None
         if cached is not None and len(cached.done) <= len(events) \
                 and events[:len(cached.done)] == cached.done:
-            s = cached
+            s = cached.copy()
+            s.done = list(cached.done)
+            s.cl_d = dict(cached.cl_d)
         else:
             s = _State()
         for ev in events[len(s.done):]:
             self._step(s, ev)
         if self.use_cache:
-            _REPLAY_CACHE.pop(ckey, None)
-            if len(_REPLAY_CACHE) >= 256:
-                _REPLAY_CACHE.pop(next(iter(_REPLAY_CACHE)))
-            _REPLAY_CACHE[ckey] = s
+            with _REPLAY_CACHE_LOCK:
+                _REPLAY_CACHE.pop(ckey, None)
+                if len(_REPLAY_CACHE) >= 256:
+                    _REPLAY_CACHE.pop(next(iter(_REPLAY_CACHE)))
+                _REPLAY_CACHE[ckey] = s
         d_pre = np.array([s.cl_d[f] for f in train["fixture_id"]], float)
         self.state = s.copy() if self.use_cache else s
         self._season = s.season
@@ -598,6 +627,6 @@ class GlobalEloModel(EloModel):
         return np.exp(b0 + b1 * d), np.exp(c0 + c1 * d)
 
 
-def build_global_elo(cfg: dict) -> GlobalEloModel:
+def build_global_elo(cfg: dict, *, domestic_content: bytes | None = None) -> GlobalEloModel:
     cfg = {k: v for k, v in cfg.items() if k not in ("model", "label", "version")}
-    return GlobalEloModel(GlobalEloConfig(**cfg))
+    return GlobalEloModel(GlobalEloConfig(**cfg), domestic_content=domestic_content)

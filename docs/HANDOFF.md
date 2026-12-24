@@ -6,6 +6,35 @@ are in the pre-release branch history of PR 1 (commits `418d999` and `396c062`).
 
 Scope: paper-only analytics. Nothing in the code places wagers, executes orders or ranks bets.
 
+## Milestone 1: foundation fixes (2026-12-24)
+
+Approved by the owner on 2026-12-24. Brings the matchweek 16 check (PR 8), the injury backtest
+(PR 7) and the ledger fixes from `codex/v1.1-data-intelligence` (up to `4ca9f99`) into one branch.
+The defects are listed in [codex/audit.md](codex/audit.md).
+
+- **Late forecasts:** kickoff is checked again under the ledger lock and just before the write, so a
+  run that waits past kickoff is refused. Any late record already in a ledger is left out of scoring.
+- **Missing history:** writes stop if the ledger is missing records that a verified backup has.
+- **Backups:** a run is reported as failed if any configured backup destination fails, including the
+  off-machine copy. The codex branch only failed when every destination failed.
+- **Locks:** `src/notadegen/locks.py` uses locks held by the operating system. A crashed run releases
+  its lock at once. This replaces both the old age limit and the codex branch's manual clean-up,
+  which would have stopped hourly collection after any crash.
+- **Forecast inputs:** PL forecasts need a kickoff confirmed by football-data.org, and the dashboard
+  uses one cut-off for fitting and display. CL ties with a missing leg show no qualification estimate.
+- New live records carry the policy `prospective_v2` and a new code fingerprint. The report groups
+  them separately from older records. Old records stay valid and readable.
+- Checked: frozen configs and test-run logs untouched; PL and CL content hashes and validation
+  scores equal the documented ones (Dixon-Coles 0.9558, `elo_cl` 0.9128). No test split was run.
+- **Not included:** the offline Bundesliga pilot (`546f3cc`), which is outside this milestone.
+- **Not checked:** the owner's real ledger, which is not in this repository.
+- **Owner action after merging:** pull `main` on the PC that runs collection, run
+  `uv sync --locked` and `uv run notadegen ledger`, then re-run
+  `scripts\register_collect_task.ps1 -WakeToRun` (with `-BackupDir` if used). This also starts the
+  draw-adjusted shadow trial.
+- Next: milestone 2, the public ledger. It needs the owner's approval to publish and to store the
+  football-data.org key as a GitHub secret.
+
 ## New look: front page and dashboard (2026-12-24)
 
 - New static page in `site/` (see site/README.md): real football photographs with deadpan captions,
@@ -23,6 +52,31 @@ Scope: paper-only analytics. Nothing in the code places wagers, executes orders 
   source: repeat changes there by hand.
 - Owner decisions: confirm football-data.org's terms before publishing the December matches
   (October is CC0); check the photo licences on Flickr.
+
+## Matchweek 16 check (2026-12-24)
+
+Write-up: [research/matchweek_16_2026-12.md](research/matchweek_16_2026-12.md).
+
+- All 10 matches of 19 to 21 December had genuine pre-kickoff ledger forecasts. Dixon-Coles v1
+  T-24h 1X2 log loss 0.896 vs naive 1.014; favourite won 6 of 10, the same as always picking home;
+  0 of 10 exact scores. Live total is 20 resolved matches (0.909 vs 1.054): still too few.
+- `scripts/review_past_forecasts.py` gains `--ledger-from` and `--ledger-to`. No model, config,
+  ledger or test-run log changed.
+- **Owner action:** the PC runs code from before the v3 draw candidate, so that trial has not
+  started. Pull `main` and re-run `scripts\register_collect_task.ps1 -WakeToRun`.
+
+## Availability backtest on API-Football injury lists (2026-12-18)
+
+- Free API-Football plan (owner's key, env var `API_FOOTBALL_KEY`, never on disk): seasons
+  2022-2024 only, at most 3 pages per query (so player stats are fetched per club),
+  100 requests/day. `notadegen apifootball-backfill` (resumable) and
+  `scripts/backtest_availability.py`; raw files stay in `data/raw/api_football/` (git-ignored).
+- 2023/24 (exploratory): the pre-registered adjustment changed nothing (Dixon-Coles v1 +0.0002
+  [-0.0147, +0.0142]); "first listed match only" -0.0019 [-0.0070, +0.0037].
+- 2024/25 (pre-registered confirmation, run once): "first listed match only" +0.0019
+  [-0.0023, +0.0061] for Dixon-Coles v1. **Not supported.** The scenario stays a labelled what-if
+  in the dashboard; nothing promoted; frozen models, ledger and test split untouched.
+- Details: [research/injury_impact.md](research/injury_impact.md), section 5b.
 
 ## Injuries and availability scenario (2026-12-16)
 

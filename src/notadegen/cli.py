@@ -25,6 +25,7 @@ audit-current      live football-data.org data vs history: conflicts, identity, 
 scheduled-run      one unattended run: lock, fetch, collect, verify, back up, log
 availability-outlook   upcoming fixtures: how reported absences could move each side (scenario)
 availability-evaluate  score the availability scenario against resolved ledger forecasts
+apifootball-backfill   cache API-Football injury lists and player stats (free plan, resumable)
 
 Champions League live (v1.0): ``--competition CL`` on fetch-current, current-status,
 audit-current, collect and record-outcomes; scheduled-run covers ``--competitions PL,CL``
@@ -443,7 +444,7 @@ def _ledger(args):
 
 def _inputs(args):
     from notadegen.prospective import build_inputs
-    from notadegen.store import DB_NAME, latest_run
+    from notadegen.store import DB_NAME, read_build
     from notadegen.timeutil import utc_now
     if getattr(args, "competition", "PL") == "CL":
         from notadegen.cl.live import build_cl_inputs
@@ -451,10 +452,13 @@ def _inputs(args):
             return build_cl_inputs(data_dir(args), _store(args), utc_now())
         except FileNotFoundError as exc:
             sys.exit(str(exc))
-    run = latest_run(data_dir(args) / DB_NAME)
+    db = data_dir(args) / DB_NAME
+    if not db.exists():
+        sys.exit(f"no database at {db}; run `notadegen ingest` first")
+    tables, run = read_build(db)
     if run is None:
         sys.exit("no ingest run recorded; run `notadegen ingest`")
-    return build_inputs(load_tables(args), run, _store(args), utc_now())
+    return build_inputs(tables, run, _store(args), utc_now())
 
 
 def cmd_collect(args) -> int:
@@ -501,11 +505,13 @@ def cmd_ledger(args) -> int:
     (reports_dir(args) / "prospective_report.json").write_text(
         json.dumps(summ, indent=1, default=_json_default), encoding="utf-8")
     print(f"resolved forecasts: {summ['n_forecasts']}")
-    for comp, by_h in summ["by_competition"].items():
-        for h, s in by_h.items():
-            for m, r in s["models"].items():
-                print(f"  {comp} {h} {m:28s} n={s['n_fixtures']} "
-                      f"logloss_1x2 {r['logloss_1x2']['mean']:.4f}")
+    for cohort in summ["by_cohort"]:
+        print(f"  {cohort['competition']} {cohort['horizon']} · {cohort['policy']} · "
+              f"{cohort['code_fingerprint']} · {cohort['n_fixtures']} shared fixtures")
+        if not cohort["models"]:
+            print("    No shared fixtures across models.")
+        for model, metrics in cohort["models"].items():
+            print(f"    {model:28s} logloss_1x2 {metrics['logloss_1x2']['mean']:.4f}")
     return 0
 
 
@@ -558,6 +564,22 @@ def cmd_availability_evaluate(args) -> int:
         json.dumps(rep, indent=1, default=_json_default), encoding="utf-8")
     print(json.dumps({k: v for k, v in rep.items() if k != "by_model"}, indent=1,
                      default=_json_default))
+    return 0
+
+
+def cmd_apifootball_backfill(args) -> int:
+    from notadegen.ingest import api_football as af
+    key = af.load_key()
+    if not key:
+        sys.exit(f"{af.ENV_KEY} is not set. Set it as a Windows user environment variable "
+                 "(see docs/research/injury_impact.md) and open a new PowerShell window.")
+    try:
+        res = af.backfill(af.Client(key), data_dir(args), budget=args.budget)
+    except af.ApiFootballError as exc:
+        sys.exit(f"API-Football: {exc}")
+    print(json.dumps(res, indent=1))
+    print("all files saved; run scripts/backtest_availability.py" if res["complete"] else
+          "not finished: run the same command again tomorrow (free plan: 100 requests a day)")
     return 0
 
 
@@ -788,6 +810,10 @@ def cmd_scheduled_run(args) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # Legacy consoles and redirected streams can have a restricted encoding.
+    for stream in (sys.stdout, sys.stderr):
+        if reconfigure := getattr(stream, "reconfigure", None):
+            reconfigure(errors="backslashreplace")
     ap = argparse.ArgumentParser(prog="notadegen")
     ap.add_argument("--data-dir", default=None, help="default: $NOTADEGEN_DATA_DIR or ./data")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -851,6 +877,10 @@ def main(argv: list[str] | None = None) -> int:
                        help="score the availability scenario on resolved ledger forecasts")
     p.add_argument("--n-boot", type=int, default=1000)
     p.set_defaults(func=cmd_availability_evaluate)
+    p = sub.add_parser("apifootball-backfill",
+                       help="cache API-Football injury lists and player stats (resumable)")
+    p.add_argument("--budget", type=int, default=90, help="max requests this run")
+    p.set_defaults(func=cmd_apifootball_backfill)
     sub.add_parser("tune-v2").set_defaults(func=cmd_tune_v2)
     p = sub.add_parser("cl-ingest", help="Champions League history (openfootball, CC0)")
     p.add_argument("--cl-dir", default=None, help="local clone of openfootball/champions-league")

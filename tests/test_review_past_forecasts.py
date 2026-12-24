@@ -79,3 +79,11 @@ def test_market_comparison_identical_probs(rv):
     assert r["n"] == 200
     assert r["logloss_model_minus_market"]["mean"] == pytest.approx(0.0, abs=1e-9)
     assert "disagreements" not in r  # no outcome is 5 points above the market
+
+
+def test_in_window_bounds_are_inclusive(rv):
+    p = _preds(4, weeks=4)  # kickoffs on 16, 23 and 30 August and 6 September 2025
+    assert len(rv.in_window(p, "2025-08-23", "2025-08-30")) == 2
+    assert len(rv.in_window(p, None, "2025-08-16")) == 1
+    assert len(rv.in_window(p, "2025-08-23", None)) == 3
+    assert rv.in_window(p, "2026-01-01", None).empty

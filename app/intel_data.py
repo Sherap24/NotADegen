@@ -16,7 +16,7 @@ import pandas as pd
 from notadegen.evaluation.protocol import config_hash
 from notadegen.ledger import Ledger
 from notadegen.matches import available_before
-from notadegen.prospective import MODEL_SETS
+from notadegen.prospective import COHORT_FIELDS, MODEL_SETS, forecast_cohorts
 from notadegen.research import EvidenceStore
 
 WINDOWS = (5, 10, 20)
@@ -188,17 +188,24 @@ def availability_outlook(base: Path, fixtures: pd.DataFrame, as_of) -> pd.DataFr
 
 
 # --- prospective ledger ---------------------------------------------------------------------------
-def ledger_overview(base: Path) -> dict:
+def ledger_overview(base: Path, competition: str = "PL") -> dict:
     led = Ledger(Path(base) / "ledger" / "forecasts.jsonl")
     ok, msg, head = led.verify()
     f = led.forecasts()
+    scored = led.scored() if ok else pd.DataFrame()
+    if not f.empty:
+        f = forecast_cohorts(f)
+        f = f[f["competition"] == competition]
+    if not scored.empty:
+        scored = forecast_cohorts(scored)
+        scored = scored[scored["competition"] == competition]
     out = {"exists": led.path.exists(), "ok": ok, "message": msg, "head": head[:16],
            "n_records": len(led.records()), "forecasts": f, "outcomes": len(led.outcomes()),
-           "scored": led.scored() if ok else pd.DataFrame()}
+           "scored": scored}
     if not f.empty:
         out["counts"] = (f.assign(state=np.where(f["abstained"].astype(bool), "abstained",
                                                  "forecast"))
-                         .groupby(["model_version", "horizon", "state"]).size()
+                         .groupby([*COHORT_FIELDS[1:], "model_version", "state"]).size()
                          .rename("n").reset_index())
     return out
 
@@ -207,7 +214,8 @@ def ledger_table(f: pd.DataFrame, limit: int = 200) -> pd.DataFrame:
     if f.empty:
         return f
     cols = [c for c in ["forecast_time_utc", "kickoff_utc", "home", "away", "horizon", "model",
-                        "model_version", "abstained", "p_home", "p_draw", "p_away",
+                        "model_version", "policy", "code_fingerprint", "abstained",
+                        "abstain_reasons", "p_home", "p_draw", "p_away",
                         "p_over_2_5", "p_btts", "n_warnings", "snapshot_ids"] if c in f]
     return f.sort_values("forecast_time_utc", ascending=False)[cols].head(limit)
 

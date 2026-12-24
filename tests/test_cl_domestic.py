@@ -196,6 +196,21 @@ def test_no_domestic_or_cl_match_at_or_after_the_anchor_is_used(synth):
         GlobalEloModel(_cfg(path)).fit(leak, anchor)
 
 
+def test_live_domestic_fit_uses_bytes_after_file_is_replaced(synth):
+    dom, cl, path = synth
+    anchor = pd.Timestamp("2031-11-01", tz="UTC")
+    train = cl[cl["result_available_utc"] < anchor]
+    target = cl[cl["kickoff_utc"] > anchor].head(5)
+    cfg = _cfg(path)
+    original = path.read_bytes()
+    expected = GlobalEloModel(cfg).fit(train, anchor).predict_matrix(target)
+    save_domestic(dom.assign(fthg=0), path)
+    bound = GlobalEloModel(cfg, domestic_content=original).fit(train, anchor)
+    changed = GlobalEloModel(cfg, domestic_content=path.read_bytes()).fit(train, anchor)
+    assert np.allclose(bound.predict_matrix(target), expected)
+    assert not np.allclose(changed.predict_matrix(target), expected)
+
+
 def test_cached_replay_equals_fresh_replay(synth):
     _, cl, path = synth
     anchors = [pd.Timestamp(x, tz="UTC") for x in ("2031-10-01", "2031-12-01", "2032-10-20")]
