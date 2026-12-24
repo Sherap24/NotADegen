@@ -18,7 +18,7 @@ function row(m, i, fresh) {
 function draw() {
   const sh = SHEETS[S];
   $('note').textContent = S ? 'Pick a winner, or the draw. Bars show home, draw and away. These forecasts were saved before kickoff.' : 'Pick a winner, or the draw. Bars show home, draw and away. These forecasts were worked out later, from results known a day before kickoff.';
-  $('sheets').innerHTML = ['10–12 October 2026', '12–14 December 2026'].map((t, i) => `<button aria-pressed="${i === S}">${t}</button>`).join('');
+  $('sheets').innerHTML = SHEETS.length < 2 ? '' : ['10–12 October 2026', '12–14 December 2026'].map((t, i) => `<button aria-pressed="${i === S}">${t}</button>`).join('');
   [...$('sheets').children].forEach((b, i) => b.onclick = () => { S = i; draw(); $('sheets').children[i].focus(); });
   $('list').innerHTML = sh.m.map((m, i) => `<li data-i="${i}">${row(m, i)}</li>`).join('');
   tally();

@@ -17,9 +17,12 @@ Scope: paper-only analytics. Nothing in the code places wagers, executes orders 
   footer. Interval charts are coloured by verdict and keep a marker shape per verdict.
 - Models, data, ledger, wording of warnings and every table are unchanged.
 - `scripts/export_album.py` rebuilds the front page data. `site/card.html` is the portfolio card.
-- **The front page is not published and not linked from the dashboard.**
+- The owner chose to host the front page on their portfolio at `/notadegen`. The copy lives in the
+  Website repository under `public/notadegen`, with the October matches only, absolute paths and
+  self-hosted fonts. It goes live when the owner merges that pull request. `site/` here stays the
+  source: repeat changes there by hand.
 - Owner decisions: confirm football-data.org's terms before publishing the December matches
-  (October is CC0); check the photo licences on Flickr; choose the static host.
+  (October is CC0); check the photo licences on Flickr.
 
 ## Injuries and availability scenario (2026-12-16)
 
