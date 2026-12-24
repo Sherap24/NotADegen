@@ -240,3 +240,22 @@ def test_empty_ledger(tmp_path):
     inputs = Inputs(frame, now, "test", [])
     board = scoreboard(led, inputs)
     assert board == {"cohorts": []} and sq.verdict_lines(board.get("sequential")) == []
+
+
+def test_a_fault_in_the_verdict_never_stops_the_forecasts(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    from notadegen import public
+    ledger = tmp_path / "forecasts.jsonl"
+    ledger.write_text("", encoding="utf-8")
+
+    def broken(*args):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(public, "sequential_summary", broken)
+    monkeypatch.setattr(public, "record_outcomes", lambda *args: 0)
+    monkeypatch.setattr(public, "prospective_summary", lambda *args, **kw: {"by_cohort": []})
+    board = public.scoreboard(SimpleNamespace(path=ledger, clock=None),
+                              SimpleNamespace(frame=None, as_of=None))
+    assert board == {"cohorts": [], "sequential": None}
+    assert public.verdict_lines(board["sequential"]) == []

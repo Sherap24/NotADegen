@@ -25,7 +25,8 @@ our own simple version, not a reproduction.
 - **Date fault found.** `domestic_matches.csv` dates 66 Premier League matches of the 2019/20 restart one
   year too early (July 2019, not July 2020). Using them would leak results. This experiment takes
   Premier League rows from the database, where the dates are right. The other leagues have no match
-  dated before its season.
+  dated before its season. The effect on the Champions League model that reads this file was then measured:
+  [0.0001](cl_domestic_strength.md).
 
 ## Method
 

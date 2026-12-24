@@ -164,7 +164,11 @@ def scoreboard(ledger: Ledger, inputs: Inputs, *, n_boot: int = 500) -> dict:
         shutil.copyfile(ledger.path, copy.path)
         record_outcomes(copy, inputs)
         summary = prospective_summary(copy, n_boot=n_boot)
-        sequential = sequential_summary(copy, inputs.frame, inputs.as_of)
+        try:
+            sequential = sequential_summary(copy, inputs.frame, inputs.as_of)
+        except Exception as exc:  # noqa: BLE001  an extra: no fault in it may stop the forecasts
+            print(f"verdict not updated: {exc}")
+            sequential = None
     cohorts = []
     for c in summary["by_cohort"]:
         weeks = c["n_fixtures"] and _weeks(ledger, c)
