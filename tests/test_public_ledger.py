@@ -16,10 +16,12 @@ pytest.importorskip("duckdb")
 
 from notadegen.ingest import football_data_org as fdo  # noqa: E402
 from notadegen.ledger import Ledger, LedgerError  # noqa: E402
-from notadegen.public import check_publication, public_run  # noqa: E402
+from notadegen.prospective import MODEL_SETS, load_model_sets  # noqa: E402
+from notadegen.public import MODEL_VERSIONS, check_publication, public_run  # noqa: E402
 from notadegen.snapshots import SnapshotStore  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
+N_MODELS = 6  # four v1 models and two trials
 KICKOFF = datetime(2030, 11, 30, 15, 0, tzinfo=UTC)  # five synthetic matches in round 17
 
 
@@ -43,7 +45,7 @@ def world(tmp_path, built, eval_report, monkeypatch):  # noqa: F811
     source = dd.build_frame(built.tables)
     url = fdo.FootballDataOrgClient.url("competitions/PL/matches")
 
-    def run(at, results=()):
+    def run(at, results=(), model_sets=None):
         matches = []
         for i, r in enumerate(source.itertuples(), 1):
             score = (int(r.fthg), int(r.ftag)) if pd.notna(r.fthg) else None
@@ -58,7 +60,8 @@ def world(tmp_path, built, eval_report, monkeypatch):  # noqa: F811
         SnapshotStore(data).save(
             json.dumps({"competition": {"code": "PL"}, "matches": matches}).encode(), url,
             at - timedelta(seconds=5))
-        return public_run(data, out, fetch=False, now_fn=lambda: at)
+        return public_run(data, out, fetch=False, now_fn=lambda: at,
+                          model_sets=model_sets)
 
     run.data, run.out = data, out
     return run
@@ -71,7 +74,7 @@ def _read(world, name):
 def test_runs_cover_windows_score_results_and_publish_no_results(world):
     start = KICKOFF - timedelta(hours=73)
     assert world(start)["recorded"] == 0  # nothing in the window yet
-    n_models = 5
+    n_models = N_MODELS
     for lead in (71, 23, 2):
         st = world(KICKOFF - timedelta(hours=lead))
         assert st["recorded"] == 5 * n_models and not st["input_errors"]
@@ -101,9 +104,23 @@ def test_skipped_runs_are_reported_as_missed(world):
     assert {w["horizon"] for w in cover["windows"]} == {"T-24h", "T-3h"}
 
 
+def test_model_added_later_does_not_mark_earlier_windows_partial(world):
+    every = load_model_sets({v: MODEL_SETS[v] for v in MODEL_VERSIONS})
+    before = {v: doc for v, doc in every.items() if v != "candidate_v4_average"}
+    world(KICKOFF - timedelta(hours=73), model_sets=before)
+    world(KICKOFF - timedelta(hours=71), model_sets=before)
+    world(KICKOFF - timedelta(hours=23), model_sets=before)
+    world(KICKOFF - timedelta(hours=20), model_sets=every)  # the new model joins mid-window
+    world(KICKOFF - timedelta(hours=2), model_sets=before)  # and is then missing from a later one
+    world(KICKOFF + timedelta(hours=5), results=[pd.Timestamp(KICKOFF)], model_sets=every)
+    by_horizon = _read(world, "coverage.json")["by_horizon"]
+    assert by_horizon["T-24h"] == {"forecast": 5, "partial": 0, "abstained": 0, "missed": 0}
+    assert by_horizon["T-3h"] == {"forecast": 0, "partial": 5, "abstained": 0, "missed": 0}
+
+
 def test_matches_about_to_start_are_left_out(world):
     assert world(KICKOFF - timedelta(minutes=9))["recorded"] == 0
-    assert world(KICKOFF - timedelta(minutes=11))["recorded"] == 25
+    assert world(KICKOFF - timedelta(minutes=11))["recorded"] == 5 * N_MODELS
 
 
 def test_no_current_data_records_nothing(world):
@@ -171,13 +188,14 @@ def test_publish_round_trip_and_public_check(world, remote, tool):
 
     records = Ledger(world.out / "forecasts.jsonl").records()
     lines = tool.line_commits(tool.fetch_history("origin"))
-    assert lines == [shas[0]] * 25 + [shas[1]] * 25
+    n = 5 * N_MODELS
+    assert lines == [shas[0]] * n + [shas[1]] * n
     on_time = dict.fromkeys(shas, KICKOFF - timedelta(hours=1))
     assert check_publication(records, lines, on_time) == []
     late = check_publication(records, lines, {**on_time, shas[1]: KICKOFF})
-    assert len(late) == 25 and "at or after kickoff" in late[0]
+    assert len(late) == n and "at or after kickoff" in late[0]
     unsigned = check_publication(records, lines, {shas[0]: on_time[shas[0]]})
-    assert len(unsigned) == 25 and "not signed" in unsigned[0]
+    assert len(unsigned) == n and "not signed" in unsigned[0]
 
 
 def test_publish_refuses_rewrites_late_records_and_unsigned_commits(world, remote, tool):

@@ -118,6 +118,13 @@ Validation O2.5 calibration slopes rose from 0.48 to 0.57: still over-confident.
 **Simpler models retained.** v1 is unchanged and stays collected. Nothing more complex was added,
 because the evidence for further complexity is not there.
 
+## Trial models (shadow only)
+
+| Set | Config | Hash | Model | Status |
+| --- | --- | --- | --- | --- |
+| v3 draw | `config/models_v3_draw_candidate.json` | `2f01c0c0d1235432` | Dixon-Coles v1 + adaptive draw adjustment | collected, not promoted ([note](research/draw_calibration.md)) |
+| v4 average | `config/models_v4_average_candidate.json` | `5339fdd8ae2b76a8` | mean of Dixon-Coles v1, Elo v1 and a score-driven rating | collected, not promoted ([note](research/score_driven_average.md)) |
+
 ## Champions League model sets (v1.0)
 
 | Set | Config | Hash | Models | Status |
