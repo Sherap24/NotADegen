@@ -1,0 +1,234 @@
+"""Public ledger: run, publish, watch and verify (invented data; no network)."""
+
+import base64
+import importlib.util
+import json
+import subprocess
+from datetime import UTC, datetime, timedelta
+from functools import partial
+from pathlib import Path
+
+import pandas as pd
+import pytest
+from test_app import TEAMS, built, dd, eval_report, write_data_dir  # noqa: F401  (fixtures)
+
+pytest.importorskip("duckdb")
+
+from notadegen.ingest import football_data_org as fdo  # noqa: E402
+from notadegen.ledger import Ledger, LedgerError  # noqa: E402
+from notadegen.public import check_publication, public_run  # noqa: E402
+from notadegen.snapshots import SnapshotStore  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+KICKOFF = datetime(2030, 11, 30, 15, 0, tzinfo=UTC)  # five synthetic matches in round 17
+
+
+@pytest.fixture(scope="module")
+def tool():
+    spec = importlib.util.spec_from_file_location(
+        "public_ledger", ROOT / "scripts" / "public_ledger.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+@pytest.fixture
+def world(tmp_path, built, eval_report, monkeypatch):  # noqa: F811
+    """A data folder plus ``run(at, results)``, one cloud run on a fresh provider response."""
+    n = len(TEAMS)
+    monkeypatch.setattr(fdo, "assess", partial(fdo.assess, expected_teams=n,
+                                               expected_fixtures=n * (n - 1)))
+    data, out = tmp_path / "data", tmp_path / "public"
+    write_data_dir(data, built, eval_report)
+    source = dd.build_frame(built.tables)
+    url = fdo.FootballDataOrgClient.url("competitions/PL/matches")
+
+    def run(at, results=()):
+        matches = []
+        for i, r in enumerate(source.itertuples(), 1):
+            score = (int(r.fthg), int(r.ftag)) if pd.notna(r.fthg) else None
+            if r.kickoff_utc in results:
+                score = (2, 1)
+            matches.append({
+                "id": i, "season": {"startDate": "2030-08-10"},
+                "utcDate": r.kickoff_utc.isoformat(), "status": "FINISHED" if score else "TIMED",
+                "homeTeam": {"id": TEAMS.index(r.home) + 1, "name": r.home},
+                "awayTeam": {"id": TEAMS.index(r.away) + 1, "name": r.away},
+                "score": {"fullTime": {"home": score[0], "away": score[1]}} if score else {}})
+        SnapshotStore(data).save(
+            json.dumps({"competition": {"code": "PL"}, "matches": matches}).encode(), url,
+            at - timedelta(seconds=5))
+        return public_run(data, out, fetch=False, now_fn=lambda: at)
+
+    run.data, run.out = data, out
+    return run
+
+
+def _read(world, name):
+    return json.loads((world.out / name).read_text(encoding="utf-8"))
+
+
+def test_runs_cover_windows_score_results_and_publish_no_results(world):
+    start = KICKOFF - timedelta(hours=73)
+    assert world(start)["recorded"] == 0  # nothing in the window yet
+    n_models = 5
+    for lead in (71, 23, 2):
+        st = world(KICKOFF - timedelta(hours=lead))
+        assert st["recorded"] == 5 * n_models and not st["input_errors"]
+    page = (world.out / "README.md").read_text(encoding="utf-8")
+    assert "30 Nov 2030 15:00" in page and fdo.PROVIDER in page.lower()
+
+    st = world(KICKOFF + timedelta(hours=5), results=[pd.Timestamp(KICKOFF)])
+    cover = _read(world, "coverage.json")
+    # The first window opened before the record started, so only the later two are counted.
+    assert cover["totals"] == {"forecast": 10, "partial": 0, "abstained": 0, "missed": 0}
+    board = _read(world, "scoreboard.json")
+    assert {c["horizon"] for c in board["cohorts"]} == {"T-72h", "T-24h", "T-3h"}
+    for c in board["cohorts"]:
+        assert c["matches"] == 5 and len(c["models"]) == n_models
+        assert "minus_baseline" in c["models"]["dixon_coles@baseline_v1"]["logloss_1x2"]
+        assert "ci95" not in c["models"]["dixon_coles@baseline_v1"]["logloss_1x2"]  # one week
+    ledger = Ledger(world.out / "forecasts.jsonl")
+    assert {r["kind"] for r in ledger.records()} == {"forecast"}
+    assert not any("fthg" in r for r in ledger.records())
+
+
+def test_skipped_runs_are_reported_as_missed(world):
+    world(KICKOFF - timedelta(hours=71))
+    world(KICKOFF + timedelta(hours=5), results=[pd.Timestamp(KICKOFF)])
+    cover = _read(world, "coverage.json")
+    assert cover["totals"]["missed"] == 10
+    assert {w["horizon"] for w in cover["windows"]} == {"T-24h", "T-3h"}
+
+
+def test_matches_about_to_start_are_left_out(world):
+    assert world(KICKOFF - timedelta(minutes=9))["recorded"] == 0
+    assert world(KICKOFF - timedelta(minutes=11))["recorded"] == 25
+
+
+def test_no_current_data_records_nothing(world):
+    with pytest.raises(LedgerError, match="nothing was recorded"):
+        public_run(world.data, world.out, fetch=False,
+                   now_fn=lambda: KICKOFF - timedelta(hours=20))
+    assert not (world.out / "forecasts.jsonl").exists()
+
+
+def _git(repo, *args, data=None):
+    return subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t",
+                           *args], check=True, stdout=subprocess.PIPE, input=data).stdout
+
+
+class FakeGitHub:
+    """Answers the few API calls ``publish`` makes by writing to a bare repository."""
+
+    def __init__(self, repo):
+        self.repo, self.signed = repo, True
+
+    def __call__(self, method, path, body=None):
+        part = path.split("/git/")[1]
+        if part == "blobs":
+            raw = base64.b64decode(body["content"])
+            return {"sha": self._sha("hash-object", "-w", "--stdin", data=raw)}
+        if part == "trees":
+            text = "".join(f"{t['mode']} blob {t['sha']}\t{t['path']}\n" for t in body["tree"])
+            return {"sha": self._sha("mktree", data=text.encode())}
+        if part == "commits":
+            assert not {"author", "committer", "signature"} & set(body)
+            parents = [x for p in body["parents"] for x in ("-p", p)]
+            return {"sha": self._sha("commit-tree", body["tree"], *parents, "-m",
+                                     body["message"]),
+                    "verification": {"verified": self.signed}}
+        assert body.get("force") in (None, False)
+        _git(self.repo, "update-ref", "refs/heads/ledger", body["sha"])
+        return {}
+
+    def _sha(self, *args, data=None):
+        return _git(self.repo, *args, data=data).decode().strip()
+
+
+@pytest.fixture
+def remote(tmp_path, monkeypatch):
+    bare, clone = tmp_path / "remote.git", tmp_path / "clone"
+    subprocess.run(["git", "init", "-q", "--bare", str(bare)], check=True)
+    subprocess.run(["git", "init", "-q", str(clone)], check=True)
+    _git(clone, "remote", "add", "origin", str(bare))
+    monkeypatch.chdir(clone)
+    return bare
+
+
+def test_publish_round_trip_and_public_check(world, remote, tool):
+    api = FakeGitHub(remote)
+    shas = []
+    for lead in (71, 23):
+        at = KICKOFF - timedelta(hours=lead)
+        for f in world.out.glob("*"):
+            f.unlink()  # every cloud run starts on an empty machine
+        assert bool(tool.pull(world.out)) == bool(shas)
+        world(at)
+        shas.append(tool.publish(world.out, "o/r", api=api, now=at + timedelta(minutes=1)))
+    tool.pull(world.out)
+    assert tool.publish(world.out, "o/r", api=api, now=KICKOFF) is None  # nothing changed
+
+    records = Ledger(world.out / "forecasts.jsonl").records()
+    lines = tool.line_commits(tool.fetch_history("origin"))
+    assert lines == [shas[0]] * 25 + [shas[1]] * 25
+    on_time = dict.fromkeys(shas, KICKOFF - timedelta(hours=1))
+    assert check_publication(records, lines, on_time) == []
+    late = check_publication(records, lines, {**on_time, shas[1]: KICKOFF})
+    assert len(late) == 25 and "at or after kickoff" in late[0]
+    unsigned = check_publication(records, lines, {shas[0]: on_time[shas[0]]})
+    assert len(unsigned) == 25 and "not signed" in unsigned[0]
+
+
+def test_publish_refuses_rewrites_late_records_and_unsigned_commits(world, remote, tool):
+    api = FakeGitHub(remote)
+    tool.pull(world.out)
+    at = KICKOFF - timedelta(hours=2)
+    world(at)
+    with pytest.raises(SystemExit, match="past kickoff"):
+        tool.publish(world.out, "o/r", api=api, now=KICKOFF)
+    api.signed = False
+    with pytest.raises(SystemExit, match="did not sign"):
+        tool.publish(world.out, "o/r", api=api, now=at)
+    assert tool.pull(world.out) == ""  # neither attempt created the branch
+    api.signed = True
+    tool.publish(world.out, "o/r", api=api, now=at)
+    tool.pull(world.out)
+    path = world.out / "forecasts.jsonl"
+    path.write_bytes(b"".join(path.read_bytes().splitlines(keepends=True)[1:]))
+    with pytest.raises(SystemExit, match="does not extend"):
+        tool.publish(world.out, "o/r", api=api, now=at)
+
+
+def test_unreachable_remote_never_looks_like_a_new_ledger(tmp_path, remote, tool):
+    with pytest.raises(SystemExit, match="could not read"):
+        tool.pull(tmp_path / "x", remote=str(tmp_path / "missing.git"))
+
+
+def test_watch_opens_one_issue_and_closes_it(tmp_path, tool):
+    now = datetime(2030, 12, 1, tzinfo=UTC)
+    window = {"home": "Alpha", "away": "Bravo", "horizon": "T-3h", "state": "missed",
+              "closed_at_utc": (now - timedelta(hours=2)).isoformat()}
+    issues, last = [], now - timedelta(hours=1)
+
+    def api(method, path, body=None):
+        if "/actions/" in path:
+            return {"workflow_runs": [{"run_started_at": last.isoformat()}]}
+        if method == "GET":
+            return [i for i in issues if i["state"] == "open"]
+        if method == "POST":
+            issues.append({"number": 1, "state": "open", **body})
+        else:
+            issues[0]["state"] = body["state"]
+
+    def check(windows):
+        (tmp_path / "coverage.json").write_text(json.dumps({"windows": windows}))
+        return tool.watch(tmp_path, "owner/repo", api=api, now=now)
+
+    assert check([]) == [] and issues == []
+    assert len(check([window])) == 1 and len(check([window])) == 1
+    assert len(issues) == 1 and issues[0]["assignees"] == ["owner"]
+    assert "Alpha v Bravo" in issues[0]["body"]
+    assert check([]) == [] and issues[0]["state"] == "closed"
+    last = now - timedelta(hours=5)
+    assert "last successful run" in check([])[0]

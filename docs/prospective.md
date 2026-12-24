@@ -158,10 +158,8 @@ If the task exits 2 with "uv not found", re-run `scripts\register_collect_task.p
 
 Remove the task with `Unregister-ScheduledTask -TaskName NotADegenCollect -Confirm:$false`.
 
-**Limits.** Forecasts are only made while the PC is on. A cloud alternative, a scheduled GitHub
-Actions workflow, is not used: it would need the API key stored as a GitHub secret and a
-persistent home for the ledger (for example committing it to a data branch). That is an owner
-decision.
+**Limits.** These forecasts are only made while the PC is on. A separate cloud job for a public ledger
+is built but not launched: see [public_ledger.md](public_ledger.md).
 
 ## Evaluation
 

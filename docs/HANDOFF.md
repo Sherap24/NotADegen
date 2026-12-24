@@ -6,6 +6,22 @@ are in the pre-release branch history of PR 1 (commits `418d999` and `396c062`).
 
 Scope: paper-only analytics. Nothing in the code places wagers, executes orders or ranks bets.
 
+## Milestone 2: public forecast ledger (2026-12-24, built, not launched)
+
+The owner approved building this for review. Design, limits and launch steps:
+[public_ledger.md](public_ledger.md).
+
+- `src/notadegen/public.py` and `notadegen public-run`: one cloud run into a folder of public files.
+- `scripts/public_ledger.py`: `pull`, `publish`, `watch` and the public `verify`.
+- Workflows `public-forecasts.yml` (hourly) and `public-forecasts-watch.yml` (every six hours). Both
+  do nothing useful until the `FOOTBALL_DATA_ORG_API_KEY` secret exists.
+- Publishes forecasts, averages and coverage. Never results or raw provider responses.
+- Tested with invented data only. GitHub's signing of the job's commits, the live fetch from a GitHub
+  runner and the alert issue can only be confirmed at launch.
+- Done when: two matchweeks run with every fixture forecast or given a recorded reason.
+- Models, configs and the PC's collection are unchanged.
+- **Owner decisions:** merge, read the provider's terms, add the branch rule, then add the secret.
+
 ## Milestone 1: foundation fixes (2026-12-24)
 
 Approved by the owner on 2026-12-24. Brings the matchweek 16 check (PR 8), the injury backtest
@@ -27,13 +43,9 @@ The defects are listed in [codex/audit.md](codex/audit.md).
 - Checked: frozen configs and test-run logs untouched; PL and CL content hashes and validation
   scores equal the documented ones (Dixon-Coles 0.9558, `elo_cl` 0.9128). No test split was run.
 - **Not included:** the offline Bundesliga pilot (`546f3cc`), which is outside this milestone.
-- **Not checked:** the owner's real ledger, which is not in this repository.
-- **Owner action after merging:** pull `main` on the PC that runs collection, run
-  `uv sync --locked` and `uv run notadegen ledger`, then re-run
-  `scripts\register_collect_task.ps1 -WakeToRun` (with `-BackupDir` if used). This also starts the
-  draw-adjusted shadow trial.
-- Next: milestone 2, the public ledger. It needs the owner's approval to publish and to store the
-  football-data.org key as a GitHub secret.
+- **Owner-reported after merging (2026-12-24):** the PC at `C:\Users\asahi\NotADegen` runs the new
+  code. The real ledger verifies: 412 records, head `9426b720e458b6d1`, the same as in the matchweek 16
+  check. The hourly task was registered again with `-WakeToRun`.
 
 ## New look: front page and dashboard (2026-12-24)
 
