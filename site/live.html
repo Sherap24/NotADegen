@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NotADegen live: season chances and forecasts</title>
+<meta name="description" content="Premier League season chances, upcoming match forecasts and a public scorecard, updated by themselves. Paper-only research, not betting.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@700;800&family=Sofia+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head>
+<body class="live" data-source="https://raw.githubusercontent.com/Sherap24/NotADegen/ledger/">
+<a class="skip" href="#season">Skip to the season chances</a>
+<header class="plain"><nav aria-label="Main"><b><a href="index.html">NotADegen</a></b><a href="#season">Season</a><a href="#next">Next matches</a><a href="#record">Record</a></nav></header>
+<main>
+<section class="wrap first" id="season">
+  <h1>The rest of the season, 10,000 times</h1>
+  <p class="answer" id="lead" aria-live="polite">Loading the latest chances…</p>
+  <div class="sheets" role="group" aria-label="Sort by" id="sorts" hidden></div>
+  <div class="scroll"><table id="clubs" hidden></table></div>
+  <p class="fine" id="seasonNote"></p>
+  <p class="fine">Man City’s case isn’t in these numbers. In September 2026 a panel found that the club broke 114 league rules, and City appealed. <a href="https://www.goal.com/en/news/man-city-appeal-hearing-114-premier-league-rule-breaches-ends-january-verdict-looms-points-deduction-threat/blt5c33197a3fd7d9e2">A decision is due by 20 January 2027</a>. A points deduction could follow and would change this table a lot. (Written on 24 December 2026.)</p>
+</section>
+
+<section class="wrap" id="next">
+  <h2>Next matches</h2>
+  <p class="under">Saved before kickoff, up to three days ahead. Bars show home, draw and away. Times are in your time zone.</p>
+  <ul id="matches"></ul>
+</section>
+
+<section class="wrap" id="record">
+  <h2>How it’s doing</h2>
+  <p class="under" id="recordNote"></p>
+  <div class="scroll"><table id="scores" hidden></table></div>
+  <p class="fine" id="coverage"></p>
+</section>
+
+<section class="wrap" id="trust">
+  <h2>Can you trust the season chances?</h2>
+  <div class="cols"><p>More than the league table alone. On 2023/24 and 2024/25, two seasons kept back for checking, the simulator’s error on final places was 30% lower than the same simulation run without knowing how good each club is.</p>
+  <p>It’s still often wrong. Clubs finished outside the points range about one time in four, not the one in five it aims for. It knows nothing about injuries, transfers or new managers.</p></div>
+</section>
+</main>
+<footer class="wrap"><p>NotADegen is research on paper. It places no bets and gives no betting advice. It isn’t connected to the Premier League or any club.</p>
+<p>Every forecast is on <a href="https://github.com/Sherap24/NotADegen/tree/ledger">a public record</a> that GitHub signs and dates. <a href="https://github.com/Sherap24/NotADegen">The code and methods</a> are public too.</p>
+<p>Football data provided by the Football-Data.org API. Older results come from openfootball (CC0).</p></footer>
+<noscript><p class="wrap">This page needs JavaScript. The same record is on <a href="https://github.com/Sherap24/NotADegen/tree/ledger">GitHub</a>.</p></noscript>
+<script src="live.js"></script></body></html>

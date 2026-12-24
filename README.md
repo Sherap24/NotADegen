@@ -145,7 +145,7 @@ you can run `uv run notadegen collect` by hand.
   [matchweek 16 check](docs/research/matchweek_16_2026-12.md),
   [model versions](docs/model_versions.md)
 - **Design:** [architecture](docs/architecture.md), [forecast ledger](docs/prospective.md),
-  [public ledger](docs/public_ledger.md) ([live record](https://github.com/Sherap24/NotADegen/tree/ledger)), [security](docs/security.md)
+  [season simulator](docs/season_simulator.md), [public ledger](docs/public_ledger.md) ([live record](https://github.com/Sherap24/NotADegen/tree/ledger)), [security](docs/security.md)
 - **Data:** [sources](docs/data_sources.md), [football-data.org](docs/football_data_org.md),
   [match statistics](docs/match_stats.md)
 - **Running it:** [setup and troubleshooting](docs/setup.md), [deployment](docs/deployment.md)

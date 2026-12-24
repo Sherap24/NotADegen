@@ -3,12 +3,13 @@
 Status: **live since 24 December 2026** on the [`ledger` branch](https://github.com/Sherap24/NotADegen/tree/ledger). [Launch](#launch) lists the
 setup steps, all done. Paper-only: no bets, prices, stakes or recommendations.
 
-An hourly GitHub Actions job records Premier League forecasts before kickoff and commits them to the
+A GitHub Actions job records Premier League forecasts before kickoff and commits them to the
 `ledger` branch. It then scores the finished matches. It doesn't depend on anyone's PC.
 
 ## How a run works
 
-`.github/workflows/public-forecasts.yml` runs at 17 minutes past each hour:
+`.github/workflows/public-forecasts.yml` is scheduled four times an hour. GitHub drops many scheduled
+runs, so fewer than that happen. Each run does this:
 
 1. Build the CC0 history, or restore it from the cache. The cache never holds football-data.org data.
 2. Copy the published ledger from the `ledger` branch. If the branch can't be read, the run stops. It
@@ -29,6 +30,8 @@ of this season adds roughly 13 MB. Champions League forecasts are not included y
 | File | Contents |
 | --- | --- |
 | `forecasts.jsonl` | Forecasts and abstentions, with teams, kickoff, probabilities, model settings and input hashes |
+| `season.jsonl` | One line a day: each club's chances of the title, top four and relegation ([method](season_simulator.md)) |
+| `upcoming.json` | The latest Dixon-Coles forecast for each match to come |
 | `scoreboard.json` | Average scores per model against the league-average model, by window and code version |
 | `coverage.json` | Every closed window that wasn't a full forecast, with the reason |
 | `README.md` | The same for people |
@@ -48,7 +51,7 @@ uv run python scripts/public_ledger.py verify
 This needs no key. It checks that:
 
 - the hash chain is intact;
-- no commit removed or changed a record;
+- no commit removed or changed a record, or a day of season chances;
 - GitHub's own signature time (`verified_at`) on the commit that added each forecast is before kickoff.
 
 GitHub sets that time, so a commit can't be backdated. Rewriting the branch would give the replaced
@@ -62,7 +65,8 @@ current-season responses are not public.
 ## Alerts
 
 `.github/workflows/public-forecasts-watch.yml` runs every six hours. It opens an issue assigned to the
-owner if no run has succeeded for four hours, or if a window was missed in the past day. It closes the
+owner if no run has succeeded for four hours, a window was missed in the past day, or the season
+chances are more than 36 hours old. It closes the
 issue once healthy. GitHub can delay or drop scheduled jobs and turns them off after 60 days without
 repository activity. The watcher is a scheduled job too, so it can't report a full stop of both.
 

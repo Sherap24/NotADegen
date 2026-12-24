@@ -6,6 +6,22 @@ are in the pre-release branch history of PR 1 (commits `418d999` and `396c062`).
 
 Scope: paper-only analytics. Nothing in the code places wagers, executes orders or ranks bets.
 
+## Milestone 4: season simulator and live page (2026-12-24, awaiting review)
+
+The owner chose this ahead of milestone 3. Method and scores: [season_simulator.md](season_simulator.md).
+
+- `src/notadegen/season.py` simulates the rest of the season 10,000 times. `scripts/backtest_season.py`
+  scored it on past seasons. The 2025/26 test season was not used.
+- Each day the cloud job adds one line of season chances to `season.jsonl` on the `ledger` branch, once
+  the results agree with the provider's league table. A problem there never blocks match forecasts.
+- `site/live.html` reads the `ledger` branch directly, so it updates without copying.
+- **Merging starts publishing season chances** on the `ledger` branch. It does not put the page online.
+- Forecast code, configs and the ledger's code fingerprint are unchanged.
+- The public job is now scheduled four times an hour. At one an hour, GitHub ran it once in nine hours
+  on 24 December, which would miss many 3-hour windows. Check that the extra tries are enough.
+- Not checked yet: a season line from live data. The preview used October results (CC0).
+- **Owner decisions:** approve the design, and where to host the page (the portfolio is the plan).
+
 ## Trial model: three-model average (2026-12-24)
 
 The owner approved building this as a trial. Write-up:
@@ -27,7 +43,7 @@ The owner approved building this for review. Design, limits and launch steps:
 
 - `src/notadegen/public.py` and `notadegen public-run`: one cloud run into a folder of public files.
 - `scripts/public_ledger.py`: `pull`, `publish`, `watch` and the public `verify`.
-- Workflows `public-forecasts.yml` (hourly) and `public-forecasts-watch.yml` (every six hours). Both
+- Workflows `public-forecasts.yml` and `public-forecasts-watch.yml` (every six hours). Both
   do nothing useful until the `FOOTBALL_DATA_ORG_API_KEY` secret exists.
 - Publishes forecasts, averages and coverage. Never results or raw provider responses.
 - **First run (2026-12-24 09:07 UTC, started by the owner):** 35 forecasts for the 7 matches then within

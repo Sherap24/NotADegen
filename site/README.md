@@ -5,6 +5,10 @@ only (see docs/HANDOFF.md).** It needs no server, API key or
 build step: open `index.html`, or serve this folder.
 
 - `index.html`, `style.css`, `app.js`: the page. `card.html`: the portfolio card, 1590 x 766.
+- `live.html`, `live.js`: season chances, next matches and the running record. They read the public
+  files on the `ledger` branch each time the page opens, so the page never needs new data copied in.
+  It is not online until the owner publishes it. Remove or update the dated Man City note when that
+  case is decided.
 - `data.js`: written by `uv run python scripts/export_album.py`.
 
 ## Rules
