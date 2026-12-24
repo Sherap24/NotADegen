@@ -9,6 +9,7 @@ import pytest
 
 from notadegen.evaluation.protocol import config_hash
 from notadegen.ledger import Ledger, LedgerError, fold_matrix, horizon_for
+from notadegen.locks import FileLock
 from notadegen.prospective import Inputs, collect, prospective_summary, record_outcomes
 
 CFGS = [{"model": "naive"}, {"model": "poisson"},
@@ -271,27 +272,17 @@ def test_reserved_fields_and_lock(setup):
     with pytest.raises(LedgerError, match="reserved"):
         led.add_forecast(_fc(as_of, kind="outcome"))
     led.lock_timeout = 0.3
-    led.lock_path.write_text("other run")
+    held = FileLock.try_acquire(led.lock_path)
     with pytest.raises(LedgerError, match="locked"):
         led.add_forecast(_fc(as_of))
-    led.lock_path.unlink()
-    assert led.add_forecast(_fc(as_of)) is not None and not led.lock_path.exists()
+    held.release()
+    assert led.add_forecast(_fc(as_of)) is not None
 
 
-def test_old_lock_still_blocks_append(setup, tmp_path):
-    import os
-    import time as _t
-    ledger = Ledger(tmp_path / "l.jsonl", lock_timeout=0.3)
-    ledger.lock_path.write_text("999999")
-    with pytest.raises(LedgerError, match="locked"):
-        with ledger._locked():
-            pass
-    old = _t.time() - 3600
-    os.utime(ledger.lock_path, (old, old))
-    with pytest.raises(LedgerError, match="locked"):
-        with ledger._locked():
-            pass
-    assert ledger.lock_path.exists()
+def test_leftover_lock_file_does_not_block_append(setup):
+    _, as_of, led = setup
+    led.lock_path.write_text("999999")  # e.g. left by an older version that crashed
+    assert led.add_forecast(_fc(as_of)) is not None
 
 
 def test_abstention_reason_numbers_do_not_create_duplicates():
@@ -365,10 +356,10 @@ def test_lock_wait_crossing_kickoff_refuses_append(setup, monkeypatch):
 
     _, as_of, led = setup
     kickoff = as_of + pd.Timedelta(minutes=1)
-    led.lock_path.write_text("other run")
+    held = FileLock.try_acquire(led.lock_path)
 
     def release_after_kickoff(_seconds):
-        led.lock_path.unlink()
+        held.release()
         led.clock = lambda: kickoff.to_pydatetime()
 
     monkeypatch.setattr(ledger.time, "sleep", release_after_kickoff)

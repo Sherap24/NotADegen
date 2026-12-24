@@ -34,6 +34,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from notadegen.ledger import Ledger, LedgerError
+from notadegen.locks import FileLock
 
 BACKUP_KEEP = 30
 BACKUP_DAILY_DAYS = 90
@@ -61,23 +62,13 @@ def _logger(data_dir: Path) -> logging.Logger:
     return log
 
 
-def acquire_run_lock(data_dir: Path, now: datetime) -> Path:
-    lock = data_dir / "locks" / "scheduled_run.lock"
-    lock.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-    except FileExistsError:
-        raise RunLocked(f"another run holds {lock}; see prospective recovery") from None
-    try:
-        try:
-            info = json.dumps({"pid": os.getpid(), "started_at_utc": now.isoformat()}).encode()
-            if os.write(fd, info) != len(info):
-                raise OSError("short run lock write")
-        finally:
-            os.close(fd)
-    except BaseException:
-        lock.unlink(missing_ok=True)
-        raise
+def acquire_run_lock(data_dir: Path, now: datetime) -> FileLock:
+    path = data_dir / "locks" / "scheduled_run.lock"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    lock = FileLock.try_acquire(
+        path, json.dumps({"pid": os.getpid(), "started_at_utc": now.isoformat()}))
+    if lock is None:
+        raise RunLocked(f"another run holds {path}")
     return lock
 
 
@@ -215,8 +206,10 @@ def scheduled_run(data_dir: Path, *, competitions: tuple[str, ...] = ("PL", "CL"
                                os.environ.get("NOTADEGEN_BACKUP_DIR"), details=backup_status)
         status["steps"]["backup"] = copies
         status["steps"]["backup_status"] = backup_status
-        if not copies and any(result["ok"] is False for result in backup_status.values()):
-            message = "ledger backup failed at all destinations"
+        failed = [d for d, result in backup_status.items() if result["ok"] is False]
+        if failed:
+            message = (f"ledger backup failed at {len(failed)} of {len(backup_status)} "
+                       f"destinations: {', '.join(failed)}")
             status["errors"].append(message)
             log.error(message)
         status["ok"] = ok and not status["errors"]
@@ -236,7 +229,7 @@ def scheduled_run(data_dir: Path, *, competitions: tuple[str, ...] = ("PL", "CL"
             (rep / "last_run.json").write_text(json.dumps(status, indent=1, default=str),
                                                encoding="utf-8")
         finally:
-            lock.unlink(missing_ok=True)
+            lock.release()
     return status
 
 

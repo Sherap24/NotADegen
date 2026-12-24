@@ -34,6 +34,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from notadegen.locks import FileLock
 from notadegen.timeutil import require_utc, utc_now
 
 GENESIS = "0" * 64
@@ -120,25 +121,19 @@ class Ledger:
 
     @contextmanager
     def _locked(self):
-        """Exclusive lock file around verify + append, so overlapping collection runs (for
-        example a scheduled task and a manual run) cannot interleave records."""
+        """Exclusive lock around verify + append, so overlapping collection runs (for example a
+        scheduled task and a manual run) cannot interleave records. The operating system
+        releases it if the holder dies."""
         deadline = time.monotonic() + self.lock_timeout
-        while True:
-            try:
-                fd = os.open(self.lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-                break
-            except FileExistsError:
-                if time.monotonic() > deadline:
-                    raise LedgerError(
-                        f"ledger is locked by another run ({self.lock_path}); if no run is "
-                        "active, delete that file") from None
-                time.sleep(0.2)
+        while (lock := FileLock.try_acquire(self.lock_path, str(os.getpid()))) is None:
+            if time.monotonic() > deadline:
+                raise LedgerError(f"ledger is locked by another run ({self.lock_path}); wait "
+                                  "for it to finish")
+            time.sleep(0.2)
         try:
-            os.write(fd, str(os.getpid()).encode())
             yield
         finally:
-            os.close(fd)
-            self.lock_path.unlink(missing_ok=True)
+            lock.release()
 
     # -- reading -----------------------------------------------------------------------------
     def _stat(self) -> tuple | None:

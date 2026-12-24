@@ -32,20 +32,44 @@ def test_run_without_key_logs_fetch_failure_and_still_collects(data, monkeypatch
     rep = json.loads((data / "reports" / "last_run.json").read_text())
     assert rep["finished_at_utc"] and "fetch failed" in rep["errors"][0]
     assert "fetch failed" in (data / "logs" / "collect.log").read_text()
-    assert not (data / "locks" / "scheduled_run.lock").exists()
+    from notadegen.locks import FileLock
+    lock = FileLock.try_acquire(data / "locks" / "scheduled_run.lock")
+    assert lock is not None  # released after the run
+    lock.release()
     assert Ledger(data / "ledger" / "forecasts.jsonl").verify()[0]
 
 
-def test_overlapping_run_is_skipped_even_after_old_age_limit(data):
+def test_overlapping_run_is_skipped_however_long_it_takes(data):
+    from notadegen.scheduled import acquire_run_lock, scheduled_run
+    lock = acquire_run_lock(data, NOW)
+    for later in (timedelta(minutes=5), timedelta(hours=2)):
+        st = scheduled_run(data, fetch=False, now_fn=lambda t=NOW + later: t)
+        assert "another run" in st["skipped"]
+    lock.release()
+    assert "skipped" not in scheduled_run(data, fetch=False, now_fn=lambda: NOW)
+
+
+def test_lock_left_by_a_killed_run_does_not_stop_collection(data):
+    import subprocess
+    import sys
+
     from notadegen.scheduled import scheduled_run
-    lock = data / "locks" / "scheduled_run.lock"
-    lock.parent.mkdir(parents=True)
-    lock.write_text(json.dumps({"pid": 1, "started_at_utc": NOW.isoformat()}))
-    st = scheduled_run(data, fetch=False, now_fn=lambda: NOW + timedelta(minutes=5))
-    assert "another run" in st["skipped"] and lock.exists()
-    later = NOW + timedelta(hours=2)
-    st2 = scheduled_run(data, fetch=False, now_fn=lambda: later)
-    assert "another run" in st2["skipped"] and lock.exists()
+    path = data / "locks" / "scheduled_run.lock"
+    path.parent.mkdir(parents=True)
+    code = ("import sys, time; from notadegen.locks import FileLock; "
+            "held = FileLock.try_acquire(sys.argv[1]); print('held', flush=True); "
+            "time.sleep(60)")
+    proc = subprocess.Popen([sys.executable, "-c", code, str(path)], stdout=subprocess.PIPE,
+                            text=True)
+    try:
+        assert proc.stdout.readline().strip() == "held"
+        assert "another run" in scheduled_run(data, fetch=False, now_fn=lambda: NOW)["skipped"]
+    finally:
+        proc.kill()
+        proc.wait()
+        proc.stdout.close()
+    assert path.exists()
+    assert "skipped" not in scheduled_run(data, fetch=False, now_fn=lambda: NOW)
 
 
 def test_backup_refused_for_damaged_ledger_and_rotation(data, tmp_path):
@@ -228,7 +252,7 @@ def test_corrupt_newest_backup_preserved_and_verified_copy_can_restore(tmp_path,
     assert corrupt.read_bytes() == b"[]\n"
 
 
-def test_one_successful_backup_destination_is_enough(tmp_path, monkeypatch):
+def test_any_failed_backup_destination_is_reported(tmp_path, monkeypatch):
     from notadegen import scheduled
 
     extra = tmp_path / "unavailable"
@@ -237,25 +261,22 @@ def test_one_successful_backup_destination_is_enough(tmp_path, monkeypatch):
     monkeypatch.setattr(scheduled, "_run_pl", lambda data, led, *args: _outcome(led, "f"))
     status = scheduled.scheduled_run(tmp_path, competitions=("PL",), fetch=False,
                                      now_fn=lambda: NOW)
-    assert status["ok"] and len(status["steps"]["backup"]) == 1
+    assert len(status["steps"]["backup"]) == 1
+    assert not status["ok"]
+    assert "failed at 1 of 2" in status["errors"][0] and str(extra) in status["errors"][0]
     details = status["steps"]["backup_status"]
     assert details[str(tmp_path / "backups")]["ok"]
     assert not details[str(extra)]["ok"] and details[str(extra)]["error"]
 
 
-@pytest.mark.parametrize("short", [False, True])
-def test_failed_run_lock_initialization_cleans_up(tmp_path, monkeypatch, short):
-    from notadegen import scheduled
+def test_failed_run_lock_initialization_releases_it(tmp_path, monkeypatch):
+    from notadegen import locks, scheduled
 
     def failed_write(_fd, _data):
-        if short:
-            return 0
         raise OSError("injected lock write failure")
 
     with monkeypatch.context() as patch:
-        patch.setattr(scheduled.os, "write", failed_write)
+        patch.setattr(locks.os, "write", failed_write)
         with pytest.raises(OSError, match="lock write"):
             scheduled.acquire_run_lock(tmp_path, NOW)
-    lock = tmp_path / "locks" / "scheduled_run.lock"
-    assert not lock.exists()
-    assert scheduled.acquire_run_lock(tmp_path, NOW) == lock
+    scheduled.acquire_run_lock(tmp_path, NOW).release()

@@ -6,6 +6,35 @@ are in the pre-release branch history of PR 1 (commits `418d999` and `396c062`).
 
 Scope: paper-only analytics. Nothing in the code places wagers, executes orders or ranks bets.
 
+## Milestone 1: foundation fixes (2026-12-24)
+
+Approved by the owner on 2026-12-24. Brings the matchweek 16 check (PR 8), the injury backtest
+(PR 7) and the ledger fixes from `codex/v1.1-data-intelligence` (up to `4ca9f99`) into one branch.
+The defects are listed in [codex/audit.md](codex/audit.md).
+
+- **Late forecasts:** kickoff is checked again under the ledger lock and just before the write, so a
+  run that waits past kickoff is refused. Any late record already in a ledger is left out of scoring.
+- **Missing history:** writes stop if the ledger is missing records that a verified backup has.
+- **Backups:** a run is reported as failed if any configured backup destination fails, including the
+  off-machine copy. The codex branch only failed when every destination failed.
+- **Locks:** `src/notadegen/locks.py` uses locks held by the operating system. A crashed run releases
+  its lock at once. This replaces both the old age limit and the codex branch's manual clean-up,
+  which would have stopped hourly collection after any crash.
+- **Forecast inputs:** PL forecasts need a kickoff confirmed by football-data.org, and the dashboard
+  uses one cut-off for fitting and display. CL ties with a missing leg show no qualification estimate.
+- New live records carry the policy `prospective_v2` and a new code fingerprint. The report groups
+  them separately from older records. Old records stay valid and readable.
+- Checked: frozen configs and test-run logs untouched; PL and CL content hashes and validation
+  scores equal the documented ones (Dixon-Coles 0.9558, `elo_cl` 0.9128). No test split was run.
+- **Not included:** the offline Bundesliga pilot (`546f3cc`), which is outside this milestone.
+- **Not checked:** the owner's real ledger, which is not in this repository.
+- **Owner action after merging:** pull `main` on the PC that runs collection, run
+  `uv sync --locked` and `uv run notadegen ledger`, then re-run
+  `scripts\register_collect_task.ps1 -WakeToRun` (with `-BackupDir` if used). This also starts the
+  draw-adjusted shadow trial.
+- Next: milestone 2, the public ledger. It needs the owner's approval to publish and to store the
+  football-data.org key as a GitHub secret.
+
 ## New look: front page and dashboard (2026-12-24)
 
 - New static page in `site/` (see site/README.md): real football photographs with deadpan captions,

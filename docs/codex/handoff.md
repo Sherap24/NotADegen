@@ -1,5 +1,8 @@
 # Codex handoff
 
+> Merged on 2026-12-24 with changes to locks and backup status. See the milestone 1 section of
+> [the main handoff](../HANDOFF.md). Manual lock recovery described below no longer applies.
+
 2026-12-12. Audit and feasibility planning completed in `C:\Users\asahi\NotADegen-dev`. Scope was documentation and synthetic checks. No production state, credentials, frozen configs or historical test logs were accessed for execution or changed.
 
 ## Verified baseline
