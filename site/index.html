@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NotADegen football forecasts</title>
-<meta name="claude:search" content="A football forecasting page led by real match photographs. Pick the winner of ten Premier League matches from a results list, see what a statistical model thought, replay a match 10,000 times and read where the model goes wrong. Design preview, paper-only research, not betting.">
+<meta name="claude:search" content="A football forecasting page led by real match photographs. Split 100% between home, draw and away on real Premier League matches, see whether a statistical model was closer, replay a match 10,000 times and read where the model goes wrong. Design preview, paper-only research, not betting.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@700;800&family=Sofia+Sans:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css"></head><body>
@@ -17,8 +17,10 @@
 <section class="wrap" id="ten">
   <div class="top"><h2>Your turn</h2><p id="note"></p></div>
   <div class="sheets" role="group" aria-label="Choose a set of matches" id="sheets"></div>
+  <div id="play"></div>
+  <p class="sr" id="said" role="status"></p>
+  <p class="rules"><b>How points work.</b> Each match is worth up to 100. The closer your percentages are to what happened, the more you get. An even split gets about 67. Putting everything on the wrong result gets 0. Over many matches, the best plan is to say what you really think.</p>
   <ul id="list"></ul>
-  <div class="tally"><p id="tally" aria-live="polite"></p><button id="copy" hidden>Copy my score</button><button id="clear" hidden>Clear my picks</button></div>
 </section>
 
 <figure class="full net"><img src="img/net.jpg" width="1024" height="768" loading="lazy" alt="An amateur goalkeeper bends down inside his own net to collect the ball">
@@ -55,4 +57,4 @@
 <footer class="wrap"><p>NotADegen is research on paper. It places no bets and gives no betting advice. It isn’t connected to the Premier League or any club. <a href="https://github.com/Sherap24/NotADegen">The code and the full methods are on GitHub</a>.</p>
 <p>Results to 12 October 2026 come from openfootball (CC0). December forecasts and scores come from the project’s own review of 16 December 2026.</p>
 <p>Photographs, cropped, used under <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>: <a href="https://www.flickr.com/photos/mister-e/4946437998">Alone</a> by Chris Eason, <a href="https://www.flickr.com/photos/51572740@N07/15112602877">IMG_3445</a> by Spi Cgil Emilia-Romagna, <a href="https://www.flickr.com/photos/astrangelyisolatedplace/14991617911">The Planner Punt</a> by astrangelyisolatedplace, <a href="https://www.flickr.com/photos/ryanbowse/4288082345">Bentley sports field</a> by Ryan Bowse.</p></footer>
-<script src="data.js"></script><script src="app.js"></script></body></html>
+<script src="data.js"></script><script src="game.js"></script><script src="app.js"></script></body></html>

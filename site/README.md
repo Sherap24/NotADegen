@@ -5,6 +5,11 @@ only (see docs/HANDOFF.md).** It needs no server, API key or
 build step: open `index.html`, or serve this folder.
 
 - `index.html`, `style.css`, `app.js`: the page. `card.html`: the portfolio card, 1590 x 766.
+- `game.js`: scoring for the percentage game, tested by `tests/test_site_game.py`. Visitors split 100%
+  across home, draw and away. Both sides get `100 * (1 - Brier / 2)` points a match, rounded. The end
+  screen gives the exact chance that the visitor's percentages would outscore the model's over the
+  same matches if the model's were right, so a small lead isn't read as skill. Splits stay in the
+  visitor's browser. The Coventry match doesn't count, because the headline gives it away.
 - `data.js`: written by `uv run python scripts/export_album.py`.
 
 ## Rules
