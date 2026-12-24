@@ -16,7 +16,7 @@ pytest.importorskip("duckdb")
 
 from notadegen.ingest import football_data_org as fdo  # noqa: E402
 from notadegen.ledger import Ledger, LedgerError  # noqa: E402
-from notadegen.public import check_publication, public_run  # noqa: E402
+from notadegen.public import check_publication, points_changes, public_run  # noqa: E402
 from notadegen.snapshots import SnapshotStore  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,21 +43,33 @@ def world(tmp_path, built, eval_report, monkeypatch):  # noqa: F811
     source = dd.build_frame(built.tables)
     url = fdo.FootballDataOrgClient.url("competitions/PL/matches")
 
-    def run(at, results=()):
-        matches = []
+    def run(at, results=(), deducted=None, live=()):
+        matches, table = [], {t: [0] * 4 for t in TEAMS}
         for i, r in enumerate(source.itertuples(), 1):
             score = (int(r.fthg), int(r.ftag)) if pd.notna(r.fthg) else None
             if r.kickoff_utc in results:
                 score = (2, 1)
+            if score:
+                for t, x, y in ((r.home, *score), (r.away, *score[::-1])):
+                    table[t] = [a + b for a, b in zip(
+                        table[t], (1, 3 * (x > y) + (x == y), x, y), strict=True)]
+            status = "IN_PLAY" if r.kickoff_utc in live else "FINISHED" if score else "TIMED"
             matches.append({
                 "id": i, "season": {"startDate": "2030-08-10"},
-                "utcDate": r.kickoff_utc.isoformat(), "status": "FINISHED" if score else "TIMED",
+                "utcDate": r.kickoff_utc.isoformat(), "status": status,
                 "homeTeam": {"id": TEAMS.index(r.home) + 1, "name": r.home},
                 "awayTeam": {"id": TEAMS.index(r.away) + 1, "name": r.away},
                 "score": {"fullTime": {"home": score[0], "away": score[1]}} if score else {}})
         SnapshotStore(data).save(
             json.dumps({"competition": {"code": "PL"}, "matches": matches}).encode(), url,
             at - timedelta(seconds=5))
+        rows = [{"position": 1, "team": {"id": TEAMS.index(t) + 1, "name": t}, "playedGames": n,
+                 "points": p - (3 if t == deducted else 0), "goalsFor": x, "goalsAgainst": y,
+                 "goalDifference": x - y} for t, (n, p, x, y) in table.items()]
+        SnapshotStore(data).save(
+            json.dumps({"standings": [{"type": "TOTAL", "table": rows}]}).encode(),
+            fdo.FootballDataOrgClient.url("competitions/PL/standings"),
+            at - timedelta(seconds=4))
         return public_run(data, out, fetch=False, now_fn=lambda: at)
 
     run.data, run.out = data, out
@@ -111,6 +123,46 @@ def test_no_current_data_records_nothing(world):
         public_run(world.data, world.out, fetch=False,
                    now_fn=lambda: KICKOFF - timedelta(hours=20))
     assert not (world.out / "forecasts.jsonl").exists()
+
+
+def test_season_chances_are_added_once_a_day(world):
+    at = KICKOFF - timedelta(hours=30)
+    assert world(at, deducted="Echo Athletic")["season"] == "updated"
+    first = (world.out / "season.jsonl").read_text(encoding="utf-8")
+    line = json.loads(first)
+    assert line["points_changes"] == {"Echo Athletic": -3} and line["matches_left"] == 10
+    assert len(line["clubs"]) == 10
+    assert sum(c["title"] for c in line["clubs"]) == pytest.approx(1, abs=0.001)
+    assert not {"fthg", "score", "played"} & set(line["clubs"][0])  # chances, not results
+    assert world(at + timedelta(hours=1))["season"] == "already made today"
+    st = world(KICKOFF + timedelta(hours=1), live=[pd.Timestamp(KICKOFF)])
+    assert "being played" in st["season"]
+    assert (world.out / "season.jsonl").read_text(encoding="utf-8") == first
+    assert world(KICKOFF + timedelta(hours=5), results=[pd.Timestamp(KICKOFF)])["season"] \
+        == "updated"
+    assert (world.out / "season.jsonl").read_text(encoding="utf-8").startswith(first)
+
+
+def test_league_table_must_agree_with_the_results():
+    done = pd.DataFrame([("a", "b", 2.0, 0.0)],
+                        columns=["home_team_id", "away_team_id", "fthg", "ftag"])
+    table = pd.DataFrame([("TOTAL", "a", 1, 3, 2, 2), ("TOTAL", "b", 1, 0, 0, -2)],
+                         columns=["type", "team_id", "played", "points", "goals_for",
+                                  "goal_difference"])
+    assert points_changes(done, table) == {}
+    assert points_changes(done, table.assign(points=[3, -4])) == {"b": -4}
+    for bad in (table.assign(played=[2, 1]), table.assign(points=[4, 0]), table.iloc[:1], None):
+        with pytest.raises(ValueError, match="table"):
+            points_changes(done, bad)
+
+
+def test_upcoming_file_lists_only_matches_to_come(world):
+    world(KICKOFF - timedelta(hours=30))
+    up = _read(world, "upcoming.json")
+    assert len(up["matches"]) == 5 and up["model"] == "dixon_coles@baseline_v1"
+    assert all(sum(m["p"]) == pytest.approx(1, abs=0.001) for m in up["matches"])
+    world(KICKOFF + timedelta(hours=5), results=[pd.Timestamp(KICKOFF)])
+    assert _read(world, "upcoming.json")["matches"] == []
 
 
 def _git(repo, *args, data=None):
@@ -168,9 +220,23 @@ def test_publish_round_trip_and_public_check(world, remote, tool):
         shas.append(tool.publish(world.out, "o/r", api=api, now=at + timedelta(minutes=1)))
     tool.pull(world.out)
     assert tool.publish(world.out, "o/r", api=api, now=KICKOFF) is None  # nothing changed
+    (world.out / "season.jsonl").unlink()
+    with pytest.raises(SystemExit, match="missing published files: season.jsonl"):
+        tool.publish(world.out, "o/r", api=api, now=KICKOFF)
+    tool.pull(world.out)
 
     records = Ledger(world.out / "forecasts.jsonl").records()
-    lines = tool.line_commits(tool.fetch_history("origin"))
+    ref = tool.fetch_history("origin")
+    days = (world.out / "season.jsonl").read_text(encoding="utf-8").splitlines()
+    made = [datetime.fromisoformat(json.loads(d)["made_at_utc"]) for d in days]
+    by_day = tool.line_commits(ref, "season.jsonl")
+    assert by_day == shas
+    prompt = {s: m + timedelta(minutes=1) for s, m in zip(shas, made, strict=True)}
+    assert tool.check_season(days, by_day, prompt) == []
+    prompt[shas[1]] += timedelta(hours=2)
+    assert len(tool.check_season(days, by_day, prompt)) == 1
+
+    lines = tool.line_commits(ref)
     assert lines == [shas[0]] * 25 + [shas[1]] * 25
     on_time = dict.fromkeys(shas, KICKOFF - timedelta(hours=1))
     assert check_publication(records, lines, on_time) == []
@@ -209,7 +275,7 @@ def test_watch_opens_one_issue_and_closes_it(tmp_path, tool):
     now = datetime(2030, 12, 1, tzinfo=UTC)
     window = {"home": "Alpha", "away": "Bravo", "horizon": "T-3h", "state": "missed",
               "closed_at_utc": (now - timedelta(hours=2)).isoformat()}
-    issues, last = [], now - timedelta(hours=1)
+    issues, last, season = [], now - timedelta(hours=1), now - timedelta(hours=20)
 
     def api(method, path, body=None):
         if "/actions/" in path:
@@ -223,6 +289,7 @@ def test_watch_opens_one_issue_and_closes_it(tmp_path, tool):
 
     def check(windows):
         (tmp_path / "coverage.json").write_text(json.dumps({"windows": windows}))
+        (tmp_path / "season.jsonl").write_text(json.dumps({"made_at_utc": season.isoformat()}))
         return tool.watch(tmp_path, "owner/repo", api=api, now=now)
 
     assert check([]) == [] and issues == []
@@ -232,3 +299,5 @@ def test_watch_opens_one_issue_and_closes_it(tmp_path, tool):
     assert check([]) == [] and issues[0]["state"] == "closed"
     last = now - timedelta(hours=5)
     assert "last successful run" in check([])[0]
+    last, season = now, now - timedelta(hours=40)
+    assert "season chances" in check([])[0]

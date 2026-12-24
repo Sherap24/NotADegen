@@ -27,6 +27,8 @@ of this season adds roughly 13 MB. Champions League forecasts are not included y
 | File | Contents |
 | --- | --- |
 | `forecasts.jsonl` | Forecasts and abstentions, with teams, kickoff, probabilities, model settings and input hashes |
+| `season.jsonl` | One line a day: each club's chances of the title, top four and relegation ([method](season_simulator.md)) |
+| `upcoming.json` | The latest Dixon-Coles forecast for each match to come |
 | `scoreboard.json` | Average scores per model against the league-average model, by window and code version |
 | `coverage.json` | Every closed window that wasn't a full forecast, with the reason |
 | `README.md` | The same for people |
@@ -46,7 +48,7 @@ uv run python scripts/public_ledger.py verify
 This needs no key. It checks that:
 
 - the hash chain is intact;
-- no commit removed or changed a record;
+- no commit removed or changed a record, or a day of season chances;
 - GitHub's own signature time (`verified_at`) on the commit that added each forecast is before kickoff.
 
 GitHub sets that time, so a commit can't be backdated. Rewriting the branch would give the replaced
@@ -60,7 +62,8 @@ current-season responses are not public.
 ## Alerts
 
 `.github/workflows/public-forecasts-watch.yml` runs every six hours. It opens an issue assigned to the
-owner if no run has succeeded for four hours, or if a window was missed in the past day. It closes the
+owner if no run has succeeded for four hours, a window was missed in the past day, or the season
+chances are more than 36 hours old. It closes the
 issue once healthy. GitHub can delay or drop scheduled jobs and turns them off after 60 days without
 repository activity. The watcher is a scheduled job too, so it can't report a full stop of both.
 

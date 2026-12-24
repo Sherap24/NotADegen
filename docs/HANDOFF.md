@@ -6,6 +6,20 @@ are in the pre-release branch history of PR 1 (commits `418d999` and `396c062`).
 
 Scope: paper-only analytics. Nothing in the code places wagers, executes orders or ranks bets.
 
+## Milestone 4: season simulator and live page (2026-12-24, awaiting review)
+
+The owner chose this ahead of milestone 3. Method and scores: [season_simulator.md](season_simulator.md).
+
+- `src/notadegen/season.py` simulates the rest of the season 10,000 times. `scripts/backtest_season.py`
+  scored it on past seasons. The 2025/26 test season was not used.
+- Each day the cloud job adds one line of season chances to `season.jsonl` on the `ledger` branch, once
+  the results agree with the provider's league table. A problem there never blocks match forecasts.
+- `site/live.html` reads the `ledger` branch directly, so it updates without copying.
+- **Merging starts publishing season chances** on the `ledger` branch. It does not put the page online.
+- Forecast code, configs and the ledger's code fingerprint are unchanged.
+- Not checked yet: a season line from live data. The preview used October results (CC0).
+- **Owner decisions:** approve the design, and where to host the page (the portfolio is the plan).
+
 ## Milestone 2: public forecast ledger (live since 2026-12-24)
 
 The owner approved building this for review. Design, limits and launch steps:
