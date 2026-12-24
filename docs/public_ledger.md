@@ -36,7 +36,11 @@ of this season adds roughly 13 MB. Champions League forecasts are not included y
 Match results and raw provider responses are **not** published. Results are used in a temporary copy
 to work out averages, then dropped. The files carry the credit line football-data.org asks for.
 
-Intervals appear only once a group covers eight weeks. Forecasts from different code versions are
+The page also gives a [verdict that stays valid however often you check it](sequential_verdict.md) on
+two questions fixed in advance. It pools code versions and appears from 100 matches.
+
+The scoreboard intervals appear only once a group covers eight weeks. They are ordinary ones, valid for a
+single look. Forecasts from different code versions are
 scored separately, so changing model or input code mid-season splits the sample.
 
 ## Checking it

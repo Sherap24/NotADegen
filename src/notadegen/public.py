@@ -22,6 +22,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from notadegen.evaluation.sequential import sequential_summary, verdict_lines
 from notadegen.ingest import football_data_org as fdo
 from notadegen.ledger import HORIZONS, Ledger, LedgerError
 from notadegen.prospective import (
@@ -163,6 +164,7 @@ def scoreboard(ledger: Ledger, inputs: Inputs, *, n_boot: int = 500) -> dict:
         shutil.copyfile(ledger.path, copy.path)
         record_outcomes(copy, inputs)
         summary = prospective_summary(copy, n_boot=n_boot)
+        sequential = sequential_summary(copy, inputs.frame, inputs.as_of)
     cohorts = []
     for c in summary["by_cohort"]:
         weeks = c["n_fixtures"] and _weeks(ledger, c)
@@ -179,7 +181,7 @@ def scoreboard(ledger: Ledger, inputs: Inputs, *, n_boot: int = 500) -> dict:
         cohorts.append({"horizon": c["horizon"], "policy": c["policy"],
                         "code_fingerprint": c["code_fingerprint"],
                         "matches": c["n_fixtures"], "models": models})
-    return {"cohorts": cohorts}
+    return {"cohorts": cohorts, "sequential": sequential}
 
 
 def _weeks(ledger: Ledger, cohort: dict) -> int:
@@ -233,6 +235,7 @@ def readme(ledger: Ledger, cover: dict, board: dict, inputs: Inputs) -> str:
                              f"{name} | {s['mean']:.3f} | {diff} |")
     else:
         lines.append("No forecast match has finished yet.")
+    lines += verdict_lines(board.get("sequential"))
     lines += ["", "## Coverage", "",
               "Every match has three windows: 72 to 24 hours, 24 to 3 hours, and the last 3 hours "
               "before kickoff. Missed windows are never filled in later.", ""]
