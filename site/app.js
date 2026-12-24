@@ -6,7 +6,7 @@ const HUE = ['var(--home)', 'var(--draw)', 'var(--away)'];
 
 // The game: split 100% across home, draw and away, then score both sides (game.js)
 const EVEN = [33, 34, 33];
-let splits = {}; try { splits = JSON.parse(localStorage.getItem('nad-splits')) || {}; } catch {}
+let splits = {}; try { const kept = JSON.parse(localStorage.getItem('nad-splits')); if (kept && typeof kept === 'object' && !Array.isArray(kept)) splits = kept; } catch {}
 const save = () => { try { localStorage.setItem('nad-splits', JSON.stringify(splits)); } catch {} };
 const valid = p => Array.isArray(p) && p.length === 3 && p.every(v => Number.isInteger(v) && v >= 0) && p[0] + p[1] + p[2] === 100;
 const key = i => `${SHEETS[S].id}-${i}`, spoiled = i => S === 0 && i === 0; // the headline gives this result away
@@ -38,6 +38,7 @@ function play() {
   <div class="side model"><span class="who">Model</span>${open ? `<div>${three(m.p)}<div class="bar">${mix(m.p)}</div></div><span class="pts"><b>${GAME.points(m.p, y)}</b> points</span>` : '<p>Hidden until you lock yours in.</p>'}</div>
   <button id="go">${!open ? 'Lock it in' : d.length < all.length ? 'Next match' : 'See the final score'}</button>`;
   if (!open) slider(m);
+  $('go').onkeydown = e => { if (e.repeat) e.preventDefault(); }; // nor must a held Enter key
   $('go').onclick = e => {
     if (e.detail > 1) return; // a double click must not skip the result
     if (open) { next(); play(); (now === null ? $('play').querySelector('h3') : $('bar').querySelector('input')).focus({ preventScroll: true }); return; }
@@ -55,24 +56,25 @@ function slider(m) {
   // Moving one divider past the other pushes it along, so the three parts always add up to 100
   const move = (k, v) => { v = Math.max(0, Math.min(100, Math.round(v))); cut[k] = v; cut[1 - k] = k ? Math.min(cut[0], v) : Math.max(cut[1], v); show(); };
   inputs.forEach((el, k) => el.oninput = () => move(k, +el.value));
-  let k = null, off = 0, from = 0;
+  let k = null, off = 0, from = 0, before;
   const at = e => { const r = bar.getBoundingClientRect(); return (e.clientX - r.left) / r.width * 100; };
   bar.onpointerdown = e => {
     if (e.button) return;
-    const x = at(e), near = 26 / bar.clientWidth * 100, gap = cut.map(c => Math.abs(x - c));
+    before = [...cut]; const x = at(e), near = 26 / bar.clientWidth * 100, gap = cut.map(c => Math.abs(x - c));
     bar.setPointerCapture(e.pointerId); from = x; bar.classList.add('held');
     k = cut[0] === cut[1] && gap[0] < near ? -1 : gap[0] <= gap[1] && !(cut[0] === cut[1] && x > cut[0]) ? 0 : 1; // -1: both dividers are here, so wait for a direction
     off = k < 0 || gap[k] < near ? x - cut[Math.max(k, 0)] : 0;
     if (!off && k >= 0) move(k, x);
   };
   bar.onpointermove = e => { if (k === null) return; const x = at(e); if (k < 0) { if (Math.abs(x - from) < .5) return; k = x > from ? 1 : 0; } move(k, x - off); };
-  bar.onpointerup = bar.onpointercancel = () => { k = null; bar.classList.remove('held'); };
+  bar.onpointerup = () => { k = null; bar.classList.remove('held'); };
+  bar.onpointercancel = () => { if (k !== null) { cut = before; show(); } bar.onpointerup(); }; // the finger was scrolling the page
   show();
 }
 function final() {
-  const d = done(), [you, bot] = totals(d), even = sum(d.map(g => GAME.points([1, 1, 1], res(g.m)))), odds = Math.round(GAME.luck(d.map(g => g.you), d.map(g => g.m.p)) * 100);
+  const d = done(), [you, bot] = totals(d), even = sum(d.map(g => GAME.points(EVEN, res(g.m)))), odds = Math.round(GAME.luck(d.map(g => g.you), d.map(g => g.m.p)) * 100);
   $('play').innerHTML = `<h3 tabindex="-1">${you > bot ? `You beat the model, ${you} to ${bot}.` : you < bot ? `The model beat you, ${bot} to ${you}.` : `You and the model drew, ${you} each.`}</h3>
-  <p>An even split on every match would have got ${even}.</p>
+  <p>Leaving the bar where it starts, at 33/34/33, would have got ${even}.</p>
   <p><b>How much of that was luck?</b> Suppose the model’s percentages were exactly right. Yours would still beat it over these ${d.length} matches ${odds < 1 ? 'less than 1%' : `about ${odds}%`} of the time.</p>
   <div class="tally"><button id="copy">Copy my score</button><button id="clear">Play again</button></div>`;
   $('copy').onclick = async () => { try { await navigator.clipboard.writeText(`I got ${you} points forecasting ${d.length} Premier League matches. A maths model got ${bot}. (NotADegen)`); $('copy').textContent = 'Copied'; } catch { $('copy').textContent = 'Copying is blocked here'; } };
