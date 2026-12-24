@@ -6,7 +6,7 @@ are in the pre-release branch history of PR 1 (commits `418d999` and `396c062`).
 
 Scope: paper-only analytics. Nothing in the code places wagers, executes orders or ranks bets.
 
-## Milestone 2: public forecast ledger (2026-12-24, built, not launched)
+## Milestone 2: public forecast ledger (live since 2026-12-24)
 
 The owner approved building this for review. Design, limits and launch steps:
 [public_ledger.md](public_ledger.md).
@@ -16,11 +16,12 @@ The owner approved building this for review. Design, limits and launch steps:
 - Workflows `public-forecasts.yml` (hourly) and `public-forecasts-watch.yml` (every six hours). Both
   do nothing useful until the `FOOTBALL_DATA_ORG_API_KEY` secret exists.
 - Publishes forecasts, averages and coverage. Never results or raw provider responses.
-- Tested with invented data only. GitHub's signing of the job's commits, the live fetch from a GitHub
-  runner and the alert issue can only be confirmed at launch.
+- **First run (2026-12-24 09:07 UTC, started by the owner):** 35 forecasts for the 7 matches then within
+  72 hours. GitHub signed the commit, and `public_ledger.py verify` passes from outside.
+- Not seen working yet: an hourly scheduled run, scoring of real results, and the alert issue.
 - Done when: two matchweeks run with every fixture forecast or given a recorded reason.
 - Models, configs and the PC's collection are unchanged.
-- **Owner decisions:** merge, read the provider's terms, add the branch rule, then add the secret.
+- The owner accepted the provider's terms, added the branch rule and added the secret.
 
 ## Milestone 1: foundation fixes (2026-12-24)
 

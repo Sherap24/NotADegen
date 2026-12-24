@@ -44,7 +44,7 @@ but is not a dependency.
 | Source | Terms | What it means for us |
 | --- | --- | --- |
 | openfootball england, football.json, champions-league | CC0 1.0 (LICENSE.md read at each pinned commit) | No attribution required; we credit openfootball in the docs and dashboard anyway. Data stays out of git; aggregate metrics are published in docs |
-| football-data.org API | Free registered tier, 10 requests/min. Terms read 2026-12-24: credit line required, one application per key, keys not in open-source code. Republishing is not clearly addressed | Raw responses and results are never redistributed. The [public ledger](public_ledger.md), once launched, shows fixtures and kickoff times beside our forecasts, with the credit line. **Owner action before launch:** read the terms and decide |
+| football-data.org API | Free registered tier, 10 requests/min. Terms read 2026-12-24: credit line required, one application per key, keys not in open-source code. Republishing is not clearly addressed | Raw responses and results are never redistributed. The [public ledger](public_ledger.md) shows fixtures and kickoff times beside our forecasts, with the credit line. The owner accepted this on 2026-12-24 |
 | football-data.co.uk (manual CSVs) | Free for private individuals; automated (bot, scraper, AI) collection for commercial or data-training products excluded | Never downloaded by this project. `import-match-stats` reads only files the owner saved by hand; the derived store is under `data/` (git-ignored), research-only, never a model input, never republished |
 | StatsBomb open data | User agreement: research use with attribution; no redistribution | Not used in v1.0 |
 | Kalshi and any betting or exchange data | Not used | Out of scope: paper-only project |

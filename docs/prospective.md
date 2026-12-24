@@ -159,7 +159,7 @@ If the task exits 2 with "uv not found", re-run `scripts\register_collect_task.p
 Remove the task with `Unregister-ScheduledTask -TaskName NotADegenCollect -Confirm:$false`.
 
 **Limits.** These forecasts are only made while the PC is on. A separate cloud job for a public ledger
-is built but not launched: see [public_ledger.md](public_ledger.md).
+has run since 24 December 2026: see [public_ledger.md](public_ledger.md).
 
 ## Evaluation
 

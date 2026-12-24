@@ -1,7 +1,7 @@
 # Public forecast ledger
 
-Status: **built, not launched.** Nothing runs or is published until the owner adds the API key
-secret (see [Launch](#launch)). Paper-only: no bets, prices, stakes or recommendations.
+Status: **live since 24 December 2026** on the [`ledger` branch](https://github.com/Sherap24/NotADegen/tree/ledger). [Launch](#launch) lists the
+setup steps, all done. Paper-only: no bets, prices, stakes or recommendations.
 
 An hourly GitHub Actions job records Premier League forecasts before kickoff and commits them to the
 `ledger` branch. It then scores the finished matches. It doesn't depend on anyone's PC.
