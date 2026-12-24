@@ -1,6 +1,6 @@
-# Front page (design preview)
+# Front page
 
-A static page for NotADegen. **Status: proposal, not published.** It needs no server, API key or
+A static page for NotADegen. **Status: design approved, not published.** It needs no server, API key or
 build step: open `index.html`, or serve this folder.
 
 - `index.html`, `style.css`, `app.js`: the page. `card.html`: the portfolio card, 1590 x 766.
@@ -28,6 +28,8 @@ shown. Cropped by CSS only. The repository's MIT licence does not cover these fi
 | `net.jpg` | IMG_3445 | Spi Cgil Emilia-Romagna | https://www.flickr.com/photos/51572740@N07/15112602877 |
 | `ball.jpg` | The Planner Punt | astrangelyisolatedplace | https://www.flickr.com/photos/astrangelyisolatedplace/14991617911 |
 | `pitch.jpg` | Bentley sports field | Ryan Bowse | https://www.flickr.com/photos/ryanbowse/4288082345 |
+
+The dashboard (`app/ui.py`) shows `alone.jpg`, `net.jpg` and `pitch.jpg` from this folder.
 
 Typefaces: Sofia Sans and Sofia Sans Extra Condensed, from Google Fonts.
 

@@ -55,3 +55,9 @@ but is not a dependency.
 
 Published outputs (reports, charts) must cite each source and respect these terms. Data licences
 and code licences are separate: a permissive code licence grants nothing over third-party data.
+
+## Photographs and typefaces
+
+The photographs in `site/img/` are listed as CC BY 2.0 and are not covered by this repository's MIT
+licence. Authors, sources and the check still to do are in [site/README.md](../site/README.md).
+Sofia Sans and Sofia Sans Extra Condensed are loaded from Google Fonts, not stored here.

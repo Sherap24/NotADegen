@@ -6,17 +6,20 @@ are in the pre-release branch history of PR 1 (commits `418d999` and `396c062`).
 
 Scope: paper-only analytics. Nothing in the code places wagers, executes orders or ranks bets.
 
-## Design proposal: front page (2026-12-24)
+## New look: front page and dashboard (2026-12-24)
 
 - New static page in `site/` (see site/README.md): real football photographs with deadpan captions,
   a ten-match results list to pick from, a 10,000-match replay from the model's score grid, and the
-  evidence. It replaced a cartoon sticker-album version that the owner said looked AI-made.
-- `scripts/export_album.py` rebuilds its data. `site/card.html` is a new portfolio card.
-- **Not published and not linked from the dashboard.** The Streamlit app, models, data, ledger and
-  tests are unchanged.
-- Owner decisions: approve the direction; confirm football-data.org's terms before publishing the
-  December matches (October is CC0); choose the static host; check the photo licences on Flickr.
-- Next, if approved: carry the look into the Streamlit app and add the card to the portfolio.
+  evidence. The owner approved this direction on 2026-12-23 (US Central).
+- The Streamlit dashboard now matches it: theme in `.streamlit/config.toml` (Sofia Sans from Google
+  Fonts, Arial offline), styling, photo bands and outcome colours in `app/ui.py`. Photo bands appear
+  on Overview, Model evaluation and Limitations, read from `site/img/`, with credits in the page
+  footer. Interval charts are coloured by verdict and keep a marker shape per verdict.
+- Models, data, ledger, wording of warnings and every table are unchanged.
+- `scripts/export_album.py` rebuilds the front page data. `site/card.html` is the portfolio card.
+- **The front page is not published and not linked from the dashboard.**
+- Owner decisions: confirm football-data.org's terms before publishing the December matches
+  (October is CC0); check the photo licences on Flickr; choose the static host.
 
 ## Injuries and availability scenario (2026-12-16)
 
