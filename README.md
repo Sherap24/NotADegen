@@ -15,6 +15,8 @@ Dixon-Coles v1, latest forecast for each match.
 | 26 Dec 2026 15:00 | Tottenham Hotspur FC v AFC Bournemouth | 38% | 28% | 35% |
 | 26 Dec 2026 17:30 | Hull City AFC v Liverpool FC | 37% | 29% | 33% |
 | 26 Dec 2026 20:00 | Newcastle United FC v Manchester City FC | 28% | 25% | 46% |
+| 27 Dec 2026 14:00 | Coventry City FC v Chelsea FC | 21% | 22% | 57% |
+| 27 Dec 2026 16:30 | Manchester United FC v Nottingham Forest FC | 42% | 27% | 31% |
 
 ## Scores so far
 
