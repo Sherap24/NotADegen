@@ -5,6 +5,8 @@ What is published (the ``ledger`` branch of the repository):
 * ``forecasts.jsonl``  hash-chained forecasts and abstentions only, recorded before kickoff.
 * ``scoreboard.json``  average scores of the resolved forecasts, against the league-average model.
 * ``coverage.json``    for every fixture and lead-time window: forecast, abstained or missed.
+* ``upcoming.json``    the latest reference forecast for each match still to come.
+* ``season.jsonl``     one line a day: simulated title, top-four and relegation chances.
 * ``README.md``        the same for people.
 
 Match results and raw provider responses are never published: results are read from the current
@@ -13,6 +15,7 @@ fetch, used to compute averages in a temporary copy, and dropped. See docs/publi
 
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 import tempfile
@@ -22,9 +25,12 @@ from pathlib import Path
 
 import pandas as pd
 
+from notadegen.evaluation.protocol import code_fingerprint
 from notadegen.evaluation.sequential import sequential_summary, verdict_lines
 from notadegen.ingest import football_data_org as fdo
 from notadegen.ledger import HORIZONS, Ledger, LedgerError
+from notadegen.matches import available_before
+from notadegen.models import build_model
 from notadegen.prospective import (
     Inputs,
     build_inputs,
@@ -34,11 +40,15 @@ from notadegen.prospective import (
     record_outcomes,
     upcoming,
 )
+from notadegen.season import N_SIMS, STRENGTH_SD, league_table, simulate
 from notadegen.snapshots import SnapshotStore
 from notadegen.timeutil import utc_now
 
 LEDGER_FILE = "forecasts.jsonl"
-PUBLISHED = (LEDGER_FILE, "scoreboard.json", "coverage.json", "README.md")
+SEASON_FILE = "season.jsonl"
+APPEND_ONLY = (LEDGER_FILE, SEASON_FILE)
+PUBLISHED = (LEDGER_FILE, SEASON_FILE, "scoreboard.json", "coverage.json", "upcoming.json",
+             "README.md")
 # A forecast is recorded, then published. Fixtures closer than this are left out, so that a slow
 # upload cannot publish a forecast after kickoff.
 PUBLISH_MARGIN = timedelta(minutes=10)
@@ -83,18 +93,93 @@ def public_run(data_dir: Path, out_dir: Path, *, fetch: bool = True,
     board = scoreboard(led, inputs)
     _write_json(out_dir / "coverage.json", cover)
     _write_json(out_dir / "scoreboard.json", board)
+    _write_json(out_dir / "upcoming.json", {"model": "@".join(REFERENCE), "matches": [
+        {"kickoff_utc": r["kickoff_utc"], "home": r["home"], "away": r["away"],
+         "p": [round(r["markets"][k], 4) for k in ("p_home", "p_draw", "p_away")],
+         "recorded_at_utc": r["recorded_at_utc"]} for r in latest_forecasts(led, inputs)]})
+    # The match forecasts are the record that matters, so a season problem never blocks them. The
+    # reason is printed, and the watch job reports a day without season chances.
+    try:
+        season = season_line(out_dir / SEASON_FILE, inputs)
+    except (ValueError, FloatingPointError) as exc:
+        season = f"not updated: {exc}"
     (out_dir / "README.md").write_text(readme(led, cover, board, inputs), encoding="utf-8",
                                        newline="\n")
     ok, message, head = led.verify()
     if not ok:
         raise LedgerError(f"ledger failed verification after the run: {message}")
     return {**summary, "head": head, "records": len(led.records()),
-            "input_errors": inputs.errors, "missed": cover["totals"]["missed"]}
+            "input_errors": inputs.errors, "missed": cover["totals"]["missed"],
+            "season": season}
 
 
 def _write_json(path: Path, obj: dict) -> None:
     path.write_text(json.dumps(obj, indent=1, sort_keys=True, allow_nan=False) + "\n",
                     encoding="utf-8", newline="\n")
+
+
+# --- season chances -------------------------------------------------------------------------------
+def season_line(path: Path, inputs: Inputs, *, n_sims: int = N_SIMS) -> str:
+    """Append today's season chances once every result so far is settled. Past days never change."""
+    day = inputs.as_of.date().isoformat()
+    held = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
+    if held and json.loads(held[-1])["day"] >= day:
+        return "already made today"
+    if inputs.errors:
+        raise ValueError("; ".join(inputs.errors))
+    now = pd.Timestamp(inputs.as_of)
+    rows = inputs.frame[inputs.frame["season"] == inputs.frame["season"].max()]
+    train = available_before(inputs.frame, now)
+    done = rows[rows["fixture_id"].isin(train["fixture_id"])]
+    left = rows[~rows["fixture_id"].isin(train["fixture_id"])]
+    open_now = left["fthg"].notna() | ((left["kickoff_utc"] <= now)
+                                       & ~left["status"].isin(["postponed", "cancelled",
+                                                               "suspended"]))
+    if open_now.any():
+        raise ValueError(f"{int(open_now.sum())} matches are being played or settled")
+    cfg = next(c for c in load_model_sets()[REFERENCE[1]]["models"] if c["model"] == REFERENCE[0])
+    model = build_model(cfg).fit(train, now)
+    changes = points_changes(done, inputs.standings)
+    f = simulate(model, done, left, adjustments=changes, n_sims=n_sims)
+    names = dict(zip(rows["home_team_id"], rows["home"], strict=True))
+    code = hashlib.sha256(code_fingerprint().encode())
+    code.update((Path(__file__).parent / "season.py").read_bytes().replace(b"\r\n", b"\n"))
+    clubs = [{"club": names[t], "title": round(float(f.champion[i]), 4),
+              "top_four": round(float(f.top_four[i]), 4),
+              "relegated": round(float(f.relegated[i]), 4),
+              "points": [int(f.points_range[i, 0]), round(float(f.mean_points[i]), 1),
+                         int(f.points_range[i, 1])]} for i, t in enumerate(f.team_ids)]
+    line = {"day": day, "made_at_utc": now.isoformat(), "season": rows["season"].iloc[0],
+            "model": "@".join(REFERENCE), "strength_sd": STRENGTH_SD, "n_sims": n_sims,
+            "code": code.hexdigest()[:16], "matches_left": len(left),
+            "points_changes": {names[t]: v for t, v in sorted(changes.items())},
+            "clubs": sorted(clubs, key=lambda c: (-c["points"][1], c["club"]))}
+    with path.open("a", encoding="utf-8", newline="\n") as fh:
+        fh.write(json.dumps(line, sort_keys=True, allow_nan=False) + "\n")
+    return "updated"
+
+
+def points_changes(done: pd.DataFrame, standings: pd.DataFrame | None) -> dict[str, int]:
+    """Points deducted by the league: the provider's table minus the points from results. Any other
+    difference means the two disagree, and no season chances are made."""
+    if standings is None or not (total := standings[standings["type"] == "TOTAL"]).size:
+        raise ValueError("no league table to check for points deductions")
+    teams = sorted(total["team_id"])
+    clubs = set(done["home_team_id"]) | set(done["away_team_id"])
+    if not clubs <= set(teams):
+        raise ValueError("the league table and the results name different clubs")
+    ours = league_table(done, teams)
+    games = pd.concat([done["home_team_id"], done["away_team_id"]]).value_counts()
+    out = {}
+    for r in total.itertuples():
+        points, diff, goals = ours[teams.index(r.team_id)]
+        if (r.played, r.goal_difference, r.goals_for) != (games.get(r.team_id, 0), diff, goals):
+            raise ValueError("the league table does not match the results yet")
+        if r.points > points:
+            raise ValueError("the league table shows more points than the results give")
+        if r.points < points:
+            out[r.team_id] = int(r.points - points)
+    return out
 
 
 # --- coverage -------------------------------------------------------------------------------------
@@ -198,7 +283,8 @@ def _weeks(ledger: Ledger, cohort: dict) -> int:
 
 
 # --- page -----------------------------------------------------------------------------------------
-def readme(ledger: Ledger, cover: dict, board: dict, inputs: Inputs) -> str:
+def latest_forecasts(ledger: Ledger, inputs: Inputs) -> list[dict]:
+    """The newest reference forecast for each match that has not kicked off."""
     now = pd.Timestamp(inputs.as_of)
     latest: dict[str, dict] = {}
     for r in ledger.records():
@@ -206,6 +292,11 @@ def readme(ledger: Ledger, cover: dict, board: dict, inputs: Inputs) -> str:
                 and (r["model"], r["model_version"]) == REFERENCE \
                 and pd.Timestamp(r["kickoff_utc"]) > now:
             latest[r["fixture_id"]] = r
+    return sorted(latest.values(), key=lambda r: (r["kickoff_utc"], r["home"]))
+
+
+def readme(ledger: Ledger, cover: dict, board: dict, inputs: Inputs) -> str:
+    latest = latest_forecasts(ledger, inputs)
     lines = ["# NotADegen public forecast record", "",
              "Premier League forecasts recorded before kickoff by an unattended job, and scored "
              "afterwards. Paper-only research: no bets, no betting advice.", "",
@@ -214,7 +305,7 @@ def readme(ledger: Ledger, cover: dict, board: dict, inputs: Inputs) -> str:
         lines += ["Dixon-Coles v1, latest forecast for each match.", "",
                   "| Kickoff (UTC) | Match | Home | Draw | Away |",
                   "| --- | --- | --- | --- | --- |"]
-        for r in sorted(latest.values(), key=lambda r: (r["kickoff_utc"], r["home"])):
+        for r in latest:
             p = r["markets"]
             lines.append(f"| {pd.Timestamp(r['kickoff_utc']):%d %b %Y %H:%M} | {r['home']} v "
                          f"{r['away']} | {p['p_home']:.0%} | {p['p_draw']:.0%} | "
@@ -252,7 +343,11 @@ def readme(ledger: Ledger, cover: dict, board: dict, inputs: Inputs) -> str:
                              f"{c['missed']} |")
     else:
         lines.append("No window has closed since the record started.")
-    lines += ["", "## Check it yourself", "",
+    lines += ["", "## Season chances", "",
+              "`season.jsonl` holds one line a day with each club's simulated title, top-four and "
+              "relegation chances. The method and its past accuracy are in "
+              "`docs/season_simulator.md` on the main branch.", "",
+              "## Check it yourself", "",
               "`forecasts.jsonl` is append-only and hash-chained. Each update is a commit that "
               "GitHub signed and dated. From a clone of the main branch, this checks the chain "
               "and that every forecast was published before its kickoff:", "",

@@ -4,7 +4,9 @@ name: public forecasts
 # Does nothing until the owner adds the FOOTBALL_DATA_ORG_API_KEY secret. See docs/public_ledger.md.
 on:
   schedule:
-    - cron: "17 * * * *" # away from the top of the hour, when GitHub delays or drops jobs
+    # Four tries an hour, because GitHub drops many scheduled runs: on 24 December 2026 one an hour
+    # gave a single run between 09:17 and 18:30 UTC. Extra runs record nothing twice.
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
 
 permissions: {}
