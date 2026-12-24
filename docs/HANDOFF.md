@@ -36,6 +36,19 @@ Write-up: [research/matchweek_16_2026-12.md](research/matchweek_16_2026-12.md).
 - **Owner action:** the PC runs code from before the v3 draw candidate, so that trial has not
   started. Pull `main` and re-run `scripts\register_collect_task.ps1 -WakeToRun`.
 
+## Availability backtest on API-Football injury lists (2026-12-18)
+
+- Free API-Football plan (owner's key, env var `API_FOOTBALL_KEY`, never on disk): seasons
+  2022-2024 only, at most 3 pages per query (so player stats are fetched per club),
+  100 requests/day. `notadegen apifootball-backfill` (resumable) and
+  `scripts/backtest_availability.py`; raw files stay in `data/raw/api_football/` (git-ignored).
+- 2023/24 (exploratory): the pre-registered adjustment changed nothing (Dixon-Coles v1 +0.0002
+  [-0.0147, +0.0142]); "first listed match only" -0.0019 [-0.0070, +0.0037].
+- 2024/25 (pre-registered confirmation, run once): "first listed match only" +0.0019
+  [-0.0023, +0.0061] for Dixon-Coles v1. **Not supported.** The scenario stays a labelled what-if
+  in the dashboard; nothing promoted; frozen models, ledger and test split untouched.
+- Details: [research/injury_impact.md](research/injury_impact.md), section 5b.
+
 ## Injuries and availability scenario (2026-12-16)
 
 Write-up: [research/injury_impact.md](research/injury_impact.md) (sources and their terms,
