@@ -809,6 +809,18 @@ def cmd_scheduled_run(args) -> int:
     return 0 if st["ok"] else 1
 
 
+def cmd_public_run(args) -> int:
+    from notadegen.ingest import football_data_org as fdo
+    from notadegen.ledger import LedgerError
+    from notadegen.public import public_run
+    try:
+        st = public_run(data_dir(args), Path(args.out), fetch=not args.no_fetch)
+    except (fdo.CredentialsMissing, fdo.ApiError, fdo.SchemaError, LedgerError) as exc:
+        sys.exit(f"nothing to publish from this run: {exc}")
+    print(json.dumps(st, indent=1, default=_json_default))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     # Legacy consoles and redirected streams can have a restricted encoding.
     for stream in (sys.stdout, sys.stderr):
@@ -914,6 +926,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--competitions", default="PL,CL",
                    help="comma-separated; CL is skipped when no CL history is loaded")
     p.set_defaults(func=cmd_scheduled_run)
+    p = sub.add_parser("public-run", help="forecast and score into a public ledger folder "
+                                          "(docs/public_ledger.md)")
+    p.add_argument("--out", required=True, help="folder holding the published files")
+    p.add_argument("--no-fetch", action="store_true", help="use the snapshots already held")
+    p.set_defaults(func=cmd_public_run)
     args = ap.parse_args(argv)
     # one data folder for every component (e.g. the CL v2 domestic file), resolved once
     os.environ["NOTADEGEN_DATA_DIR"] = str(data_dir(args).resolve())

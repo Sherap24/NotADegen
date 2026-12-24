@@ -1,0 +1,31 @@
+name: public forecasts watch
+
+# Opens an issue if forecast runs stop or a window is missed, and closes it once healthy.
+on:
+  schedule:
+    - cron: "43 */6 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  watch:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install
+        run: |
+          pipx install uv==0.11.32
+          uv sync --locked --no-dev --python 3.12
+      - name: Check the last run and recent coverage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: uv run --no-sync python scripts/public_ledger.py watch

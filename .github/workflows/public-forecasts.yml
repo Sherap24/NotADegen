@@ -1,0 +1,67 @@
+name: public forecasts
+
+# Records Premier League forecasts before kickoff on the public `ledger` branch.
+# Does nothing until the owner adds the FOOTBALL_DATA_ORG_API_KEY secret. See docs/public_ledger.md.
+on:
+  schedule:
+    - cron: "17 * * * *" # away from the top of the hour, when GitHub delays or drops jobs
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: public-ledger
+  cancel-in-progress: false
+
+jobs:
+  forecast:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write # one signed commit on the ledger branch
+    steps:
+      - name: Check whether the owner has launched this
+        id: launch
+        env:
+          KEY: ${{ secrets.FOOTBALL_DATA_ORG_API_KEY }}
+        run: |
+          if [ -n "$KEY" ]; then echo "on=true" >> "$GITHUB_OUTPUT"
+          else echo "::notice::Not launched: FOOTBALL_DATA_ORG_API_KEY is not set."; fi
+      - uses: actions/checkout@v4
+        if: steps.launch.outputs.on
+        with:
+          persist-credentials: false
+      - name: Install
+        if: steps.launch.outputs.on
+        run: |
+          pipx install uv==0.11.32
+          uv sync --locked --no-dev --python 3.12
+      # The cache holds only the CC0 history. It is saved before any football-data.org request.
+      - uses: actions/cache/restore@v4
+        id: history
+        if: steps.launch.outputs.on
+        with:
+          path: data
+          key: history-${{ hashFiles('src/notadegen/**/*.py', 'config/*.json', 'uv.lock') }}
+      - name: Build the history
+        if: steps.launch.outputs.on && steps.history.outputs.cache-hit != 'true'
+        run: uv run --no-sync notadegen ingest
+      - uses: actions/cache/save@v4
+        if: steps.launch.outputs.on && steps.history.outputs.cache-hit != 'true'
+        with:
+          path: data
+          key: ${{ steps.history.outputs.cache-primary-key }}
+      - name: Read the published ledger
+        if: steps.launch.outputs.on
+        run: uv run --no-sync python scripts/public_ledger.py pull
+      - name: Forecast and score
+        if: steps.launch.outputs.on
+        env:
+          FOOTBALL_DATA_ORG_API_KEY: ${{ secrets.FOOTBALL_DATA_ORG_API_KEY }}
+        run: uv run --no-sync notadegen public-run --out build/public_ledger
+      - name: Publish
+        if: steps.launch.outputs.on
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: uv run --no-sync python scripts/public_ledger.py publish

@@ -1,0 +1,88 @@
+# Public forecast ledger
+
+Status: **built, not launched.** Nothing runs or is published until the owner adds the API key
+secret (see [Launch](#launch)). Paper-only: no bets, prices, stakes or recommendations.
+
+An hourly GitHub Actions job records Premier League forecasts before kickoff and commits them to the
+`ledger` branch. It then scores the finished matches. It doesn't depend on anyone's PC.
+
+## How a run works
+
+`.github/workflows/public-forecasts.yml` runs at 17 minutes past each hour:
+
+1. Build the CC0 history, or restore it from the cache. The cache never holds football-data.org data.
+2. Copy the published ledger from the `ledger` branch. If the branch can't be read, the run stops. It
+   never starts a second ledger by mistake.
+3. Fetch current fixtures (2 requests) and record forecasts with the same code and frozen models as the
+   PC (`notadegen public-run`). If the fetch fails, nothing is recorded and the run fails.
+4. Publish all changes as one commit, only if the new ledger extends the published one and no new
+   record is past kickoff. Matches starting within 10 minutes are left out, to allow for a slow upload.
+
+The public record holds the four v1 models and the v3 draw trial. The v2.1 models score almost the same
+as v1, so they stay in the PC ledger to keep the public file small. At about 4 KB a forecast, the rest
+of this season adds roughly 13 MB. Champions League forecasts are not included yet.
+
+## What is published
+
+| File | Contents |
+| --- | --- |
+| `forecasts.jsonl` | Forecasts and abstentions, with teams, kickoff, probabilities, model settings and input hashes |
+| `scoreboard.json` | Average scores per model against the league-average model, by window and code version |
+| `coverage.json` | Every closed window that wasn't a full forecast, with the reason |
+| `README.md` | The same for people |
+
+Match results and raw provider responses are **not** published. Results are used in a temporary copy
+to work out averages, then dropped. The files carry the credit line football-data.org asks for.
+
+Intervals appear only once a group covers eight weeks. Forecasts from different code versions are
+scored separately, so changing model or input code mid-season splits the sample.
+
+## Checking it
+
+```bash
+uv run python scripts/public_ledger.py verify
+```
+
+This needs no key. It checks that:
+
+- the hash chain is intact;
+- no commit removed or changed a record;
+- GitHub's own signature time (`verified_at`) on the commit that added each forecast is before kickoff.
+
+GitHub sets that time, so a commit can't be backdated. Rewriting the branch would give the replaced
+commits new times, and their past forecasts would then show as late.
+
+**What it can't show:** if the newest records were deleted by rewriting the branch, the check alone
+wouldn't notice. The branch rule below prevents that. The check also doesn't prove that a forecast
+came from the stated model; anyone can rebuild the history and models from this repository, but the
+current-season responses are not public.
+
+## Alerts
+
+`.github/workflows/public-forecasts-watch.yml` runs every six hours. It opens an issue assigned to the
+owner if no run has succeeded for four hours, or if a window was missed in the past day. It closes the
+issue once healthy. GitHub can delay or drop scheduled jobs and turns them off after 60 days without
+repository activity. The watcher is a scheduled job too, so it can't report a full stop of both.
+
+Missed windows are never filled in later. They stay in the coverage counts.
+
+## Launch
+
+Owner steps, in this order:
+
+1. Read the [football-data.org terms](https://api.football-data.org/register) and decide whether you
+   are comfortable publishing fixtures and kickoff times beside our forecasts. The copy read on
+   2026-12-24 asks for the credit line and one application per key. It doesn't clearly address
+   republishing. It also says keys must not be stored in open-source code: a GitHub secret is
+   encrypted and kept outside the code.
+2. Add a branch rule: repository **Settings → Rules → Rulesets → New branch ruleset**, target `ledger`,
+   and turn on **Restrict deletions** and **Block force pushes**.
+3. Add the key: **Settings → Secrets and variables → Actions → New repository secret**, named
+   `FOOTBALL_DATA_ORG_API_KEY`.
+4. **Actions → public forecasts → Run workflow**, then check the new `ledger` branch.
+
+To stop, disable the workflow or delete the secret.
+
+## Relation to the PC ledger
+
+The PC keeps its own ledger, unchanged. It started before this one and is reported separately. The two are never merged, because only the public one can be checked by others.
