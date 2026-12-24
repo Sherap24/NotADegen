@@ -664,16 +664,16 @@ def section_overview(base: Path, competition: str) -> None:
 def how_it_works() -> None:
     st.subheader("How it works")
     c1, c2, c3 = st.columns(3)
-    with c1.container(border=True):
-        st.markdown("**1 · Data**\n\nHistoric results from openfootball (CC0), pinned to fixed "
+    with c1:
+        st.markdown("#### Data\n\nHistoric results from openfootball (CC0), pinned to fixed "
                     "commits and hash-checked so every rebuild is identical. Conflicts between "
                     "sources are resolved by fixed, documented rules.")
-    with c2.container(border=True):
-        st.markdown("**2 · Models**\n\nPoisson, Dixon-Coles and Elo team-strength models, plus "
+    with c2:
+        st.markdown("#### Models\n\nPoisson, Dixon-Coles and Elo team-strength models, plus "
                     "a naive league-rate baseline. Parameters are frozen before testing and "
                     "every model may abstain when its inputs are inadequate.")
-    with c3.container(border=True):
-        st.markdown("**3 · Evaluation**\n\nWalk-forward backtests scored with log loss, Brier "
+    with c3:
+        st.markdown("#### Evaluation\n\nWalk-forward backtests scored with log loss, Brier "
                     "and RPS, with bootstrap intervals and calibration checks. Forecasts made "
                     "before kickoff go into a hash-chained ledger.")
 
@@ -705,12 +705,29 @@ def section_limits() -> None:
 
 def sidebar_status(base: Path) -> None:
     """Health at a glance on every page: local files only, no network calls."""
-    icon = {"ok": "🟢", "warn": "🟠", "info": "⚪"}
+    icon = {"ok": ":green[●]", "warn": ":orange[●]", "info": "○"}
     st.sidebar.markdown("**Status**")
     override = os.environ.get("NOTADEGEN_NOW")
     now = pd.Timestamp(override).tz_convert("UTC") if override else pd.Timestamp.now(tz="UTC")
     for label, text, level in dd.status_summary(base, now.to_pydatetime()):
         st.sidebar.caption(f"{icon[level]} {label}: {text}")
+
+
+def page_photo(section: str, comp_label: str, public: bool) -> str | None:
+    """Photo band for the pages that have one; returns the photo key for the footer credit."""
+    if section == "Overview":
+        ui.photo_band("keeper", f"{comp_label} forecasts, marked after the whistle",
+                      "Paper-only research, not betting advice."
+                      + (" Public read-only view." if public else ""))
+        return "keeper"
+    if section == "Model evaluation":
+        ui.photo_band("dusk", "But can it do it on a cold, rainy night in Stoke?",
+                      "This isn’t Stoke. The test results below are real.")
+        return "dusk"
+    if section == "Limitations & warnings":
+        ui.photo_band("net", "Pick that one out", "Where the models go wrong, and why.")
+        return "net"
+    return None
 
 
 def main() -> None:
@@ -723,12 +740,6 @@ def main() -> None:
                                   horizontal=True)
     competition = COMPETITIONS[comp_label]
     public = public_mode()
-    ui.hero("Paper-only research" + (" · public read-only view" if public else ""),
-            f"{comp_label} forecasts, tested honestly",
-            "Reproducible 90-minute match probabilities from frozen statistical models, "
-            "evaluated on past seasons and on forecasts recorded before kickoff.",
-            ["Retrospective backtests", "Prospective ledger", "Abstains on stale inputs",
-             "Not betting advice"])
     base = dd.data_dir()
     path = dd.db_path(base)
     if not path.exists() and public:
@@ -751,9 +762,10 @@ def main() -> None:
     sections = SECTIONS if competition == "PL" else CL_SECTIONS
     section = st.sidebar.radio("Section", sections,
                                key="section" if competition == "PL" else "section_CL")
+    photo = page_photo(section, comp_label, public)
     if section == "Overview":
         section_overview(base, competition)
-        ui.footer(f"{FOOTER} {CREDITS}")
+        ui.footer(f"{FOOTER} {CREDITS}", photo)
         return
     if competition == "CL":
         if section == "Upcoming fixtures":
@@ -766,7 +778,7 @@ def main() -> None:
             section_ledger(base, "CL")
         else:
             section_limits()
-        ui.footer(f"{FOOTER} {CREDITS}")
+        ui.footer(f"{FOOTER} {CREDITS}", photo)
         return
     df = load_frame(key)
     if section == "Upcoming fixtures":
@@ -783,7 +795,7 @@ def main() -> None:
         section_ledger(base)
     else:
         section_limits()
-    ui.footer(f"{FOOTER} {CREDITS}")
+    ui.footer(f"{FOOTER} {CREDITS}", photo)
 
 
 main()

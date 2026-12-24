@@ -1,0 +1,40 @@
+# Front page
+
+A static page for NotADegen. **Status: design approved, not published.** It needs no server, API key or
+build step: open `index.html`, or serve this folder.
+
+- `index.html`, `style.css`, `app.js`: the page. `card.html`: the portfolio card, 1590 x 766.
+- `data.js`: written by `uv run python scripts/export_album.py`.
+
+## Rules
+
+- Photographs of real football, never drawings, mascots, robots or generated images.
+- Jokes are about the model, never about the people in the photographs.
+- One typeface family, white page, no cards, shadows, badges or section colours.
+- No odds, stakes or betting language. Look-back and live forecasts are never pooled.
+- Every small sample says it is small.
+
+## Photographs
+
+All four are listed as [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) in the
+[Open Images](https://storage.googleapis.com/openimages/web/index.html) metadata, which is where the
+files came from (1024 px versions). Flickr could not be opened from the build machine, so check each
+page still shows that licence before publishing. The owner confirmed `alone.jpg` on 2026-12-23. The licence does not cover the rights of people
+shown. Cropped by CSS only. The repository's MIT licence does not cover these files.
+
+| File | Title | Author | Source |
+| --- | --- | --- | --- |
+| `alone.jpg` | Alone | Chris Eason | https://www.flickr.com/photos/mister-e/4946437998 |
+| `net.jpg` | IMG_3445 | Spi Cgil Emilia-Romagna | https://www.flickr.com/photos/51572740@N07/15112602877 |
+| `ball.jpg` | The Planner Punt | astrangelyisolatedplace | https://www.flickr.com/photos/astrangelyisolatedplace/14991617911 |
+| `pitch.jpg` | Bentley sports field | Ryan Bowse | https://www.flickr.com/photos/ryanbowse/4288082345 |
+
+The dashboard (`app/ui.py`) shows `alone.jpg`, `net.jpg` and `pitch.jpg` from this folder.
+
+Typefaces: Sofia Sans and Sofia Sans Extra Condensed, from Google Fonts.
+
+## Data
+
+October results: openfootball (CC0). December scores came through football-data.org and are as
+already published in the forecast review. Its redistribution terms are still unverified
+(docs/licensing.md), so settle them before publishing, or drop those matches.

@@ -3,15 +3,18 @@
 Pure presentation. Nothing here computes forecasts or metrics; it only draws numbers that
 ``dashboard_data`` and the evaluation reports already hold.
 
-Colours follow a validated categorical palette (the reference palette of the dataviz method:
-blue, orange, aqua, yellow, magenta, green, violet, red, in that fixed order) so that the same
-model keeps the same colour on every chart. The naive baseline is always neutral grey. Every
-chart has tooltips and a table next to it, so identity never rests on colour alone.
+The look follows the front page in ``site/``. Outcome colours (green, grey, orange) are the same
+in both places. Model colours follow a validated categorical palette (the reference palette of
+the dataviz method: blue, orange, aqua, yellow, magenta, green, violet, red, in that fixed order)
+so that the same model keeps the same colour on every chart. The naive baseline is always neutral
+grey. Every chart has tooltips and a table next to it, so identity never rests on colour alone.
 """
 
 from __future__ import annotations
 
+import base64
 import html
+from pathlib import Path
 
 import altair as alt
 import numpy as np
@@ -22,7 +25,7 @@ import streamlit as st
 SERIES = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2",
           "#ec4647"]
 NEUTRAL = "#9c9c9c"
-SEQ_LOW, SEQ_HIGH = "#e6f0fc", "#0e3d7e"  # one-hue blue ramp for magnitude (heatmap)
+SEQ_LOW, SEQ_HIGH = "#e8f0e8", "#1d5a33"  # one-hue green ramp for magnitude (heatmap)
 # Fixed model -> colour so a model never changes colour between charts or pages.
 MODEL_COLORS = {
     "naive": NEUTRAL,
@@ -34,7 +37,10 @@ MODEL_COLORS = {
     "elo_cl_noassoc": SERIES[4],
     "ensemble": SERIES[6],
 }
-OUTCOME_COLORS = {"Home": SERIES[0], "Draw": NEUTRAL, "Away": SERIES[1]}
+# Home, draw and away as on the front page, in mid tones that hold on light and dark pages.
+OUTCOME_COLORS = {"Home": "#439660", "Draw": "#a7aea3", "Away": "#e07a35"}
+VERDICT_COLORS = {"Better than naive": "#439660", "Not distinguishable": "#8d958a",
+                  "Worse than naive": "#e07a35"}
 INK_ON_MARK = "#141414"  # labels sitting on a filled mark (>= 4.5:1 on every fill used)
 
 
@@ -60,75 +66,83 @@ def model_scale(models) -> alt.Scale:
 # --- page chrome -------------------------------------------------------------------------------
 CSS = """
 <style>
-/* Layout: a calmer, narrower reading column on very wide screens. */
+/* Same rules as site/style.css: plain page, one type family, thin lines, real photographs. */
+:root {--tight: "Sofia Sans Extra Condensed", "Arial Narrow", sans-serif;
+  --rule: rgba(128,136,124,0.45);}
 .block-container {padding-top: 3.6rem; padding-bottom: 3rem; max-width: 1240px;}
-h1, h2, h3 {letter-spacing: -0.01em;}
-h2 {margin-top: 0.4rem;}
+.stApp h1, .stApp h2, .stApp h3 {letter-spacing: -0.005em; line-height: 1; text-wrap: balance;}
 
-/* Header band */
-.nad-hero {
-  border-radius: 18px; padding: 1.6rem 1.8rem 1.4rem; margin: 0 0 1.4rem 0;
-  color: #f5faf7;
-  background:
-    radial-gradient(1200px 300px at 85% -40%, rgba(255,255,255,0.14), transparent 60%),
-    repeating-linear-gradient(90deg, rgba(255,255,255,0.035) 0 64px, transparent 64px 128px),
-    linear-gradient(135deg, #0f3d31 0%, #155a47 55%, #1d6f58 100%);
-  box-shadow: 0 10px 30px -18px rgba(15, 61, 49, 0.7);
-}
-.nad-hero .kicker {font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase;
-  opacity: 0.8; font-weight: 600;}
-.nad-hero .title {font-size: clamp(1.6rem, 3.2vw, 2.4rem); font-weight: 750; line-height: 1.15;
-  margin: 0.25rem 0 0.4rem;}
-.nad-hero .sub {font-size: 1rem; opacity: 0.88; max-width: 60ch; margin: 0;}
-.nad-chips {margin-top: 0.9rem; display: flex; flex-wrap: wrap; gap: 0.4rem;}
-.nad-chip {font-size: 0.78rem; padding: 0.18rem 0.6rem; border-radius: 999px;
-  background: rgba(255,255,255,0.13); border: 1px solid rgba(255,255,255,0.22);}
+/* Photo band */
+.nad-photo {position: relative; overflow: hidden; margin: 0 0 1.8rem; color: #fff;
+  background-color: #2c3a26; background-size: cover; height: clamp(250px, 30vw, 380px);}
+.nad-photo > div {position: absolute; inset: auto 0 0; padding: 1.2rem 1.6rem 1.4rem;}
+.nad-photo.keeper > div {left: 33%; padding-left: 0;}
+.nad-photo.dusk > div {inset: 0 0 auto;}
+.nad-photo.keeper {background-position: 0 82%;}
+.nad-photo.dusk {background-position: 50% 45%;}
+.nad-photo.net {background-position: 50% 38%;}
+.nad-photo::before {content: ""; position: absolute; inset: 0;}
+.nad-photo.dusk::before {background: linear-gradient(#20262bb8, #20262b00 75%);}
+.nad-photo.net::before {background: linear-gradient(80deg, #0a140fd9 25%, #0a140f00 70%);}
+.nad-photo .title {font: 800 clamp(2.1rem, 3.3vw, 2.85rem)/0.95 var(--tight); max-width: 15em;
+  text-wrap: balance;}
+.nad-photo .sub {font-size: 1.05rem; line-height: 1.4; margin: 0.6rem 0 0; max-width: 46ch;}
 
-/* Section intro line under each page heading */
-.nad-lede {color: rgba(128,128,128,0.95); margin: -0.4rem 0 1rem; max-width: 75ch;}
+/* Line under a page heading */
+.nad-lede {font-size: 1.2rem; line-height: 1.45; margin: 0 0 1.2rem; max-width: 62ch;}
 
-/* Stat tiles */
-[data-testid="stMetric"] {
-  border: 1px solid rgba(128,128,128,0.22); border-radius: 14px;
-  padding: 0.85rem 1rem 0.7rem; background: rgba(128,128,128,0.045);
-}
-[data-testid="stMetricLabel"] p {font-size: 0.82rem; opacity: 0.8;}
-[data-testid="stMetricValue"] {font-size: clamp(1.35rem, 2.4vw, 2rem);}
+/* Numbers */
+[data-testid="stMetric"] {border-top: 1px solid var(--rule); padding: 0.7rem 0 0.4rem;}
+[data-testid="stMetricValue"], [data-testid="stMetricValue"] * {font-family: var(--tight);
+  font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums;}
 
-/* Match card */
-.nad-match {display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
-  gap: 1rem; border: 1px solid rgba(128,128,128,0.22); border-radius: 16px;
-  padding: 1rem 1.2rem; margin: 0.4rem 0 0.8rem;}
-.nad-match .team {font-size: clamp(1.05rem, 2.2vw, 1.45rem); font-weight: 700;}
+/* Match */
+.nad-match {display: grid; grid-template-columns: 1fr auto 1fr; align-items: baseline;
+  gap: 0 1.2rem; border-top: 3px solid currentColor; border-bottom: 1px solid var(--rule);
+  padding: 1rem 0 0.9rem; margin: 0.6rem 0 1rem;}
+.nad-match .team {font: 800 clamp(1.9rem, 4.4vw, 3.6rem)/1 var(--tight);}
 .nad-match .home {text-align: right;}
-.nad-match .vs {font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.1em;
-  opacity: 0.6; text-align: center;}
-.nad-match .meta {grid-column: 1 / -1; text-align: center; font-size: 0.85rem; opacity: 0.7;}
-.nad-swatch {display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 3px;
+.nad-match .vs {opacity: 0.7;}
+.nad-match .meta {grid-column: 1 / -1; text-align: center; margin-top: 0.5rem; opacity: 0.75;}
+.nad-swatch {display: inline-block; width: 0.7rem; height: 0.7rem;
   margin: 0 0.35rem 0 0.1rem; vertical-align: -1px;}
 
-/* Sidebar */
-section[data-testid="stSidebar"] .nad-brand {font-weight: 800; font-size: 1.25rem;
-  letter-spacing: -0.01em; margin-bottom: 0.1rem;}
-section[data-testid="stSidebar"] .nad-brand span {color: #1d8a6c;}
-section[data-testid="stSidebar"] .nad-tag {font-size: 0.8rem; opacity: 0.7; margin-bottom: 0.6rem;}
-
-/* Tabs and expanders a touch roomier */
-.stTabs [data-baseweb="tab-list"] {gap: 0.25rem;}
-[data-testid="stExpander"] details {border-radius: 12px;}
+/* Sidebar: section names as a plain list, the current one underlined */
+section[data-testid="stSidebar"] {border-right: 1px solid var(--rule);}
+.nad-brand {font: 800 2rem/1 var(--tight);}
+.nad-tag {opacity: 0.75; margin: 0.2rem 0 0.4rem;}
+section[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) p {font-weight: 700;
+  text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 5px;}
 
 /* Footer */
-.nad-footer {margin-top: 2rem; padding-top: 1rem; border-top: 1px solid rgba(128,128,128,0.2);
-  font-size: 0.82rem; opacity: 0.75;}
+.nad-footer {margin-top: 2.4rem; padding-top: 1rem; border-top: 3px solid currentColor;
+  font-size: 0.9rem; max-width: none;}
+.nad-footer a {color: inherit !important;}
 
 @media (max-width: 640px) {
   .block-container {padding-left: 1rem; padding-right: 1rem;}
-  .nad-hero {padding: 1.2rem 1.1rem;}
-  .nad-match {grid-template-columns: 1fr; text-align: center;}
-  .nad-match .home {text-align: center;}
+  .nad-photo {height: 400px;}
+  .nad-photo > div {padding: 1rem;}
+  .nad-photo.keeper {background-size: auto 125%; background-position: 14% 100%;}
+  .nad-photo.keeper > div {inset: 0 0 auto; padding: 1rem;}
+  .nad-photo.net {background-position: 62% 50%;}
+  .nad-photo.net::before {background: linear-gradient(#0a140f00 30%, #0a140fd9 75%);}
+  .nad-match {gap: 0 0.6rem;}
 }
 </style>
 """
+
+# Photographs, all credited where they are shown. Sources and licence notes: site/README.md.
+PHOTO_DIR = Path(__file__).resolve().parents[1] / "site" / "img"
+PHOTOS = {
+    "keeper": ("alone.jpg", "Alone", "Chris Eason",
+               "https://www.flickr.com/photos/mister-e/4946437998"),
+    "net": ("net.jpg", "IMG_3445", "Spi Cgil Emilia-Romagna",
+            "https://www.flickr.com/photos/51572740@N07/15112602877"),
+    "dusk": ("pitch.jpg", "Bentley sports field", "Ryan Bowse",
+             "https://www.flickr.com/photos/ryanbowse/4288082345"),
+}
+CC_BY = "https://creativecommons.org/licenses/by/2.0/"
 
 
 def inject_css() -> None:
@@ -139,12 +153,23 @@ def _e(text) -> str:
     return html.escape(str(text))
 
 
-def hero(kicker: str, title: str, subtitle: str, chips: list[str] | None = None) -> None:
-    chip_html = "".join(f'<span class="nad-chip">{_e(c)}</span>' for c in chips or [])
+@st.cache_data(show_spinner=False)
+def _photo_uri(filename: str) -> str | None:
+    """The photo as a data URI, or None when the site folder was not deployed."""
+    try:
+        raw = (PHOTO_DIR / filename).read_bytes()
+    except OSError:
+        return None
+    return "data:image/jpeg;base64," + base64.b64encode(raw).decode("ascii")
+
+
+def photo_band(photo: str, title: str, subtitle: str) -> None:
+    """A wide photograph with a headline. Without the file it falls back to a plain dark band."""
+    uri = _photo_uri(PHOTOS[photo][0])
+    style = f" style=\"background-image:url('{uri}')\"" if uri else ""
     st.markdown(
-        f'<div class="nad-hero" role="banner"><div class="kicker">{_e(kicker)}</div>'
-        f'<div class="title">{_e(title)}</div><p class="sub">{_e(subtitle)}</p>'
-        f'<div class="nad-chips">{chip_html}</div></div>', unsafe_allow_html=True)
+        f'<div class="nad-photo {_e(photo)}"{style}><div><div class="title">{_e(title)}</div>'
+        f'<p class="sub">{_e(subtitle)}</p></div></div>', unsafe_allow_html=True)
 
 
 def lede(text: str) -> None:
@@ -152,12 +177,17 @@ def lede(text: str) -> None:
 
 
 def sidebar_brand(tagline: str) -> None:
-    st.sidebar.markdown(f'<div class="nad-brand">NotA<span>Degen</span></div>'
+    st.sidebar.markdown(f'<div class="nad-brand">NotADegen</div>'
                         f'<div class="nad-tag">{_e(tagline)}</div>', unsafe_allow_html=True)
 
 
-def footer(text: str) -> None:
-    st.markdown(f'<div class="nad-footer">{_e(text)}</div>', unsafe_allow_html=True)
+def footer(text: str, photo: str | None = None) -> None:
+    credit = ""
+    if photo and _photo_uri(PHOTOS[photo][0]):
+        _, name, author, url = PHOTOS[photo]
+        credit = (f' Photo: <a href="{_e(url)}">{_e(name)}</a> by {_e(author)}, '
+                  f'<a href="{CC_BY}">CC BY 2.0</a>, cropped.')
+    st.markdown(f'<div class="nad-footer">{_e(text)}{credit}</div>', unsafe_allow_html=True)
 
 
 def match_card(home: str, away: str, meta: str) -> None:
@@ -188,7 +218,7 @@ def outcome_bars(table: pd.DataFrame) -> alt.Chart:
     order = list(table["Model"])
     y = alt.Y("Model:N", sort=order, title=None, axis=alt.Axis(labelFontSize=12, labelPadding=8))
     base = alt.Chart(data)
-    bars = base.mark_bar(cornerRadius=4, height={"band": 0.72}).encode(
+    bars = base.mark_bar(height={"band": 0.72}).encode(
         x=alt.X("x0:Q", scale=alt.Scale(domain=[0, 1]), title=None,
                 axis=alt.Axis(format="%", tickCount=5, grid=False)),
         x2="x1:Q", y=y,
@@ -213,7 +243,7 @@ def score_heatmap(matrix: np.ndarray, title: str, home: str = "Home", away: str 
     base = alt.Chart(data, title=alt.Title(title, anchor="start", fontSize=14)).encode(
         x=alt.X("away:O", title=f"{away} goals", axis=alt.Axis(orient="top", labelAngle=0)),
         y=alt.Y("home:O", title=f"{home} goals"))
-    rect = base.mark_rect(cornerRadius=3, stroke=None).encode(
+    rect = base.mark_rect(stroke=None).encode(
         color=alt.Color("p:Q", title="Probability",
                         scale=alt.Scale(range=[SEQ_LOW, SEQ_HIGH], domain=[0, hi]),
                         legend=alt.Legend(format="%", orient="right", gradientLength=180)),
@@ -230,7 +260,7 @@ def goal_bars(frame: pd.DataFrame, title: str, color: str = SERIES[0]) -> alt.Ch
     data = frame.reset_index().rename(columns={frame.index.name or "index": "Goals"})
     order = list(data["Goals"])
     return alt.Chart(data, title=alt.Title(title, anchor="start", fontSize=13)).mark_bar(
-        cornerRadiusTopLeft=4, cornerRadiusTopRight=4, color=color, width={"band": 0.7}).encode(
+        color=color, width={"band": 0.7}).encode(
         x=alt.X("Goals:N", sort=order, title=None, axis=alt.Axis(labelAngle=0)),
         y=alt.Y("Probability:Q", title=None, axis=alt.Axis(format="%", tickCount=4)),
         tooltip=[alt.Tooltip("Goals:N"),
@@ -287,8 +317,9 @@ def diff_charts(report: dict) -> list[tuple[str, alt.Chart]]:
     if data.empty:
         return []
     models = list(dict.fromkeys(data["Model"]))
-    shapes = alt.Scale(domain=["Better than naive", "Not distinguishable", "Worse than naive"],
-                       range=["circle", "diamond", "triangle-up"])
+    verdicts = list(VERDICT_COLORS)
+    shapes = alt.Scale(domain=verdicts, range=["circle", "diamond", "triangle-up"])
+    colors = alt.Scale(domain=verdicts, range=list(VERDICT_COLORS.values()))
     out = []
     for metric in DIFF_METRICS.values():
         d = data[data["Metric"] == metric]
@@ -306,7 +337,7 @@ def diff_charts(report: dict) -> list[tuple[str, alt.Chart]]:
                    alt.Tooltip("lo:Q", title="95% CI low", format="+.4f"),
                    alt.Tooltip("hi:Q", title="95% CI high", format="+.4f"),
                    alt.Tooltip("Verdict:N")]
-        color = alt.Color("Model:N", scale=model_scale(models), legend=None)
+        color = alt.Color("Verdict:N", scale=colors, legend=None)
         zero = base.mark_rule(strokeDash=[4, 3], color=NEUTRAL, strokeWidth=1.5).encode(
             x=alt.datum(0))
         ci = base.mark_rule(strokeWidth=3, strokeCap="round").encode(
@@ -412,12 +443,11 @@ def season_points_chart(summary: pd.DataFrame) -> alt.Chart | None:
     data["Status"] = np.where(data["P"] < full, "In progress", "Complete")
     order = sorted(data["Season"])
     tooltip = [alt.Tooltip(c) for c in data.columns if c != "Status"]
-    return alt.Chart(data).mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4,
-                                    width={"band": 0.75}).encode(
+    return alt.Chart(data).mark_bar(width={"band": 0.75}).encode(
         x=alt.X("Season:N", sort=order, title=None, axis=alt.Axis(labelAngle=-45)),
         y=alt.Y("Pts:Q", title="League points"),
         color=alt.Color("Status:N", scale=alt.Scale(domain=["Complete", "In progress"],
-                                                    range=[SERIES[0], "#9dc8f7"]),
+                                                    range=[OUTCOME_COLORS["Home"], "#a9cfb4"]),
                         legend=alt.Legend(orient="top", title=None)),
         tooltip=tooltip).properties(height=240)
 
