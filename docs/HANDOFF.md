@@ -6,6 +6,18 @@ are in the pre-release branch history of PR 1 (commits `418d999` and `396c062`).
 
 Scope: paper-only analytics. Nothing in the code places wagers, executes orders or ranks bets.
 
+## Matchweek 16 check (2026-12-24)
+
+Write-up: [research/matchweek_16_2026-12.md](research/matchweek_16_2026-12.md).
+
+- All 10 matches of 19 to 21 December had genuine pre-kickoff ledger forecasts. Dixon-Coles v1
+  T-24h 1X2 log loss 0.896 vs naive 1.014; favourite won 6 of 10, the same as always picking home;
+  0 of 10 exact scores. Live total is 20 resolved matches (0.909 vs 1.054): still too few.
+- `scripts/review_past_forecasts.py` gains `--ledger-from` and `--ledger-to`. No model, config,
+  ledger or test-run log changed.
+- **Owner action:** the PC runs code from before the v3 draw candidate, so that trial has not
+  started. Pull `main` and re-run `scripts\register_collect_task.ps1 -WakeToRun`.
+
 ## Injuries and availability scenario (2026-12-16)
 
 Write-up: [research/injury_impact.md](research/injury_impact.md) (sources and their terms,
