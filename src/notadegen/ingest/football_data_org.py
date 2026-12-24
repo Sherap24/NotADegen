@@ -29,7 +29,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections import deque
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -228,9 +228,10 @@ class FootballDataOrgClient:
                 last = redact(f"network error: {exc}", self.api_key)
                 self._backoff(attempt)
                 continue
-            self.limiter.observe(resp.headers)
             if resp.status == 200:
                 observed = self.now()
+            self.limiter.observe(resp.headers)
+            if resp.status == 200:
                 try:
                     data = json.loads(resp.body)
                 except json.JSONDecodeError as exc:
@@ -349,21 +350,27 @@ MATCH_COLUMNS = [
 def parse_matches(data: dict, snapshot: Snapshot, teams: TeamReconciler
                   ) -> tuple[pd.DataFrame, list[str]]:
     """Normalise a /competitions/{code}/matches response. Returns (rows, issues)."""
-    if "matches" not in data or not isinstance(data["matches"], list):
+    if not isinstance(data, dict) or not isinstance(data.get("matches"), list):
         raise SchemaError("response has no 'matches' list")
     comp = data.get("competition") or {}
+    if not isinstance(comp, dict):
+        raise SchemaError("response competition is not an object")
     issues: list[str] = []
     rows = []
     for m in data["matches"]:
+        if not isinstance(m, dict):
+            issues.append("error: match is not an object")
+            continue
         try:
             rows.append(_match_row(m, comp, snapshot, teams, issues))
-        except (SchemaError, KeyError, TypeError, ValueError) as exc:
+        except (AttributeError, KeyError, TypeError, ValueError) as exc:
             issues.append(f"error: match {m.get('id')}: {exc}")
     df = pd.DataFrame(rows, columns=MATCH_COLUMNS)
     dup = df["fixture_id"].duplicated(keep=False)
     if dup.any():
+        provider_ids = sorted(df.loc[dup, "provider_match_id"], key=str)[:6]
         issues.append(f"error: {int(dup.sum())} rows share a fixture identity "
-                      f"(provider ids {sorted(df.loc[dup, 'provider_match_id'])[:6]})")
+                      f"(provider ids {provider_ids})")
     for col in ("kickoff_utc", "last_updated_utc", "observed_at_utc"):
         df[col] = pd.to_datetime(df[col], utc=True)
     return df, issues
@@ -611,7 +618,37 @@ def assess(matches: pd.DataFrame, issues: list[str], now: datetime, *,
 
 
 # --- merging into the model frame -----------------------------------------------------------------
-def to_match_frame(matches: pd.DataFrame, *, publication_delay: timedelta = timedelta(hours=3)
+def continuous_result_observations(current: pd.DataFrame,
+                                   prior: Iterable[pd.DataFrame]) -> pd.Series:
+    """Earliest uninterrupted observation of each current final result.
+
+    Supply earlier frames from the same endpoint in newest-first order, including
+    omissions. Frames use fixture_id, kickoff_utc, status, fthg, ftag and
+    observed_at_utc. The returned timestamps align with current's index.
+    """
+    fields = ["kickoff_utc", "status", "fthg", "ftag"]
+    eligible = (current["status"].isin(FINAL_STATUSES)
+                & current[fields].notna().all(axis=1)
+                & ~current["fixture_id"].duplicated(keep=False))
+    observed = current["observed_at_utc"].where(eligible)
+    active = current.loc[eligible, ["fixture_id", *fields]].set_index("fixture_id")
+    if active.empty:
+        return observed
+    indices = pd.Series(current.index[eligible], index=active.index)
+    for previous in prior:
+        older = (previous.drop_duplicates("fixture_id", keep=False)
+                 .set_index("fixture_id").reindex(active.index))
+        active = active.loc[active.eq(older[fields]).fillna(False).all(axis=1)
+                            & older["observed_at_utc"].notna()]
+        if active.empty:
+            break
+        observed.loc[indices.loc[active.index].to_numpy()] = (
+            older.loc[active.index, "observed_at_utc"].array)
+    return observed
+
+
+def to_match_frame(matches: pd.DataFrame, *, publication_delay: timedelta = timedelta(hours=3),
+                   result_observed_at: pd.Series | None = None
                    ) -> pd.DataFrame:
     """Rows in the ``matches.match_frame`` layout. A result is usable from the later of
     kickoff + ``publication_delay`` and the snapshot's real observation time (prospective
@@ -619,7 +656,10 @@ def to_match_frame(matches: pd.DataFrame, *, publication_delay: timedelta = time
     m = matches
     played = m["status"].isin(["played", "awarded"])
     ko_local = m["kickoff_utc"].dt.tz_convert("Europe/London")
-    avail = pd.concat([m["kickoff_utc"] + publication_delay, m["observed_at_utc"]],
+    observed = m["observed_at_utc"]
+    if result_observed_at is not None:
+        observed = result_observed_at.fillna(observed)
+    avail = pd.concat([m["kickoff_utc"] + publication_delay, observed],
                       axis=1).max(axis=1)
     return pd.DataFrame({
         "fixture_id": m["fixture_id"], "season": m["season"], "season_id": m["season_id"],

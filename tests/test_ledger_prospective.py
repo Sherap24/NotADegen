@@ -71,6 +71,29 @@ def test_stale_inputs_abstain_with_reasons(setup):
     assert all("error: stale" in r["abstain_reasons"] for r in led.records())
 
 
+@pytest.mark.parametrize("fallback", [True, False])
+def test_pl_abstains_until_kickoff_confirmed(setup, fallback):
+    df, as_of, led = setup
+    inputs = _inputs(df, as_of)
+    inputs.source = "openfootball-only" if fallback else "football-data.org"
+    in_window = inputs.frame["kickoff_utc"].between(as_of, as_of + pd.Timedelta(hours=72))
+    inputs.frame.loc[in_window, "kickoff_time_known"] = fallback
+    if not fallback:
+        inputs.current = inputs.frame.loc[in_window, ["fixture_id"]]
+
+    first = collect(led, inputs, SETS)
+    assert first["recorded"] == 0 and first["abstained"] == 3
+    assert all("kickoff" in r["abstain_reasons"][0] for r in led.records())
+    assert collect(led, inputs, SETS)["skipped_existing"] == 3
+
+    inputs.source = "football-data.org"
+    inputs.current = inputs.frame.loc[in_window, ["fixture_id"]]
+    inputs.frame.loc[in_window, "kickoff_time_known"] = True
+    confirmed = collect(led, inputs, SETS)
+    assert confirmed["recorded"] == 3 and confirmed["abstained"] == 0
+    assert led.verify()[0]
+
+
 def test_tampering_is_detected_and_blocks_appends(setup):
     df, as_of, led = setup
     collect(led, _inputs(df, as_of), SETS)
@@ -133,6 +156,49 @@ def test_outcomes_scoring_and_summary(setup):
     assert set(summ["by_horizon"]["T-72h"]["models"]) == {
         "naive@test_v", "poisson@test_v", "dixon_coles@test_v"}
     assert led.verify()[0]
+
+
+def test_summary_keeps_policy_and_fingerprint_cohorts_separate(setup, capsys):
+    from notadegen.cli import main
+    from notadegen.ledger import RESERVED
+
+    df, as_of, led = setup
+    collect(led, _inputs(df, as_of), SETS)
+    sample = {key: value for key, value in led.records()[0].items() if key not in RESERVED}
+    versions = [
+        {"fixture_id": "changed-policy", "policy": "prospective_v2"},
+        {"fixture_id": "changed-code", "code_fingerprint": "new-code"},
+        {"fixture_id": "legacy", "policy": None},
+        {"fixture_id": "no-common-fixture", "code_fingerprint": "new-code", "model": "poisson"},
+    ]
+    for version in versions:
+        rec = sample | version
+        if rec["policy"] is None:
+            del rec["policy"]
+        led.add_forecast(rec)
+
+    finished = pd.Timestamp(sample["kickoff_utc"]) + pd.Timedelta(hours=4)
+    led.clock = finished.to_pydatetime
+    for fid in led.forecasts()["fixture_id"].unique():
+        led.add_outcome(fixture_id=fid, fthg=1, ftag=0, status="played",
+                        observed_at_utc=finished.to_pydatetime(), snapshot_id=None, source="test",
+                        kickoff_utc=pd.Timestamp(sample["kickoff_utc"]).to_pydatetime())
+    before = led.path.read_bytes()
+    data_dir = led.path.parent.parent
+    assert main(["--data-dir", str(data_dir), "ledger", "--n-boot", "5"]) == 0
+    assert "prospective_v2" in capsys.readouterr().out
+    report = json.loads((data_dir / "reports" / "prospective_report.json").read_text())
+    assert report["n_forecasts"] == 7 and not report["by_horizon"]
+    cohorts = {(c["policy"], c["code_fingerprint"]): c for c in report["by_cohort"]}
+    fp = sample["code_fingerprint"]
+    assert set(cohorts) == {("prospective_v1", fp), ("prospective_v2", fp),
+                            ("prospective_v1", "new-code"), ("unknown", fp)}
+    assert cohorts[("prospective_v1", fp)]["n_fixtures"] == 1
+    assert len(cohorts[("prospective_v1", fp)]["models"]) == 3
+    disjoint = cohorts[("prospective_v1", "new-code")]
+    assert disjoint["n_fixtures"] == 0 and not disjoint["models"]
+    assert disjoint["resolved_fixtures_by_model"] == {"naive@test_v": 1, "poisson@test_v": 1}
+    assert led.path.read_bytes() == before
 
 
 def test_outcome_before_kickoff_refused(setup):
@@ -212,7 +278,7 @@ def test_reserved_fields_and_lock(setup):
     assert led.add_forecast(_fc(as_of)) is not None and not led.lock_path.exists()
 
 
-def test_stale_lock_is_taken_over_but_fresh_lock_blocks(setup, tmp_path):
+def test_old_lock_still_blocks_append(setup, tmp_path):
     import os
     import time as _t
     ledger = Ledger(tmp_path / "l.jsonl", lock_timeout=0.3)
@@ -222,9 +288,10 @@ def test_stale_lock_is_taken_over_but_fresh_lock_blocks(setup, tmp_path):
             pass
     old = _t.time() - 3600
     os.utime(ledger.lock_path, (old, old))
-    with ledger._locked():
-        pass
-    assert ledger.stale_lock_taken_over and not ledger.lock_path.exists()
+    with pytest.raises(LedgerError, match="locked"):
+        with ledger._locked():
+            pass
+    assert ledger.lock_path.exists()
 
 
 def test_abstention_reason_numbers_do_not_create_duplicates():
@@ -246,3 +313,124 @@ def test_cache_sees_appends_by_another_instance(setup):
     lines[0] = json.dumps(rec, sort_keys=True, separators=(",", ":"))
     led.path.write_text("\n".join(lines) + "\n")
     assert not led.verify()[0]
+
+@pytest.mark.parametrize("delay", [timedelta(minutes=1), timedelta(minutes=11)])
+def test_append_rechecks_clock_after_verification(setup, monkeypatch, delay):
+    _, as_of, led = setup
+    verify = led.verify
+
+    def slow_verify():
+        result = verify()
+        led.clock = lambda: (as_of + delay).to_pydatetime()
+        return result
+
+    monkeypatch.setattr(led, "verify", slow_verify)
+    kickoff = as_of + pd.Timedelta(minutes=1 if delay == timedelta(minutes=1) else 20)
+    with pytest.raises(LedgerError, match="kickoff|back-dated"):
+        led.add_forecast(_fc(as_of, kickoff_utc=kickoff))
+    assert not led.path.exists()
+
+
+def test_legacy_late_forecast_is_visible_but_not_scored(setup):
+    _, as_of, led = setup
+    kickoff = as_of + pd.Timedelta(minutes=1)
+    # Reproduce an old writer that stamped a record after its pre-lock check.
+    rec = _fc(as_of, kickoff_utc=kickoff)
+    led.clock = lambda: kickoff.to_pydatetime()
+    led._append("forecast", rec)
+    later = kickoff + pd.Timedelta(hours=4)
+    led.clock = lambda: later.to_pydatetime()
+    led.add_outcome(fixture_id="f", fthg=0, ftag=0, status="played",
+                    observed_at_utc=later, snapshot_id=None, source="t", kickoff_utc=kickoff)
+    assert led.verify()[0] and len(led.forecasts()) == 1
+    assert led.scored().empty
+
+
+def test_same_score_at_corrected_kickoff_resolves_forecast(setup):
+    _, as_of, led = setup
+    rec = led.add_forecast(_fc(as_of))
+    kickoff = pd.Timestamp(rec["kickoff_utc"])
+    later = kickoff + pd.Timedelta(hours=4)
+    led.clock = lambda: later.to_pydatetime()
+    result = dict(fixture_id="f", fthg=0, ftag=0, status="played",
+                  observed_at_utc=later, snapshot_id=None, source="t")
+    led.add_outcome(**result, kickoff_utc=kickoff - pd.Timedelta(hours=1))
+    assert led.scored().empty
+    assert led.add_outcome(**result, kickoff_utc=kickoff)["correction"]
+    assert led.add_outcome(**result, kickoff_utc=kickoff) is None
+    assert len(led.scored()) == 1
+
+def test_lock_wait_crossing_kickoff_refuses_append(setup, monkeypatch):
+    from notadegen import ledger
+
+    _, as_of, led = setup
+    kickoff = as_of + pd.Timedelta(minutes=1)
+    led.lock_path.write_text("other run")
+
+    def release_after_kickoff(_seconds):
+        led.lock_path.unlink()
+        led.clock = lambda: kickoff.to_pydatetime()
+
+    monkeypatch.setattr(ledger.time, "sleep", release_after_kickoff)
+    with pytest.raises(LedgerError, match="kickoff"):
+        led.add_forecast(_fc(as_of, kickoff_utc=kickoff))
+    assert not led.path.exists()
+
+
+def test_short_append_is_reported_and_blocks_next_write(setup, monkeypatch):
+    from notadegen import ledger
+
+    _, as_of, led = setup
+    led.add_forecast(_fc(as_of))
+    write = ledger.os.write
+
+    def short_write(fd, data):
+        return write(fd, data[:-1] if data.startswith(b"{") else data)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(ledger.os, "write", short_write)
+        with pytest.raises(LedgerError, match="short ledger write"):
+            led.add_forecast(_fc(as_of, fixture_id="second"))
+    assert not led.verify()[0]
+    with pytest.raises(LedgerError, match="verification"):
+        led.add_forecast(_fc(as_of, fixture_id="third"))
+
+def test_open_crossing_kickoff_refuses_append(setup, monkeypatch):
+    from notadegen import ledger
+
+    _, as_of, led = setup
+    kickoff = as_of + pd.Timedelta(minutes=1)
+    open_file = ledger.os.open
+
+    def slow_open(path, *args, **kwargs):
+        fd = open_file(path, *args, **kwargs)
+        if path == led.path:
+            led.clock = lambda: kickoff.to_pydatetime()
+        return fd
+
+    monkeypatch.setattr(ledger.os, "open", slow_open)
+    with pytest.raises(LedgerError, match="kickoff"):
+        led.add_forecast(_fc(as_of, kickoff_utc=kickoff))
+    assert not led.path.exists()
+
+def test_stale_outcome_cannot_overwrite_correction_written_while_waiting(setup, monkeypatch):
+    from contextlib import contextmanager
+
+    _, as_of, led = setup
+    now = as_of.to_pydatetime()
+    outcome = dict(fixture_id="f", ftag=0, status="played", snapshot_id=None, source="t",
+                   kickoff_utc=now - timedelta(hours=4))
+    led.add_outcome(**outcome, fthg=1, observed_at_utc=now - timedelta(hours=2))
+    other = Ledger(led.path, clock=led.clock)
+    lock = led._locked
+
+    @contextmanager
+    def after_other_writer():
+        other.add_outcome(**outcome, fthg=3, observed_at_utc=now)
+        with lock():
+            yield
+
+    monkeypatch.setattr(led, "_locked", after_other_writer)
+    assert led.add_outcome(**outcome, fthg=2, observed_at_utc=now - timedelta(hours=1)) is None
+    assert led.outcomes()["f"]["fthg"] == 3
+    assert len(led.records()) == 2

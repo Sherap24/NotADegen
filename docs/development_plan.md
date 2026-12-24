@@ -1,5 +1,8 @@
 # Development plan v1 (summary)
 
+The [active Codex roadmap](codex/roadmap.md) records the confirmed owner preferences and
+supersedes the competition and deployment assumptions in this historical plan.
+
 The full plan, with diagrams and sources, is the shared doc "NotADegen development plan v1"
 (approved with amendments on 2026-12-09 after an independent ChatGPT review). This file keeps the
 parts the code depends on, so the repository stays the source of truth.
