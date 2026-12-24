@@ -1,6 +1,7 @@
 # Front page
 
-A static page for NotADegen. **Status: design approved, not published.** It needs no server, API key or
+A static page for NotADegen. **Status: approved for the portfolio at `/notadegen`, October matches
+only (see docs/HANDOFF.md).** It needs no server, API key or
 build step: open `index.html`, or serve this folder.
 
 - `index.html`, `style.css`, `app.js`: the page. `card.html`: the portfolio card, 1590 x 766.
