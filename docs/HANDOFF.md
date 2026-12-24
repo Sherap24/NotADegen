@@ -17,8 +17,24 @@ The owner chose this ahead of milestone 3. Method and scores: [season_simulator.
 - `site/live.html` reads the `ledger` branch directly, so it updates without copying.
 - **Merging starts publishing season chances** on the `ledger` branch. It does not put the page online.
 - Forecast code, configs and the ledger's code fingerprint are unchanged.
+- The public job is now scheduled four times an hour. At one an hour, GitHub ran it once in nine hours
+  on 24 December, which would miss many 3-hour windows. Check that the extra tries are enough.
 - Not checked yet: a season line from live data. The preview used October results (CC0).
 - **Owner decisions:** approve the design, and where to host the page (the portfolio is the plan).
+
+## Trial model: three-model average (2026-12-24)
+
+The owner approved building this as a trial. Write-up:
+[research/score_driven_average.md](research/score_driven_average.md).
+
+- `candidate_v4_average` (hash `5339fdd8ae2b76a8`): equal-weight average of Dixon-Coles v1, Elo v1 and
+  a new score-driven rating. Shadow only: collected on the PC and in the public ledger, never the default.
+- Development 1X2 log loss vs Dixon-Coles v1: -0.0021 [-0.0039, -0.0004]. Validation, checked once
+  after freezing: -0.0004 [-0.0035, +0.0031], so **no clear 1X2 gain there**. Test and hold-out not read.
+- Promotion rule: at least 150 resolved PL fixtures after the freeze, 95% interval entirely below zero.
+- **The code fingerprint changes**, so live scores start a new group from the first run on this code.
+  Older records stay valid.
+- **Owner action after merging:** update the PC to include the trial there. The public job updates itself.
 
 ## Milestone 2: public forecast ledger (live since 2026-12-24)
 
@@ -27,7 +43,7 @@ The owner approved building this for review. Design, limits and launch steps:
 
 - `src/notadegen/public.py` and `notadegen public-run`: one cloud run into a folder of public files.
 - `scripts/public_ledger.py`: `pull`, `publish`, `watch` and the public `verify`.
-- Workflows `public-forecasts.yml` (hourly) and `public-forecasts-watch.yml` (every six hours). Both
+- Workflows `public-forecasts.yml` and `public-forecasts-watch.yml` (every six hours). Both
   do nothing useful until the `FOOTBALL_DATA_ORG_API_KEY` secret exists.
 - Publishes forecasts, averages and coverage. Never results or raw provider responses.
 - **First run (2026-12-24 09:07 UTC, started by the owner):** 35 forecasts for the 7 matches then within

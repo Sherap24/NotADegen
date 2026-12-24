@@ -3,12 +3,13 @@
 Status: **live since 24 December 2026** on the [`ledger` branch](https://github.com/Sherap24/NotADegen/tree/ledger). [Launch](#launch) lists the
 setup steps, all done. Paper-only: no bets, prices, stakes or recommendations.
 
-An hourly GitHub Actions job records Premier League forecasts before kickoff and commits them to the
+A GitHub Actions job records Premier League forecasts before kickoff and commits them to the
 `ledger` branch. It then scores the finished matches. It doesn't depend on anyone's PC.
 
 ## How a run works
 
-`.github/workflows/public-forecasts.yml` runs at 17 minutes past each hour:
+`.github/workflows/public-forecasts.yml` is scheduled four times an hour. GitHub drops many scheduled
+runs, so fewer than that happen. Each run does this:
 
 1. Build the CC0 history, or restore it from the cache. The cache never holds football-data.org data.
 2. Copy the published ledger from the `ledger` branch. If the branch can't be read, the run stops. It
@@ -18,7 +19,9 @@ An hourly GitHub Actions job records Premier League forecasts before kickoff and
 4. Publish all changes as one commit, only if the new ledger extends the published one and no new
    record is past kickoff. Matches starting within 10 minutes are left out, to allow for a slow upload.
 
-The public record holds the four v1 models and the v3 draw trial. The v2.1 models score almost the same
+The public record holds the four v1 models and two trials: the v3 draw adjustment and the v4
+[three-model average](research/score_driven_average.md). A model added later counts towards coverage only
+in windows that opened after its first record. The v2.1 models score almost the same
 as v1, so they stay in the PC ledger to keep the public file small. At about 4 KB a forecast, the rest
 of this season adds roughly 13 MB. Champions League forecasts are not included yet.
 

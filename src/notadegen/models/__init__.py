@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from notadegen.models.average import AverageModel
 from notadegen.models.base import ScoreModel
 from notadegen.models.draws import DRAW_KEYS, DrawAdjustModel, DrawConfig
 from notadegen.models.elo import EloConfig, EloModel
 from notadegen.models.goals import GoalModel, GoalModelConfig
 from notadegen.models.naive import NaiveConfig, NaiveModel
+from notadegen.models.score_driven import ScoreDrivenConfig, ScoreDrivenModel
 from notadegen.models.totals import TotalsShrinkConfig, TotalsShrinkModel
 
 MODEL_NAMES = ("naive", "poisson", "dixon_coles", "elo")
@@ -36,4 +38,8 @@ def _build_base(cfg: dict) -> ScoreModel:
         return GoalModel(GoalModelConfig(**cfg))
     if name == "elo":
         return EloModel(EloConfig(**cfg))
+    if name == "score_driven":
+        return ScoreDrivenModel(ScoreDrivenConfig(**cfg))
+    if name == "average":
+        return AverageModel([build_model(m) for m in cfg["members"]])
     raise ValueError(f"unknown model {name}")

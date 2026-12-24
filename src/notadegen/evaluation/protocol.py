@@ -38,6 +38,7 @@ GRIDS: dict[str, list[dict]] = {
 
 FINGERPRINT_FILES = ("availability.py", "matches.py", "models/__init__.py", "models/base.py",
                      "models/goals.py", "models/elo.py", "models/naive.py", "models/totals.py",
+                     "models/draws.py", "models/score_driven.py", "models/average.py",
                      "evaluation/walkforward.py")
 
 

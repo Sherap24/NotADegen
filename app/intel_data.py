@@ -21,7 +21,8 @@ from notadegen.research import EvidenceStore
 
 WINDOWS = (5, 10, 20)
 VERSION_LABELS = {"baseline_v1": "v1 (frozen)", "baseline_v2": "v2", "baseline_v2_1": "v2.1",
-                  "candidate_v3_draw": "v3 draw (shadow)"}
+                  "candidate_v3_draw": "v3 draw (shadow)",
+                  "candidate_v4_average": "v4 average (shadow)"}
 
 
 # --- model sets ---------------------------------------------------------------------------------

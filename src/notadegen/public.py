@@ -51,9 +51,9 @@ PUBLISHED = (LEDGER_FILE, SEASON_FILE, "scoreboard.json", "coverage.json", "upco
 # A forecast is recorded, then published. Fixtures closer than this are left out, so that a slow
 # upload cannot publish a forecast after kickoff.
 PUBLISH_MARGIN = timedelta(minutes=10)
-# Enough to test the main claim and the draw trial. v2.1 scores almost the same as v1 and would
+# Enough to test the main claim and the two trials. v2.1 scores almost the same as v1 and would
 # nearly double the size of the public file; the PC ledger still collects it.
-MODEL_VERSIONS = ("baseline_v1", "candidate_v3_draw")
+MODEL_VERSIONS = ("baseline_v1", "candidate_v3_draw", "candidate_v4_average")
 REFERENCE = ("dixon_coles", "baseline_v1")
 SCORES = ("logloss_1x2", "brier_1x2", "logloss_total", "logloss_btts")
 ATTRIBUTION = "Football data provided by the Football-Data.org API"
@@ -184,7 +184,8 @@ def points_changes(done: pd.DataFrame, standings: pd.DataFrame | None) -> dict[s
 # --- coverage -------------------------------------------------------------------------------------
 def coverage(ledger: Ledger, inputs: Inputs, model_sets: dict[str, dict]) -> dict:
     """What happened in every lead-time window that opened since the ledger started and has now
-    closed. ``forecast`` needs every model; ``partial`` means some models abstained."""
+    closed. ``forecast`` needs every model; ``partial`` means some models abstained. A model
+    added later counts only in windows that opened after its first record."""
     empty = {"forecast": 0, "partial": 0, "abstained": 0, "missed": 0}
     out = {"started_at_utc": None, "totals": dict(empty), "by_horizon": {}, "windows": []}
     records = [r for r in ledger.records() if r["kind"] == "forecast"]
@@ -194,6 +195,10 @@ def coverage(ledger: Ledger, inputs: Inputs, model_sets: dict[str, dict]) -> dic
     out["started_at_utc"] = started.isoformat()
     expected = {(c.get("label", c["model"]), v) for v, doc in model_sets.items()
                 for c in doc["models"]}
+    first: dict[tuple, pd.Timestamp] = {}
+    for r in records:
+        key, at = (r["model"], r["model_version"]), pd.Timestamp(r["recorded_at_utc"])
+        first[key] = min(at, first.get(key, at))
     held: dict[tuple, dict] = {}
     for r in records:
         slot = held.setdefault((r["fixture_id"], pd.Timestamp(r["kickoff_utc"]), r["horizon"]),
@@ -219,7 +224,8 @@ def coverage(ledger: Ledger, inputs: Inputs, model_sets: dict[str, dict]) -> dic
             elif not slot["made"]:
                 state = "abstained"
             else:
-                state = "forecast" if expected <= slot["made"] else "partial"
+                due = {m for m in expected if m not in first or first[m] <= begin}
+                state = "forecast" if due <= slot["made"] else "partial"
             out["totals"][state] += 1
             out["by_horizon"].setdefault(name, dict(empty))[state] += 1
             if state != "forecast":
