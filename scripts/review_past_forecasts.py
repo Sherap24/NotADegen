@@ -33,7 +33,7 @@ import argparse
 import hashlib
 import json
 import sys
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 import numpy as np
@@ -120,6 +120,17 @@ def ledger_predictions(path: Path) -> pd.DataFrame:
     s["split"] = s["competition"].fillna("PL") + " " + s["horizon"] if "competition" in s \
         else "PL " + s["horizon"]
     return s
+
+
+def in_window(preds: pd.DataFrame, first: str | None, last: str | None) -> pd.DataFrame:
+    """Rows whose kickoff date (UTC) is within [first, last]; either bound may be None."""
+    day = pd.to_datetime(preds["kickoff_utc"], utc=True).dt.strftime("%Y-%m-%d")
+    keep = pd.Series(True, index=preds.index)
+    if first:
+        keep &= day >= first
+    if last:
+        keep &= day <= last
+    return preds[keep]
 
 
 def market_probs(match_stats: Path) -> pd.DataFrame:
@@ -339,11 +350,17 @@ def review(preds: pd.DataFrame, history: pd.DataFrame | None, mkt: pd.DataFrame 
     return res
 
 
+def _iso_date(text: str) -> str:
+    return date.fromisoformat(text).isoformat()
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--data-dir", default="data")
     ap.add_argument("--out", default="build/review")
     ap.add_argument("--ledger", help="data/ledger/forecasts.jsonl (optional)")
+    ap.add_argument("--ledger-from", type=_iso_date, help="first ledger kickoff date, YYYY-MM-DD")
+    ap.add_argument("--ledger-to", type=_iso_date, help="last ledger kickoff date, YYYY-MM-DD")
     ap.add_argument("--match-stats", help="data/research_stats/match_stats.csv (optional)")
     ap.add_argument("--skip-retro", action="store_true")
     ap.add_argument("--cl", action="store_true", help="also re-run CL v1 (needs cl-ingest)")
@@ -372,6 +389,9 @@ def main(argv=None) -> int:
         p = Path(args.ledger)
         meta["ledger_sha256"] = hashlib.sha256(p.read_bytes()).hexdigest()
         led = ledger_predictions(p)
+        if not led.empty and (args.ledger_from or args.ledger_to):
+            led = in_window(led, args.ledger_from, args.ledger_to)
+            meta["ledger_window"] = [args.ledger_from, args.ledger_to]
         meta["ledger_scored_rows"] = len(led)
         if not led.empty:
             led.to_csv(out / "predictions_ledger.csv", index=False)
