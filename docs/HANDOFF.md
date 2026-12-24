@@ -6,6 +6,18 @@ are in the pre-release branch history of PR 1 (commits `418d999` and `396c062`).
 
 Scope: paper-only analytics. Nothing in the code places wagers, executes orders or ranks bets.
 
+## Design proposal: matchday album (2026-12-24)
+
+- New static page in `site/` (see site/README.md): call a match, peel the sticker, compare with
+  Dixon-Coles; 10,000-match replay from the model's score grid; cartoon models; a page of misses.
+  `scripts/export_album.py` rebuilds its data. `site/card.html` is a new portfolio card.
+- **Not published and not linked from the dashboard.** The Streamlit app, models, data, ledger and
+  tests are unchanged.
+- Owner decisions: approve the direction; confirm football-data.org's terms before publishing the
+  December sheet (the October sheet is CC0); choose the static host.
+- Next, if approved: carry the look into the Streamlit app, add a sheet per matchweek, add the
+  card to the portfolio.
+
 ## Injuries and availability scenario (2026-12-16)
 
 Write-up: [research/injury_impact.md](research/injury_impact.md) (sources and their terms,
