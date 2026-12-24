@@ -22,6 +22,7 @@ third-party data.
 | packaging | (lock) | Apache-2.0 OR BSD-2-Clause | dev, transitive |
 | pygments | (lock) | BSD-2-Clause | dev, transitive |
 | colorama | (lock) | BSD | dev, transitive (Windows) |
+| opentimestamps-client | 0.8.0 | LGPL-3.0-or-later | not a dependency: run unmodified, in its own environment, by the [public proof](public_ledger.md#outside-proof-of-time) workflow only. Its library opentimestamps and python-bitcoinlib are also LGPL. Pins are in `.github/ots-requirements.txt` |
 
 Licences of the M0 packages were checked against PyPI metadata on 2026-12-09. The M1 additions
 are listed from the projects' well-known licences; PyPI was unreachable from the M1 session, so
