@@ -18,7 +18,9 @@ An hourly GitHub Actions job records Premier League forecasts before kickoff and
 4. Publish all changes as one commit, only if the new ledger extends the published one and no new
    record is past kickoff. Matches starting within 10 minutes are left out, to allow for a slow upload.
 
-The public record holds the four v1 models and the v3 draw trial. The v2.1 models score almost the same
+The public record holds the four v1 models and two trials: the v3 draw adjustment and the v4
+[three-model average](research/score_driven_average.md). A model added later counts towards coverage only
+in windows that opened after its first record. The v2.1 models score almost the same
 as v1, so they stay in the PC ledger to keep the public file small. At about 4 KB a forecast, the rest
 of this season adds roughly 13 MB. Champions League forecasts are not included yet.
 

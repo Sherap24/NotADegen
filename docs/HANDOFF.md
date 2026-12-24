@@ -6,6 +6,20 @@ are in the pre-release branch history of PR 1 (commits `418d999` and `396c062`).
 
 Scope: paper-only analytics. Nothing in the code places wagers, executes orders or ranks bets.
 
+## Trial model: three-model average (2026-12-24)
+
+The owner approved building this as a trial. Write-up:
+[research/score_driven_average.md](research/score_driven_average.md).
+
+- `candidate_v4_average` (hash `5339fdd8ae2b76a8`): equal-weight average of Dixon-Coles v1, Elo v1 and
+  a new score-driven rating. Shadow only: collected on the PC and in the public ledger, never the default.
+- Development 1X2 log loss vs Dixon-Coles v1: -0.0021 [-0.0039, -0.0004]. Validation, checked once
+  after freezing: -0.0004 [-0.0035, +0.0031], so **no clear 1X2 gain there**. Test and hold-out not read.
+- Promotion rule: at least 150 resolved PL fixtures after the freeze, 95% interval entirely below zero.
+- **The code fingerprint changes**, so live scores start a new group from the first run on this code.
+  Older records stay valid.
+- **Owner action after merging:** update the PC to include the trial there. The public job updates itself.
+
 ## Milestone 2: public forecast ledger (live since 2026-12-24)
 
 The owner approved building this for review. Design, limits and launch steps:

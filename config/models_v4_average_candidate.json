@@ -1,0 +1,32 @@
+{
+  "version": "candidate_v4_average",
+  "frozen_at_utc": "2026-12-24T09:56:26+00:00",
+  "config_hash": "5339fdd8ae2b76a8",
+  "selection": "Shadow candidate, NOT promoted. Equal-weight average of Dixon-Coles v1, Elo v1 and a score-driven goal rating. The score-driven settings are the maximum-likelihood values on the development split (2001/02-2022/23); the weights are equal by design, not tuned. The idea was adopted after a development comparison (2009/10-2022/23, settings chosen on earlier seasons only: 1X2 log loss -0.0021 [-0.0039, -0.0004] against Dixon-Coles v1; scripts/experiment_score_driven.py). Frozen before any validation season was scored. Judged only on ledger forecasts after the freeze time, against Dixon-Coles v1; rule in docs/research/score_driven_average.md.",
+  "parent": "baseline_v1 0d925f8ec499f73f (dixon_coles and elo entries)",
+  "models": [
+    {
+      "model": "average",
+      "members": [
+        {
+          "model": "dixon_coles",
+          "half_life_days": 365,
+          "ridge": 4.0
+        },
+        {
+          "model": "elo",
+          "k": 15.0,
+          "hfa": 50.0
+        },
+        {
+          "model": "score_driven",
+          "attack_step": 0.0133,
+          "defence_step": 0.0131,
+          "carryover": 0.9189,
+          "home_start": 0.263,
+          "home_step": 0.0013
+        }
+      ]
+    }
+  ]
+}
