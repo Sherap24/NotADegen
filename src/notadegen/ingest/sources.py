@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import subprocess
 import time
+import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from datetime import datetime
@@ -77,6 +78,20 @@ def _git_head(path: Path) -> str | None:
         return None
 
 
+def _fetch(req: urllib.request.Request, *, attempts: int = 5) -> bytes:
+    """Read one file, waiting and retrying when the host is rate limiting (429) or failing (5xx)."""
+    for i in range(attempts):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as resp:  # noqa: S310 - fixed host
+                return resp.read()
+        except urllib.error.HTTPError as exc:
+            if i == attempts - 1 or not (exc.code == 429 or exc.code >= 500):
+                raise
+            asked = (exc.headers.get("Retry-After") or "") if exc.headers else ""
+            time.sleep(min(max(int(asked) if asked.isdecimal() else 0, 5 * 2**i), 60))
+    raise AssertionError("unreachable")
+
+
 def acquire(
     store: SnapshotStore,
     files: list[SourceFile],
@@ -103,8 +118,7 @@ def acquire(
             ref = refs[f.repo]
             req = urllib.request.Request(raw_url(f.repo, ref, f.path),
                                          headers={"User-Agent": "notadegen-research"})
-            with urllib.request.urlopen(req, timeout=60) as resp:  # noqa: S310 - fixed host
-                content = resp.read()
+            content = _fetch(req)
             time.sleep(pause_s)
         snap = store.save(content, raw_url(f.repo, ref, f.path), now or utc_now(),
                           content_type="text/plain" if f.kind == "txt" else "application/json")
