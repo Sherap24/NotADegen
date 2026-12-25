@@ -15,7 +15,7 @@ The owner asked for research on competitors and their bad reviews, and for the f
   be downloaded, and a warning shows when the season chances are over 36 hours old.
 - **Public job:** `src/notadegen/record.py` adds `past.json` and `forecasts.csv` and gives `upcoming.json` its reasons.
   They come from the ledger; nothing is forecast again. A fault in the two new files never blocks forecasts.
-- **Owner decision:** showing final scores (`SHOW_RESULTS`, off). See [public_ledger.md](public_ledger.md).
+- **Owner decision (2026-12-25):** final scores stay off the public page (`SHOW_RESULTS`). See [public_ledger.md](public_ledger.md).
 - Forecast code, configs, ledger format and the code fingerprint are unchanged.
 - **Still to do:** the portfolio serves its own copy, so it needs a separate pull request that also serves the two
   new files.

@@ -13,8 +13,8 @@ import pandas as pd
 
 from notadegen.prospective import Inputs
 
-# football-data.org's terms don't clearly say whether scores may be republished, so showing them is
-# the owner's decision. While this is False, no score reaches a public file.
+# football-data.org's terms don't clearly say whether scores may be republished, and the owner
+# chose on 2026-12-25 not to show them. While this is False, no score reaches a public file.
 SHOW_RESULTS = False
 NOT_ON = ("postponed", "cancelled", "suspended")
 OUTCOMES = ("p_home", "p_draw", "p_away")

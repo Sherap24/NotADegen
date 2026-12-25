@@ -24,7 +24,7 @@ before kickoff still might: none of the pages we read mentioned any.
 
 | Complaint or request | Where | Us |
 | --- | --- | --- |
-| Finished matches vanish, or past picks can't be seen with results | [Forebet](https://play.google.com/store/apps/details?id=com.devclev.forebet&hl=en_SG), [Football Betting Predictions](https://apps.apple.com/za/app/football-betting-predictions/id1517623538?see-all=reviews&platform=iphone) | **Added:** forecast matches stay listed after kickoff. Final scores wait for the owner's decision |
+| Finished matches vanish, or past picks can't be seen with results | [Forebet](https://play.google.com/store/apps/details?id=com.devclev.forebet&hl=en_SG), [Football Betting Predictions](https://apps.apple.com/za/app/football-betting-predictions/id1517623538?see-all=reviews&platform=iphone) | **Added:** forecast matches stay listed after kickoff. The owner chose not to show final scores |
 | No way to check that a forecast came before kickoff | [Comment on FootInsights](https://dev.to/footinsights/an-open-append-only-dataset-of-25000-settled-football-predictions-csv-cc-by-40-1j3k) | **Added:** a download with the time of each forecast. The signed record already existed |
 | Suggestions that don't make sense to the user | [Fantasy Football Hub](https://nz.trustpilot.com/review/fantasyfootballhub.co.uk) | **Added:** "Why these numbers?" under each match |
 | Can't open on your favourites any more | [Sofascore](https://play.google.com/store/apps/details?id=com.sofascore.results&hl=en-GB&gl=GB) | **Added:** choose a club and the page remembers it |

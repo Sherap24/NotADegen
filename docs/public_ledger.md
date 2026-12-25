@@ -43,8 +43,8 @@ of this season adds roughly 13 MB. Champions League forecasts are not included y
 
 Match results and raw provider responses are **not** published. Results are used in a temporary copy
 to work out averages, then dropped. `SHOW_RESULTS` in `src/notadegen/record.py` would add final scores to
-`past.json` and `forecasts.csv`. It is off, because football-data.org's terms don't clearly address
-republishing, and the owner decides. The files carry the credit line football-data.org asks for.
+`past.json` and `forecasts.csv`. The owner chose to keep it off on 2026-12-25,
+because football-data.org's terms don't clearly address republishing. The files carry the credit line football-data.org asks for.
 
 The page also gives a [verdict that stays valid however often you check it](sequential_verdict.md) on
 two questions fixed in advance. It pools code versions and appears from 100 matches.
