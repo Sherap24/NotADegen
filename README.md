@@ -143,6 +143,7 @@ you can run `uv run notadegen collect` by hand.
 - **Results:** [Premier League](docs/evaluation.md), [Champions League](docs/champions_league.md),
   [December 2026 forecast review](docs/research/forecast_review_2026-12.md),
   [matchweek 16 check](docs/research/matchweek_16_2026-12.md),
+  [similar products and what their users ask for](docs/research/similar_products_2026-12.md),
   [model versions](docs/model_versions.md)
 - **Design:** [architecture](docs/architecture.md), [forecast ledger](docs/prospective.md),
   [season simulator](docs/season_simulator.md), [match importance](docs/match_importance.md), [public ledger](docs/public_ledger.md) ([live record](https://github.com/Sherap24/NotADegen/tree/ledger)), [security](docs/security.md)

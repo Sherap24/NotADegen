@@ -1,9 +1,12 @@
 """Public ledger: run, publish, watch and verify (invented data; no network)."""
 
 import base64
+import csv
 import importlib.util
+import io
 import json
 import subprocess
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from functools import partial
 from pathlib import Path
@@ -16,14 +19,17 @@ pytest.importorskip("duckdb")
 
 from notadegen.ingest import football_data_org as fdo  # noqa: E402
 from notadegen.ledger import Ledger, LedgerError  # noqa: E402
-from notadegen.prospective import MODEL_SETS, load_model_sets  # noqa: E402
+from notadegen.prospective import MODEL_SETS, build_inputs, load_model_sets  # noqa: E402
 from notadegen.public import (  # noqa: E402
     MODEL_VERSIONS,
+    REFERENCE,
     check_publication,
     points_changes,
     public_run,
 )
+from notadegen.record import forecast_table, past_matches  # noqa: E402
 from notadegen.snapshots import SnapshotStore  # noqa: E402
+from notadegen.store import DB_NAME, read_build  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 N_MODELS = 6  # four v1 models and two trials
@@ -219,6 +225,69 @@ def test_upcoming_file_lists_only_matches_to_come(world):
     assert all(sum(m["p"]) == pytest.approx(1, abs=0.001) for m in up["matches"])
     world(KICKOFF + timedelta(hours=5), results=[pd.Timestamp(KICKOFF)])
     assert _read(world, "upcoming.json")["matches"] == []
+
+
+def test_forecasts_come_with_reasons_and_stay_after_kickoff(world):
+    for lead in (71, 23):
+        assert world(KICKOFF - timedelta(hours=lead))["record"] == "updated"
+    m = _read(world, "upcoming.json")["matches"][0]
+    assert set(m["models"]) == {"dixon_coles", "poisson", "elo"}
+    assert m["models"]["dixon_coles"] == m["p"] and len(m["goals"]) == 2
+    chances = [s[2] for s in m["scores"]]
+    assert len(chances) == 3 and chances == sorted(chances, reverse=True)
+    assert m["first"]["recorded_at_utc"] < m["recorded_at_utc"] < m["kickoff_utc"]
+    assert _read(world, "past.json")["matches"] == []
+
+    world(KICKOFF + timedelta(hours=5), results=[pd.Timestamp(KICKOFF)])
+    past = _read(world, "past.json")["matches"]
+    assert len(past) == 5 and m in past  # the same forecast, unchanged
+    rows = list(csv.DictReader((world.out / "forecasts.csv").open(encoding="utf-8")))
+    records = Ledger(world.out / "forecasts.jsonl").records()
+    assert [r["record_hash"] for r in rows] == [r["record_hash"] for r in records]
+    assert all(r["recorded_at_utc"] < r["kickoff_utc"] for r in rows)
+
+
+def test_scores_are_published_only_when_the_owner_turns_them_on(world):
+    at = KICKOFF + timedelta(hours=5)
+    world(KICKOFF - timedelta(hours=23))
+    world(at, results=[pd.Timestamp(KICKOFF)])
+    assert not any("result" in m for m in _read(world, "past.json")["matches"])
+    assert "final_" not in (world.out / "forecasts.csv").read_text(encoding="utf-8")
+
+    tables, build = read_build(world.data / DB_NAME)
+    inputs = build_inputs(tables, build, SnapshotStore(world.data), at + timedelta(minutes=1))
+    records = Ledger(world.out / "forecasts.jsonl").records()
+    past = past_matches(records, inputs, REFERENCE, show_results=True)
+    assert [m["result"] for m in past] == [[2, 1]] * 5
+    table = csv.DictReader(io.StringIO(forecast_table(records, inputs, show_results=True)))
+    assert {(r["final_home_goals"], r["final_away_goals"]) for r in table} == {("2", "1")}
+    # While a match is being played it has no score
+    during = build_inputs(tables, build, SnapshotStore(world.data), KICKOFF + timedelta(hours=1))
+    assert not any("result" in m for m in past_matches(records, during, REFERENCE,
+                                                       show_results=True))
+
+
+def test_postponed_and_moved_matches(world):
+    world(KICKOFF - timedelta(hours=23))
+    tables, build = read_build(world.data / DB_NAME)
+    inputs = build_inputs(tables, build, SnapshotStore(world.data), KICKOFF + timedelta(hours=5))
+    records = Ledger(world.out / "forecasts.jsonl").records()
+    ids = [r["fixture_id"] for r in records if r["model"] == "elo"]
+    frame = inputs.frame.set_index("fixture_id", drop=False)
+    frame.loc[ids[0], "status"] = "postponed"
+    frame.loc[ids[1], "kickoff_utc"] += pd.Timedelta(days=9)
+    frame.loc[ids[2], "kickoff_utc"] -= pd.Timedelta(hours=2)  # a void forecast isn't shown
+    past = past_matches(records, replace(inputs, frame=frame.reset_index(drop=True)), REFERENCE)
+    assert len(past) == 3 and sum(m.get("off", False) for m in past) == 1
+
+
+def test_a_fault_in_the_extras_never_blocks_the_forecasts(world, monkeypatch):
+    def broken(*args, **kwargs):
+        raise RuntimeError("no luck")
+
+    monkeypatch.setattr("notadegen.public.past_matches", broken)
+    st = world(KICKOFF - timedelta(hours=30))
+    assert st["record"] == "not updated: no luck" and st["records"] == 5 * N_MODELS
 
 
 def _git(repo, *args, data=None):

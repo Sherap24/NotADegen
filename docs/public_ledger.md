@@ -34,13 +34,17 @@ of this season adds roughly 13 MB. Champions League forecasts are not included y
 | `season.jsonl` | One line a day: each club's chances of the title, top four and relegation ([method](season_simulator.md)) |
 | `fixtures.json` | Expected goals and clean-sheet chances in the coming matches, once a day ([use](fpl_picks.md)) |
 | `importance.json` | Once a day: how much each match of the next days decides ([method](match_importance.md)) |
-| `upcoming.json` | The latest Dixon-Coles forecast for each match to come |
+| `upcoming.json` | The latest Dixon-Coles forecast for each match to come, with its expected goals, likeliest scores, the other models' chances and the first forecast made |
+| `past.json` | The last forecast before kickoff for every match since played, right or wrong. Forecasts for a kickoff that later moved are void and left out, as in the scores |
+| `forecasts.csv` | Every forecast by every model in one spreadsheet, with the time it was recorded and its hash in `forecasts.jsonl` |
 | `scoreboard.json` | Average scores per model against the league-average model, by window and code version |
 | `coverage.json` | Every closed window that wasn't a full forecast, with the reason |
 | `README.md` | The same for people |
 
 Match results and raw provider responses are **not** published. Results are used in a temporary copy
-to work out averages, then dropped. The files carry the credit line football-data.org asks for.
+to work out averages, then dropped. `SHOW_RESULTS` in `src/notadegen/record.py` would add final scores to
+`past.json` and `forecasts.csv`. The owner chose to keep it off on 2026-12-25,
+because football-data.org's terms don't clearly address republishing. The files carry the credit line football-data.org asks for.
 
 The page also gives a [verdict that stays valid however often you check it](sequential_verdict.md) on
 two questions fixed in advance. It pools code versions and appears from 100 matches.

@@ -7,11 +7,13 @@
 <link rel="stylesheet" href="style.css"></head>
 <body class="live" data-source="https://raw.githubusercontent.com/Sherap24/NotADegen/ledger/">
 <a class="skip" href="#season">Skip to the season chances</a>
-<header class="plain"><nav aria-label="Main"><b><a href="index.html">NotADegen</a></b><a href="fpl.html">FPL picks</a><a href="#season">Season</a><a href="#next">Next matches</a><a href="#record">Record</a></nav></header>
+<header class="plain"><nav aria-label="Main"><b><a href="index.html">NotADegen</a></b><a href="fpl.html">FPL picks</a><a href="#season">Season</a><a href="#next">Next matches</a><a href="#past">Past forecasts</a><a href="#record">Record</a></nav></header>
 <main>
 <section class="wrap first" id="season">
   <h1>The rest of the season, 10,000 times</h1>
   <p class="answer" id="lead" aria-live="polite">Loading the latest chances…</p>
+  <p class="late" id="late" role="status" hidden></p>
+  <div class="follow" id="follow" hidden><label for="mine">Your club</label><select id="mine"></select></div>
   <div class="sheets" role="group" aria-label="Sort by" id="sorts" hidden></div>
   <div class="scroll"><table id="clubs" hidden></table></div>
   <p class="fine" id="seasonNote"></p>
@@ -21,7 +23,15 @@
 <section class="wrap" id="next">
   <h2>Next matches</h2>
   <p class="under">Saved before kickoff, up to three days ahead. Bars show home, draw and away. Times are in your time zone.</p>
-  <ul id="matches"></ul>
+  <ul class="games" id="matches"></ul>
+</section>
+
+<section class="wrap" id="past" hidden>
+  <h2>Past forecasts</h2>
+  <p class="under" id="pastNote"></p>
+  <ul class="games" id="played"></ul>
+  <button id="more" hidden>Show all</button>
+  <p class="fine">Every match we forecast stays here, right or wrong. <a id="table" download="notadegen-forecasts.csv">Download them all as a spreadsheet (CSV)</a>, with every model and the time each forecast was saved.</p>
 </section>
 
 <section class="wrap" id="decides" hidden>
@@ -48,4 +58,4 @@
 <p>Every forecast is on <a href="https://github.com/Sherap24/NotADegen/tree/ledger">a public record</a> that GitHub signs and dates. <a href="https://github.com/Sherap24/NotADegen">The code and methods</a> are public too.</p>
 <p>Football data provided by the Football-Data.org API. Older results come from openfootball (CC0).</p></footer>
 <noscript><p class="wrap">This page needs JavaScript. The same record is on <a href="https://github.com/Sherap24/NotADegen/tree/ledger">GitHub</a>.</p></noscript>
-<script src="common.js"></script><script src="live.js"></script></body></html>
+<script src="common.js"></script><script src="record.js"></script><script src="live.js"></script></body></html>
