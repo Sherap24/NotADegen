@@ -10,9 +10,9 @@ build step: open `index.html`, or serve this folder.
   screen gives the exact chance that the visitor's percentages would outscore the model's over the
   same matches if the model's were right, so a small lead isn't read as skill. Splits stay in the
   visitor's browser. The Coventry match doesn't count, because the headline gives it away.
-- `live.html`, `live.js`: season chances, next matches and the running record. They read the public
+- `live.html`, `live.js`: season chances, next matches, which matches matter most and the running record. They read the public
   files on the `ledger` branch each time the page opens, so the page never needs new data copied in.
-  It is not online until the owner publishes it. Remove or update the dated Man City note when that
+  It is online at `/notadegen/live` on the portfolio. Remove or update the dated Man City note when that
   case is decided.
 - `fpl.html`, `fpl.js`: the FPL picks page ([how it updates](../docs/fpl_picks.md)). `common.js` holds
   what it shares with `live.html`.

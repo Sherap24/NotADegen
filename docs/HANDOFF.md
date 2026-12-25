@@ -6,15 +6,23 @@ are in the pre-release branch history of PR 1 (commits `418d999` and `396c062`).
 
 Scope: paper-only analytics. Nothing in the code places wagers, executes orders or ranks bets.
 
-## Match importance (2026-12-24, awaiting review)
+## Everything on the portfolio (2026-12-25)
+
+The owner asked for every finished feature on the live site. PRs 16 and 19 were merged with main in one branch;
+both daily extras (`fixtures.json`, `importance.json`) stay in the public job. The live page gained "Which
+matches matter most?", which stays hidden until `importance.json` exists. The portfolio copy is a separate pull
+request in the Website repository: it serves the data files from its own address and keeps October matches only.
+Results of the odds comparison stay out of both.
+
+## Match importance (2026-12-24)
 
 `src/notadegen/importance.py`, method and checks in [match_importance.md](match_importance.md). It swaps one
 result inside each simulated season and counts how often the title, top four or relegation changes. The cloud
 job writes `importance.json` on the `ledger` branch once a day. A failure never blocks forecasts. Swing size on
 2005/06 to 2022/23 was 1.07 [0.91, 1.21], where 1 is right. The two check seasons have been used once; don't
-tune on them. No page shows it yet. The code fingerprint is unchanged.
+tune on them. The live page shows the top five. The code fingerprint is unchanged.
 
-## FPL picks page (2026-12-25, awaiting review)
+## FPL picks page (2026-12-25)
 
 The owner asked for a button that opens the latest Fantasy Premier League picks, updated once a day.
 Method and daily steps: [fpl_picks.md](fpl_picks.md).
@@ -23,9 +31,8 @@ Method and daily steps: [fpl_picks.md](fpl_picks.md).
 - The public job adds `fixtures.json` once a day. A problem there never blocks match forecasts.
 - Players come from published reports, through `scripts/fpl_picks.py`, on the `fpl-picks` branch.
 - Forecast code, configs, ledger format and the code fingerprint are unchanged.
-- **Not checked yet:** `fixtures.json` made by the real job. The preview used results checked against
-  a second site's league table.
-- **Owner decisions:** whether picks are published every day, and where to host the page.
+- The real job made its first `fixtures.json` on 2026-12-25, covering all 20 clubs. The owner chose daily
+  picks, and hosting on the portfolio.
 
 ## Forecast testing and proof (2026-12-24)
 
