@@ -165,6 +165,40 @@ def test_season_chances_are_added_once_a_day(world):
     assert (world.out / "season.jsonl").read_text(encoding="utf-8").startswith(first)
 
 
+def test_importance_is_written_once_a_day_without_results(world):
+    at = KICKOFF - timedelta(hours=30)
+    assert world(at)["importance"] == "updated"
+    first = _read(world, "importance.json")
+    assert first["day"] == at.date().isoformat() and len(first["matches"]) == 10
+    m = first["matches"][0]
+    assert 0 <= m["decides"] <= 1 and set(m["home"]["title"]) == {"now", "win", "draw", "loss"}
+    assert m["home"]["title"]["win"] >= m["home"]["title"]["now"] >= m["home"]["title"]["loss"]
+    text = json.dumps(first)
+    assert not any(word in text for word in ("score", "fthg", "ftag", "points", "played"))
+    season = json.loads((world.out / "season.jsonl").read_text(encoding="utf-8"))
+    title = {c["club"]: c["title"] for c in season["clubs"]}
+    for m in first["matches"]:  # the same simulated seasons as the season chances
+        for side in ("home", "away"):
+            assert m[side]["title"]["now"] == pytest.approx(title[m[side]["club"]], abs=0.001)
+    assert world(at + timedelta(hours=1))["importance"] == "already made today"
+    st = world(KICKOFF + timedelta(hours=1), live=[pd.Timestamp(KICKOFF)])
+    assert "being played" in st["importance"] and _read(world, "importance.json") == first
+    world(KICKOFF + timedelta(hours=29), results=[pd.Timestamp(KICKOFF)])
+    assert all(pd.Timestamp(m["kickoff_utc"]) > pd.Timestamp(KICKOFF)
+               for m in _read(world, "importance.json")["matches"])
+
+
+def test_an_importance_fault_never_blocks_the_forecasts(world, monkeypatch):
+    def broken(*args, **kwargs):
+        raise RuntimeError("no luck")
+
+    monkeypatch.setattr("notadegen.public.importance", broken)
+    st = world(KICKOFF - timedelta(hours=30))
+    assert st["importance"] == "not updated: no luck"
+    assert st["season"] == "updated" and st["records"] == 5 * N_MODELS
+    assert (world.out / "README.md").exists() and not (world.out / "importance.json").exists()
+
+
 def test_league_table_must_agree_with_the_results():
     done = pd.DataFrame([("a", "b", 2.0, 0.0)],
                         columns=["home_team_id", "away_team_id", "fthg", "ftag"])
