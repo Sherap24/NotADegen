@@ -11,8 +11,8 @@ Two kinds of paper trade, at most one result per match each:
 * ``taker``: buy at Kalshi's listed price when fair value beats price plus fee by ``MARGIN``. The
   first window with such a gap counts, and the largest gap in it.
 * ``maker``: a day before kickoff, bid ``MARGIN`` below fair value on each outcome and leave
-  the bid. It counts as filled only if a later snapshot lists a price at or below the bid. Fills between
-  snapshots are missed. Several fills in one match are averaged.
+  the bid. It counts as filled only if a later snapshot lists a price at or below the bid. Fills
+  between snapshots are missed. Several fills in one match are averaged.
 
 Score: fair closing price divided by what was paid including the fee, minus 1. The verdict on each
 kind uses its first ``N_VERDICT`` scored matches and is read once.
