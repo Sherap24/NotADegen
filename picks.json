@@ -1,0 +1,313 @@
+{
+ "checked_at_utc": "2026-12-25T07:57:33+00:00",
+ "gameweek": 17,
+ "deadline_utc": "2026-12-26T11:00:00+00:00",
+ "buy": [
+  {
+   "name": "Igor Thiago",
+   "club": "Brentford FC",
+   "why": "Takes Brentford’s penalties. He has 6.27 expected goals but only 3 scored, so goals look overdue.",
+   "sources": [
+    0
+   ],
+   "position": "FWD",
+   "price": 7.9,
+   "risk": "One more booking means a ban."
+  },
+  {
+   "name": "Dango Ouattara",
+   "club": "Brentford FC",
+   "why": "39 points in his last five gameweeks, with 2 goals and 4 assists.",
+   "sources": [
+    0
+   ],
+   "position": "MID",
+   "price": 6.4,
+   "risk": "He may not keep up that pace."
+  },
+  {
+   "name": "Pedro Neto",
+   "club": "Chelsea FC",
+   "why": "Five assists in his last five gameweeks, and only about 5% of managers own him.",
+   "sources": [
+    0
+   ],
+   "position": "MID",
+   "price": 6.6,
+   "risk": "One more booking means a ban."
+  },
+  {
+   "name": "Morgan Rogers",
+   "club": "Chelsea FC",
+   "why": "6 goals and 2 assists, and he played every minute of the last five gameweeks.",
+   "sources": [
+    3,
+    8
+   ],
+   "position": "MID",
+   "price": 8.0,
+   "risk": "Costs a lot more than Neto for the same fixtures."
+  },
+  {
+   "name": "Gabriel",
+   "club": "Arsenal FC",
+   "why": "All four Scout Squad panellists picked him. He is a goal threat as well as a defender.",
+   "sources": [
+    1
+   ],
+   "position": "DEF",
+   "price": null,
+   "risk": "Arsenal haven’t kept a clean sheet since gameweek 10."
+  },
+  {
+   "name": "Martin Ødegaard",
+   "club": "Arsenal FC",
+   "why": "Started all 16 league matches and takes corners.",
+   "sources": [
+    0,
+    1
+   ],
+   "position": "MID",
+   "price": 6.8,
+   "risk": "Only 22 points in his last five."
+  },
+  {
+   "name": "Florian Wirtz",
+   "club": "Liverpool FC",
+   "why": "Three goals and four assists in seven gameweeks, and he creates the most chances.",
+   "sources": [
+    1
+   ],
+   "position": "MID",
+   "price": 8.1,
+   "risk": "His best fixture is not until gameweek 19, at home to Coventry."
+  },
+  {
+   "name": "Jérémy Jacquet",
+   "club": "Liverpool FC",
+   "why": "All four Scout Squad panellists picked him. Araújo’s ban should help him start.",
+   "sources": [
+    1,
+    5
+   ],
+   "position": "DEF",
+   "price": 5.3
+  },
+  {
+   "name": "Diego Gomez",
+   "club": "Brighton & Hove Albion FC",
+   "why": "33 points in his last four gameweeks, and cheap for a midfielder.",
+   "sources": [
+    1
+   ],
+   "position": "MID",
+   "price": 5.1,
+   "risk": "It is a short run of form."
+  }
+ ],
+ "captain": [
+  {
+   "name": "Bruno Fernandes",
+   "club": "Manchester United FC",
+   "why": "At home to Nottingham Forest. He has 3 goals and 2 assists in his last five.",
+   "sources": [
+    8,
+    6
+   ]
+  },
+  {
+   "name": "Igor Thiago",
+   "club": "Brentford FC",
+   "why": "Penalties, away to an Ipswich side that hasn’t kept a clean sheet.",
+   "sources": [
+    1,
+    8
+   ]
+  },
+  {
+   "name": "Erling Haaland",
+   "club": "Manchester City FC",
+   "why": "Six goals in his last five, though he has scored only once in ten matches against Newcastle.",
+   "sources": [
+    1,
+    8
+   ]
+  }
+ ],
+ "sell": [
+  {
+   "name": "Alexander Isak",
+   "club": "Liverpool FC",
+   "why": "Five league games without a goal, and he is often substituted.",
+   "sources": [
+    3,
+    4
+   ]
+  },
+  {
+   "name": "Oli McBurnie",
+   "club": "Hull City AFC",
+   "why": "Injured, and expected back around mid-January.",
+   "sources": [
+    2,
+    3
+   ]
+  }
+ ],
+ "wait": [
+  {
+   "name": "João Pedro",
+   "club": "Chelsea FC",
+   "why": "Only 28 minutes in the last five gameweeks. Wait until he starts.",
+   "sources": [
+    8,
+    6
+   ]
+  },
+  {
+   "name": "Cole Palmer",
+   "club": "Chelsea FC",
+   "why": "Wait until his fitness and minutes are clear. Keep him if you already own him.",
+   "sources": [
+    5
+   ]
+  },
+  {
+   "name": "Dominic Calvert-Lewin",
+   "club": "Leeds United FC",
+   "why": "8 of his 9 league goals came at home, and his next two matches are away.",
+   "sources": [
+    3
+   ]
+  }
+ ],
+ "news": [
+  {
+   "name": "Bukayo Saka",
+   "club": "Arsenal FC",
+   "why": "Injured. Listed as back around 2 January.",
+   "sources": [
+    2
+   ]
+  },
+  {
+   "name": "Reece James",
+   "club": "Chelsea FC",
+   "why": "Injured. Listed as back around 16 January.",
+   "sources": [
+    2
+   ]
+  },
+  {
+   "name": "Jorrel Hato",
+   "club": "Chelsea FC",
+   "why": "Injured. Listed as back around 16 January.",
+   "sources": [
+    2
+   ]
+  },
+  {
+   "name": "Virgil van Dijk",
+   "club": "Liverpool FC",
+   "why": "50% chance of playing in gameweek 17.",
+   "sources": [
+    2
+   ]
+  },
+  {
+   "name": "Ryan Gravenberch",
+   "club": "Liverpool FC",
+   "why": "25% chance of being available.",
+   "sources": [
+    2
+   ]
+  },
+  {
+   "name": "Hugo Ekitiké",
+   "club": "Liverpool FC",
+   "why": "Injured. Listed as back in February.",
+   "sources": [
+    2
+   ]
+  },
+  {
+   "name": "Anton Stach",
+   "club": "Leeds United FC",
+   "why": "25% chance of being available.",
+   "sources": [
+    2
+   ]
+  },
+  {
+   "name": "James Garner",
+   "club": "Everton FC",
+   "why": "Suspended for gameweek 17.",
+   "sources": [
+    2
+   ]
+  },
+  {
+   "name": "Yoane Wissa",
+   "club": "Newcastle United FC",
+   "why": "Suspended for gameweek 17.",
+   "sources": [
+    2
+   ]
+  },
+  {
+   "name": "Jean-Philippe Mateta",
+   "club": "Crystal Palace FC",
+   "why": "Injured. Listed as back around 16 January.",
+   "sources": [
+    2
+   ]
+  }
+ ],
+ "sources": [
+  {
+   "title": "Yahoo Sports: Gameweek 17 top transfers",
+   "url": "https://sports.yahoo.com/fantasy/articles/fpl-gw17-top-transfers-calvert-024251430.html",
+   "date": "2026-12-25"
+  },
+  {
+   "title": "Fantasy Football Scout: Gameweek 17 Scout Squad",
+   "url": "https://www.fantasyfootballscout.co.uk/2026/12/24/the-scout-squad-our-top-picks-for-fpl-gameweek-17-3",
+   "date": "2026-12-24"
+  },
+  {
+   "title": "Fantasy Football Scout: injuries and bans",
+   "url": "https://www.fantasyfootballscout.co.uk/fantasy-football-injuries",
+   "date": "2026-12-24"
+  },
+  {
+   "title": "AllAboutFPL: buy, avoid, sell and hold",
+   "url": "https://allaboutfpl.com/2026/12/fpl-gameweek-17-transfer-tips-players-to-buy-avoid-sell-hold/",
+   "date": "2026-12-22"
+  },
+  {
+   "title": "Fantasy Football Hub: Gameweek 17 guide",
+   "url": "https://www.fantasyfootballhub.co.uk/articles/fantasy-premier-league-ultimate-guide-fpl-tips",
+   "date": "2026-12-24"
+  },
+  {
+   "title": "FantasySixPack: Gameweek 17 transfers",
+   "url": "https://fantasysixpack.net/2026-27-fpl-gameweek-17-tips-transfers-strategy-chip-watch/",
+   "date": "2026-12-22"
+  },
+  {
+   "title": "Yahoo Sports: Gameweek 17 captains and team news",
+   "url": "https://sports.yahoo.com/fantasy/articles/fpl-gw17-tips-boxing-day-024508298.html",
+   "date": "2026-12-25"
+  },
+  {
+   "title": "FPL Copilot: projections and booking warnings",
+   "url": "https://fplcopilot.com/expected-points",
+   "date": "2026-12-25"
+  },
+  {
+   "title": "Attacking Football: Gameweek 17 projections",
+   "url": "https://www.attackingfootball.com/fpl-gameweek-17-expected-points-best-transfers-captaincy/",
+   "date": "2026-12-22"
+  }
+ ]
+}
