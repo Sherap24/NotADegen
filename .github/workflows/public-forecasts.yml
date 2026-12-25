@@ -4,24 +4,25 @@ name: public forecasts
 # Does nothing until the owner adds the FOOTBALL_DATA_ORG_API_KEY secret. See docs/public_ledger.md.
 on:
   schedule:
-    # Four tries an hour, because GitHub drops many scheduled runs: on 24 December 2026 one an hour
-    # gave a single run between 09:17 and 18:30 UTC. Extra runs record nothing twice.
+    # GitHub starts only a few of these a day. They restart the chain below if it ever stops. Extra
+    # runs record nothing twice.
     - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
 
 permissions: {}
-
-concurrency:
-  group: public-ledger
-  cancel-in-progress: false
 
 jobs:
   forecast:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    concurrency: # on this job only, so a run waiting to start the next one blocks nothing
+      group: public-ledger
+      cancel-in-progress: false
     permissions:
       contents: write # one signed commit on the ledger branch
+    outputs:
+      launched: ${{ steps.launch.outputs.on }}
     steps:
       - name: Check whether the owner has launched this
         id: launch
@@ -67,3 +68,33 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: uv run --no-sync python scripts/public_ledger.py publish
+
+  # Starts the next run after the wait timer of the `forecast-wait` environment (30 minutes, set by
+  # the owner). Waiting uses no runner. A failed forecast still gets a next run.
+  next:
+    needs: forecast
+    if: ${{ !cancelled() && needs.forecast.outputs.launched }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: forecast-wait
+      deployment: false
+    permissions:
+      actions: write # start this workflow again
+    steps:
+      - name: Start the next run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUNS: repos/${{ github.repository }}/actions
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          started=$(gh api "$RUNS/runs/$RUN_ID" --jq .created_at)
+          newest=$(gh api "$RUNS/workflows/public-forecasts.yml/runs?branch=main&per_page=1" --jq '.workflow_runs[0].id')
+          # Without the timer this job would start runs back to back.
+          if [ $(( $(date +%s) - $(date -d "$started" +%s) )) -lt 1200 ]; then
+            echo "::warning::The forecast-wait environment has no 30-minute wait timer. Not starting another run."
+          elif [ "$newest" != "$RUN_ID" ]; then
+            echo "A newer run exists and will start the next one."
+          else
+            gh api -X POST "$RUNS/workflows/public-forecasts.yml/dispatches" -f ref=main
+          fi
