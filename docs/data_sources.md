@@ -162,8 +162,10 @@ The M0 session's network policy allowed only package registries and GitHub. Requ
 - **[unverified]** Kalshi's EPL web page in early December 2026 showed a three-way result series
   `KXEPLGAME`; whether totals, BTTS or spreads exist, how far history goes, liquidity, fee formula
   and data terms all need checking in M4.
-- **Use:** never contacted directly. The optional [price recorder](prices.md) reads Kalshi's prices from
-  The Odds API, on the owner's PC only. It is paper-only and places no orders.
+- **Update 2026-12-25:** public market data was read for result, total goals and both teams to score
+  ([combos](combos.md)). The optional [price recorder](prices.md) never contacts Kalshi: it reads
+  Kalshi's prices from The Odds API, on the owner's PC only.
+- **Use:** read-only, for the owner's own decisions. No orders or stakes. Prices are never published.
 
 ## football-data.org
 

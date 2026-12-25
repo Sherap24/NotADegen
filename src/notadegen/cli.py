@@ -27,6 +27,8 @@ availability-outlook   upcoming fixtures: how reported absences could move each 
 availability-evaluate  score the availability scenario against resolved ledger forecasts
 apifootball-backfill   cache API-Football injury lists and player stats (free plan, resumable)
 
+combos             price combinations of soccer contracts: slate, prices, price, check, evidence
+
 Champions League live (v1.0): ``--competition CL`` on fetch-current, current-status,
 audit-current, collect and record-outcomes; scheduled-run covers ``--competitions PL,CL``
 (default), PL first, and a CL failure never stops the PL run.
@@ -980,6 +982,8 @@ def main(argv: list[str] | None = None) -> int:
         if func is cmd_prices_record:
             p.add_argument("--minutes", type=float, default=0, help="keep going this long")
         p.set_defaults(func=func)
+    from notadegen.combos_cli import add_parser as add_combos
+    add_combos(sub)
     args = ap.parse_args(argv)
     # one data folder for every component (e.g. the CL v2 domestic file), resolved once
     os.environ["NOTADEGEN_DATA_DIR"] = str(data_dir(args).resolve())
