@@ -42,7 +42,7 @@ No window has closed since the record started.
 
 ## Season chances
 
-`season.jsonl` holds one line a day with each club's simulated title, top-four and relegation chances. The method and its past accuracy are in `docs/season_simulator.md` on the main branch.
+`season.jsonl` holds one line a day with each club's simulated title, top-four and relegation chances. The method and its past accuracy are in `docs/season_simulator.md` on the main branch. `importance.json` ranks the next matches by how often their result alone changes the champion, the top four or the relegated clubs (`docs/match_importance.md`).
 
 `fixtures.json` rates each club's coming matches for the FPL picks page (`docs/fpl_picks.md`).
 
