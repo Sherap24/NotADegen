@@ -6,6 +6,19 @@ are in the pre-release branch history of PR 1 (commits `418d999` and `396c062`).
 
 Scope: paper-only analytics. Nothing in the code places wagers, executes orders or ranks bets.
 
+## Private price recorder (2026-12-25)
+
+The owner chose this after the edge research. Setup, rules and limits: [prices.md](prices.md).
+
+- `src/notadegen/prices.py` saves Kalshi and bookmaker prices from The Odds API at four times before each
+  match. `src/notadegen/paper_prices.py` scores paper trades against the close. It places no orders.
+- The rules (`paper_v1`) were fixed before any price was recorded. Don't change them once recording starts.
+- Prices stay in `data/prices/` on the owner's PC. Never commit, publish or paste them anywhere.
+- Models, configs, the ledger and the code fingerprint are unchanged.
+- **Not checked yet:** a real answer from The Odds API. This includes whether it lists Kalshi for the Premier
+  League and whether its Kalshi prices already include the fee.
+- **Owner action:** the setup steps in prices.md, starting with `prices-check`.
+
 ## Everything on the portfolio (2026-12-25)
 
 The owner asked for every finished feature on the live site. PRs 16 and 19 were merged with main in one branch;
