@@ -6,7 +6,15 @@ are in the pre-release branch history of PR 1 (commits `418d999` and `396c062`).
 
 Scope: paper-only analytics. Nothing in the code places wagers, executes orders or ranks bets.
 
-## Forecast testing and proof (2026-12-24, awaiting review)
+## Match importance (2026-12-24, awaiting review)
+
+`src/notadegen/importance.py`, method and checks in [match_importance.md](match_importance.md). It swaps one
+result inside each simulated season and counts how often the title, top four or relegation changes. The cloud
+job writes `importance.json` on the `ledger` branch once a day. A failure never blocks forecasts. Swing size on
+2005/06 to 2022/23 was 1.07 [0.91, 1.21], where 1 is right. The two check seasons have been used once; don't
+tune on them. No page shows it yet. The code fingerprint is unchanged.
+
+## Forecast testing and proof (2026-12-24)
 
 From the owner's research list. Forecast code, configs, ledger format and the code fingerprint are unchanged,
 so **merging does not restart live scoring**.
@@ -20,11 +28,10 @@ so **merging does not restart live scoring**.
   Then the owner should protect the `ledger-proofs` branch.
 - **Training across leagues:** tested, not worth adding. [cross_league.md](research/cross_league.md).
 - **Betting market benchmark:** the owner chose hand-downloaded football-data.co.uk files, with results kept
-  private: [odds_terms.md](research/odds_terms.md). Not run yet: it waits for the files.
+  private: [odds_terms.md](research/odds_terms.md). Run on 2026-12-25; the owner has the results.
 - **Date fault found:** 66 English results in the CL domestic file are dated a year early. The effect is
   0.0001 and no conclusion changes. [Correction](research/cl_domestic_strength.md). Fix it with the next CL
   model version.
-- **Match importance** is built on PR 14 and follows once that is merged.
 
 ## Milestone 4: season simulator and live page (2026-12-24, awaiting review)
 

@@ -13,6 +13,7 @@ standing in for head-to-head records and play-offs.
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from dataclasses import dataclass
 
 import numpy as np
@@ -60,10 +61,19 @@ def league_table(played: pd.DataFrame, team_ids: list[str],
     return out
 
 
+def order_key(points, diff, goals):
+    """One number per club that sorts by points, then goal difference, then goals."""
+    return points * 1e6 + diff * 1e3 + goals
+
+
+def tie_split(shape: tuple[int, ...], rng: np.random.Generator) -> np.ndarray:
+    return rng.random(shape) * 0.5
+
+
 def rank(points: np.ndarray, diff: np.ndarray, goals: np.ndarray,
          rng: np.random.Generator) -> np.ndarray:
     """Position (0 = first) of every club in every simulated season; arrays are (teams, sims)."""
-    key = points * 1e6 + diff * 1e3 + goals + rng.random(points.shape) * 0.5
+    key = order_key(points, diff, goals) + tie_split(points.shape, rng)
     return (-key).argsort(axis=0, kind="stable").argsort(axis=0, kind="stable")
 
 
@@ -88,11 +98,39 @@ def _draw_scores(lam_h: np.ndarray, lam_a: np.ndarray, rho: float,
     return x, y
 
 
+@dataclass
+class SimulatedSeasons:
+    """Every simulated season before ranking. ``kept`` holds, for the requested rows of
+    ``remaining``: home and away club index, both scores, and the scoring rates (or the score grid)
+    they were drawn from."""
+
+    team_ids: list[str]
+    points: np.ndarray  # these three are (teams, sims)
+    diff: np.ndarray
+    goals: np.ndarray
+    rho: float
+    kept: dict[int, tuple]
+    rng: np.random.Generator  # as left by the scores; the tie split comes next
+
+
 def simulate(model: ScoreModel, played: pd.DataFrame, remaining: pd.DataFrame, *,
              adjustments: dict[str, int] | None = None, strength_sd: float = STRENGTH_SD,
              n_sims: int = N_SIMS, seed: int = 20261224) -> SeasonForecast:
     """``played`` and ``remaining`` hold one season. The model must already be fitted on results
     known at the forecast time."""
+    s = play_out(model, played, remaining, adjustments=adjustments, strength_sd=strength_sd,
+                 n_sims=n_sims, seed=seed)
+    place = rank(s.points, s.diff, s.goals, s.rng)
+    positions = np.stack([np.bincount(p, minlength=len(place)) for p in place]) / n_sims
+    return SeasonForecast(s.team_ids, positions, s.points.mean(axis=1),
+                          np.percentile(s.points, [10, 90], axis=1).T)
+
+
+def play_out(model: ScoreModel, played: pd.DataFrame, remaining: pd.DataFrame, *,
+             adjustments: dict[str, int] | None = None, strength_sd: float = STRENGTH_SD,
+             n_sims: int = N_SIMS, seed: int = 20261224,
+             keep: Collection[int] = ()) -> SimulatedSeasons:
+    """The seasons behind ``simulate``. ``keep`` never changes the draws."""
     fixtures = pd.concat([played, remaining])
     team_ids = sorted(set(fixtures["home_team_id"]) | set(fixtures["away_team_id"]))
     n = len(team_ids)
@@ -102,6 +140,7 @@ def simulate(model: ScoreModel, played: pd.DataFrame, remaining: pd.DataFrame, *
     rng = np.random.default_rng(seed)
     start = league_table(played, team_ids, adjustments)
     pts, diff, goals = (np.repeat(start[:, [k]], n_sims, axis=1) for k in range(3))
+    rho, kept = 0.0, {}
     if len(remaining):
         blind = remaining.drop(columns=["fthg", "ftag"], errors="ignore")
         if isinstance(model, GoalModel):
@@ -114,10 +153,12 @@ def simulate(model: ScoreModel, played: pd.DataFrame, remaining: pd.DataFrame, *
                                              remaining["away_team_id"], strict=True)):
             h, a = idx[home], idx[away]
             if isinstance(model, GoalModel):
-                x, y = _draw_scores(lam_h[k] * np.exp(attack[h] - defence[a]),
-                                    lam_a[k] * np.exp(attack[a] - defence[h]), rho, rng)
+                source = (lam_h[k] * np.exp(attack[h] - defence[a]),
+                          lam_a[k] * np.exp(attack[a] - defence[h]))
+                x, y = _draw_scores(*source, rho, rng)
             else:
-                cell = rng.choice(grids[k].size, n_sims, p=grids[k].ravel())
+                source = grids[k]
+                cell = rng.choice(source.size, n_sims, p=source.ravel())
                 x, y = np.divmod(cell, MAX_GOALS + 1)
             pts[h] += 3 * (x > y) + (x == y)
             pts[a] += 3 * (y > x) + (x == y)
@@ -125,7 +166,6 @@ def simulate(model: ScoreModel, played: pd.DataFrame, remaining: pd.DataFrame, *
             diff[a] += y - x
             goals[h] += x
             goals[a] += y
-    place = rank(pts, diff, goals, rng)
-    positions = np.stack([np.bincount(p, minlength=n) for p in place]) / n_sims
-    return SeasonForecast(team_ids, positions, pts.mean(axis=1),
-                          np.percentile(pts, [10, 90], axis=1).T)
+            if k in keep:
+                kept[k] = (h, a, x, y, source)
+    return SimulatedSeasons(team_ids, pts, diff, goals, rho, kept, rng)
