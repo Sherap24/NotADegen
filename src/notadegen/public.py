@@ -8,6 +8,7 @@ What is published (the ``ledger`` branch of the repository):
 * ``upcoming.json``    the latest reference forecast for each match still to come.
 * ``season.jsonl``     one line a day: simulated title, top-four and relegation chances.
 * ``fixtures.json``    once a day: expected goals and clean-sheet chances in the coming matches.
+* ``importance.json``  once a day: how much each of the next matches decides.
 * ``README.md``        the same for people.
 
 Match results and raw provider responses are never published: results are read from the current
@@ -29,10 +30,12 @@ import pandas as pd
 from notadegen.evaluation.protocol import code_fingerprint
 from notadegen.evaluation.sequential import sequential_summary, verdict_lines
 from notadegen.fpl import fixture_ratings
+from notadegen.importance import OUTCOMES, importance, ranked
 from notadegen.ingest import football_data_org as fdo
 from notadegen.ledger import HORIZONS, Ledger, LedgerError
 from notadegen.matches import available_before
 from notadegen.models import build_model
+from notadegen.models.base import ScoreModel
 from notadegen.prospective import (
     Inputs,
     build_inputs,
@@ -49,9 +52,10 @@ from notadegen.timeutil import utc_now
 LEDGER_FILE = "forecasts.jsonl"
 SEASON_FILE = "season.jsonl"
 FIXTURES_FILE = "fixtures.json"
+IMPORTANCE_FILE = "importance.json"
 APPEND_ONLY = (LEDGER_FILE, SEASON_FILE)
 PUBLISHED = (LEDGER_FILE, SEASON_FILE, "scoreboard.json", "coverage.json", "upcoming.json",
-             FIXTURES_FILE, "README.md")
+             FIXTURES_FILE, IMPORTANCE_FILE, "README.md")
 # A forecast is recorded, then published. Fixtures closer than this are left out, so that a slow
 # upload cannot publish a forecast after kickoff.
 PUBLISH_MARGIN = timedelta(minutes=10)
@@ -59,6 +63,7 @@ PUBLISH_MARGIN = timedelta(minutes=10)
 # nearly double the size of the public file; the PC ledger still collects it.
 MODEL_VERSIONS = ("baseline_v1", "candidate_v3_draw", "candidate_v4_average")
 REFERENCE = ("dixon_coles", "baseline_v1")
+IMPORTANCE_DAYS = 10
 SCORES = ("logloss_1x2", "brier_1x2", "logloss_total", "logloss_btts")
 ATTRIBUTION = "Football data provided by the Football-Data.org API"
 
@@ -110,6 +115,10 @@ def public_run(data_dir: Path, out_dir: Path, *, fetch: bool = True,
         fixtures = fixtures_file(out_dir / FIXTURES_FILE, inputs)
     except Exception as exc:  # noqa: BLE001  an extra: no fault in it may stop the forecasts
         fixtures = f"not updated: {exc}"
+    try:
+        decides = importance_file(out_dir / IMPORTANCE_FILE, inputs)
+    except Exception as exc:  # noqa: BLE001  an extra: no fault in it may stop the forecasts
+        decides = f"not updated: {exc}"
     (out_dir / "README.md").write_text(readme(led, cover, board, inputs), encoding="utf-8",
                                        newline="\n")
     ok, message, head = led.verify()
@@ -117,7 +126,7 @@ def public_run(data_dir: Path, out_dir: Path, *, fetch: bool = True,
         raise LedgerError(f"ledger failed verification after the run: {message}")
     return {**summary, "head": head, "records": len(led.records()),
             "input_errors": inputs.errors, "missed": cover["totals"]["missed"],
-            "season": season, "fixtures": fixtures}
+            "season": season, "fixtures": fixtures, "importance": decides}
 
 
 def _write_json(path: Path, obj: dict) -> None:
@@ -144,6 +153,29 @@ def season_line(path: Path, inputs: Inputs, *, n_sims: int = N_SIMS) -> str:
     held = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
     if held and json.loads(held[-1])["day"] >= day:
         return "already made today"
+    model, rows, done, left, changes = _season_state(inputs)
+    f = simulate(model, done, left, adjustments=changes, n_sims=n_sims)
+    names = dict(zip(rows["home_team_id"], rows["home"], strict=True))
+    clubs = [{"club": names[t], "title": round(float(f.champion[i]), 4),
+              "top_four": round(float(f.top_four[i]), 4),
+              "relegated": round(float(f.relegated[i]), 4),
+              "points": [int(f.points_range[i, 0]), round(float(f.mean_points[i]), 1),
+                         int(f.points_range[i, 1])]} for i, t in enumerate(f.team_ids)]
+    line = {"day": day, "made_at_utc": pd.Timestamp(inputs.as_of).isoformat(),
+            "season": rows["season"].iloc[0],
+            "model": "@".join(REFERENCE), "strength_sd": STRENGTH_SD, "n_sims": n_sims,
+            "code": _code_hash("season.py"), "matches_left": len(left),
+            "points_changes": {names[t]: v for t, v in sorted(changes.items())},
+            "clubs": sorted(clubs, key=lambda c: (-c["points"][1], c["club"]))}
+    with path.open("a", encoding="utf-8", newline="\n") as fh:
+        fh.write(json.dumps(line, sort_keys=True, allow_nan=False) + "\n")
+    return "updated"
+
+
+def _season_state(inputs: Inputs) -> tuple[ScoreModel, pd.DataFrame, pd.DataFrame, pd.DataFrame,
+                                           dict[str, int]]:
+    """Fitted model, this season's matches (all, played, left) and points deductions. Raises while
+    a match is being played or settled."""
     if inputs.errors:
         raise ValueError("; ".join(inputs.errors))
     now = pd.Timestamp(inputs.as_of)
@@ -158,23 +190,48 @@ def season_line(path: Path, inputs: Inputs, *, n_sims: int = N_SIMS) -> str:
         raise ValueError(f"{int(open_now.sum())} matches are being played or settled")
     cfg = next(c for c in load_model_sets()[REFERENCE[1]]["models"] if c["model"] == REFERENCE[0])
     model = build_model(cfg).fit(train, now)
-    changes = points_changes(done, inputs.standings)
-    f = simulate(model, done, left, adjustments=changes, n_sims=n_sims)
-    names = dict(zip(rows["home_team_id"], rows["home"], strict=True))
+    return model, rows, done, left, points_changes(done, inputs.standings)
+
+
+def _code_hash(*files: str) -> str:
     code = hashlib.sha256(code_fingerprint().encode())
-    code.update((Path(__file__).parent / "season.py").read_bytes().replace(b"\r\n", b"\n"))
-    clubs = [{"club": names[t], "title": round(float(f.champion[i]), 4),
-              "top_four": round(float(f.top_four[i]), 4),
-              "relegated": round(float(f.relegated[i]), 4),
-              "points": [int(f.points_range[i, 0]), round(float(f.mean_points[i]), 1),
-                         int(f.points_range[i, 1])]} for i, t in enumerate(f.team_ids)]
-    line = {"day": day, "made_at_utc": now.isoformat(), "season": rows["season"].iloc[0],
-            "model": "@".join(REFERENCE), "strength_sd": STRENGTH_SD, "n_sims": n_sims,
-            "code": code.hexdigest()[:16], "matches_left": len(left),
-            "points_changes": {names[t]: v for t, v in sorted(changes.items())},
-            "clubs": sorted(clubs, key=lambda c: (-c["points"][1], c["club"]))}
-    with path.open("a", encoding="utf-8", newline="\n") as fh:
-        fh.write(json.dumps(line, sort_keys=True, allow_nan=False) + "\n")
+    for name in files:
+        code.update((Path(__file__).parent / name).read_bytes().replace(b"\r\n", b"\n"))
+    return code.hexdigest()[:16]
+
+
+def importance_file(path: Path, inputs: Inputs, *, n_sims: int = N_SIMS) -> str:
+    """Once a day, replace the list of how much each match of the next days decides
+    (docs/match_importance.md). After a failure the last good file stays, with its own date."""
+    day = inputs.as_of.date().isoformat()
+    if path.exists() and json.loads(path.read_text(encoding="utf-8")).get("day", "") >= day:
+        return "already made today"
+    model, rows, done, left, changes = _season_state(inputs)
+    now = pd.Timestamp(inputs.as_of)
+    due = left["kickoff_utc"].where(~left["status"].isin(["postponed", "cancelled", "suspended"]))
+    due = due.where(due > now)
+    # After a long break, take the first round that comes.
+    end = max(now + pd.Timedelta(days=IMPORTANCE_DAYS), due.min() + pd.Timedelta(days=3))
+    ids, found = importance(model, done, left, (due <= end).to_numpy().nonzero()[0].tolist(),
+                            adjustments=changes, n_sims=n_sims)
+    names = dict(zip(rows["home_team_id"], rows["home"], strict=True))
+
+    def club(m, i: int) -> dict:  # chances now, and with each result seen from this club's side
+        win, draw, loss = m.chances[i] if i == m.home else m.chances[i][::-1]
+        table = {"now": m.now[i], "win": win, "draw": draw, "loss": loss}
+        return {"club": names[ids[i]], **{o: {k: round(float(v[c]), 3) for k, v in table.items()}
+                                          for c, o in enumerate(OUTCOMES)}}
+
+    _write_json(path, {
+        "day": day, "made_at_utc": now.isoformat(), "season": rows["season"].iloc[0],
+        "model": "@".join(REFERENCE), "strength_sd": STRENGTH_SD, "n_sims": n_sims,
+        "code": _code_hash("season.py", "importance.py"),
+        "matches": [{"rank": place, "kickoff_utc": left["kickoff_utc"].iloc[m.fixture].isoformat(),
+                     "decides": round(m.decides, 3), "standard_error": round(m.standard_error, 4),
+                     **{f"decides_{o}": round(float(v), 3)
+                        for o, v in zip(OUTCOMES, m.decides_each, strict=True)},
+                     "home": club(m, m.home), "away": club(m, m.away)}
+                    for place, m in ranked(found)]})
     return "updated"
 
 
@@ -365,7 +422,9 @@ def readme(ledger: Ledger, cover: dict, board: dict, inputs: Inputs) -> str:
     lines += ["", "## Season chances", "",
               "`season.jsonl` holds one line a day with each club's simulated title, top-four and "
               "relegation chances. The method and its past accuracy are in "
-              "`docs/season_simulator.md` on the main branch.", "",
+              "`docs/season_simulator.md` on the main branch. `importance.json` ranks the next "
+              "matches by how often their result alone changes the champion, the top four or the "
+              "relegated clubs (`docs/match_importance.md`).", "",
               "`fixtures.json` rates each club's coming matches for the FPL picks page "
               "(`docs/fpl_picks.md`).", "",
               "## Check it yourself", "",

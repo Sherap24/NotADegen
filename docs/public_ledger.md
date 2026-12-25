@@ -33,6 +33,7 @@ of this season adds roughly 13 MB. Champions League forecasts are not included y
 | `forecasts.jsonl` | Forecasts and abstentions, with teams, kickoff, probabilities, model settings and input hashes |
 | `season.jsonl` | One line a day: each club's chances of the title, top four and relegation ([method](season_simulator.md)) |
 | `fixtures.json` | Expected goals and clean-sheet chances in the coming matches, once a day ([use](fpl_picks.md)) |
+| `importance.json` | Once a day: how much each match of the next days decides ([method](match_importance.md)) |
 | `upcoming.json` | The latest Dixon-Coles forecast for each match to come |
 | `scoreboard.json` | Average scores per model against the league-average model, by window and code version |
 | `coverage.json` | Every closed window that wasn't a full forecast, with the reason |
