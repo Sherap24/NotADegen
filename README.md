@@ -23,6 +23,17 @@ Dixon-Coles v1, latest forecast for each match.
 
 No forecast match has finished yet.
 
+## Verdict so far
+
+These intervals stay valid however often you look. The questions and settings were fixed on 2026-12-24, before any match here was scored.
+
+| Question | Matches used | Log loss difference | Verdict |
+| --- | --- | --- | --- |
+| Dixon-Coles v1 against the league average | 0 finished | shown from 100 matches | **too early to say** |
+| v4 average (trial) against Dixon-Coles v1 | 0 finished | shown from 100 matches | **too early to say** |
+
+"Ahead" means a lower average log loss over the matches so far, beyond what luck explains. It says nothing about future matches. "Too early to say" does not mean the models are equal. The chance that either row is ever wrong is at most 5%. Uses the T-24h window only and updates every 10 matches. Method: `docs/sequential_verdict.md` on the main branch.
+
 ## Coverage
 
 Every match has three windows: 72 to 24 hours, 24 to 3 hours, and the last 3 hours before kickoff. Missed windows are never filled in later.
@@ -32,6 +43,8 @@ No window has closed since the record started.
 ## Season chances
 
 `season.jsonl` holds one line a day with each club's simulated title, top-four and relegation chances. The method and its past accuracy are in `docs/season_simulator.md` on the main branch.
+
+`fixtures.json` rates each club's coming matches for the FPL picks page (`docs/fpl_picks.md`).
 
 ## Check it yourself
 

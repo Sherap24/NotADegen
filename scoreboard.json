@@ -1,3 +1,30 @@
 {
- "cohorts": []
+ "cohorts": [],
+ "sequential": {
+  "alpha_each": 0.025,
+  "comparisons": [
+   {
+    "comparison": "Dixon-Coles v1 against the league average",
+    "matches": 0,
+    "matches_used": 0,
+    "model": "dixon_coles@baseline_v1",
+    "reference": "naive@baseline_v1",
+    "verdict": "too early to say"
+   },
+   {
+    "comparison": "v4 average (trial) against Dixon-Coles v1",
+    "matches": 0,
+    "matches_used": 0,
+    "model": "average@candidate_v4_average",
+    "reference": "dixon_coles@baseline_v1",
+    "verdict": "too early to say"
+   }
+  ],
+  "declared": "2026-12-24",
+  "family_alpha": 0.05,
+  "horizon": "T-24h",
+  "min_matches": 100,
+  "score": "logloss_1x2",
+  "step": 10
+ }
 }
