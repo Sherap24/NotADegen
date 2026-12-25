@@ -29,6 +29,10 @@ Every match has three windows: 72 to 24 hours, 24 to 3 hours, and the last 3 hou
 
 No window has closed since the record started.
 
+## Season chances
+
+`season.jsonl` holds one line a day with each club's simulated title, top-four and relegation chances. The method and its past accuracy are in `docs/season_simulator.md` on the main branch.
+
 ## Check it yourself
 
 `forecasts.jsonl` is append-only and hash-chained. Each update is a commit that GitHub signed and dated. From a clone of the main branch, this checks the chain and that every forecast was published before its kickoff:

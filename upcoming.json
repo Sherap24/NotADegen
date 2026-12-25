@@ -1,0 +1,115 @@
+{
+ "matches": [
+  {
+   "away": "Leeds United FC",
+   "home": "Aston Villa FC",
+   "kickoff_utc": "2026-12-26T12:30:00+00:00",
+   "p": [
+    0.4366,
+    0.2775,
+    0.2859
+   ],
+   "recorded_at_utc": "2026-12-24T09:07:52.852822+00:00"
+  },
+  {
+   "away": "Sunderland AFC",
+   "home": "Everton FC",
+   "kickoff_utc": "2026-12-26T15:00:00+00:00",
+   "p": [
+    0.421,
+    0.3168,
+    0.2622
+   ],
+   "recorded_at_utc": "2026-12-24T09:07:52.859646+00:00"
+  },
+  {
+   "away": "Brighton & Hove Albion FC",
+   "home": "Fulham FC",
+   "kickoff_utc": "2026-12-26T15:00:00+00:00",
+   "p": [
+    0.2789,
+    0.2881,
+    0.4329
+   ],
+   "recorded_at_utc": "2026-12-24T09:07:52.866466+00:00"
+  },
+  {
+   "away": "Brentford FC",
+   "home": "Ipswich Town FC",
+   "kickoff_utc": "2026-12-26T15:00:00+00:00",
+   "p": [
+    0.169,
+    0.2124,
+    0.6186
+   ],
+   "recorded_at_utc": "2026-12-24T09:07:52.878015+00:00"
+  },
+  {
+   "away": "AFC Bournemouth",
+   "home": "Tottenham Hotspur FC",
+   "kickoff_utc": "2026-12-26T15:00:00+00:00",
+   "p": [
+    0.3778,
+    0.2764,
+    0.3458
+   ],
+   "recorded_at_utc": "2026-12-24T09:07:52.872224+00:00"
+  },
+  {
+   "away": "Liverpool FC",
+   "home": "Hull City AFC",
+   "kickoff_utc": "2026-12-26T17:30:00+00:00",
+   "p": [
+    0.372,
+    0.2944,
+    0.3336
+   ],
+   "recorded_at_utc": "2026-12-24T09:07:52.884194+00:00"
+  },
+  {
+   "away": "Manchester City FC",
+   "home": "Newcastle United FC",
+   "kickoff_utc": "2026-12-26T20:00:00+00:00",
+   "p": [
+    0.2846,
+    0.2526,
+    0.4628
+   ],
+   "recorded_at_utc": "2026-12-24T09:07:52.890372+00:00"
+  },
+  {
+   "away": "Chelsea FC",
+   "home": "Coventry City FC",
+   "kickoff_utc": "2026-12-27T14:00:00+00:00",
+   "p": [
+    0.2135,
+    0.2195,
+    0.567
+   ],
+   "recorded_at_utc": "2026-12-24T16:30:10.768050+00:00"
+  },
+  {
+   "away": "Nottingham Forest FC",
+   "home": "Manchester United FC",
+   "kickoff_utc": "2026-12-27T16:30:00+00:00",
+   "p": [
+    0.4243,
+    0.2693,
+    0.3064
+   ],
+   "recorded_at_utc": "2026-12-24T16:30:10.779163+00:00"
+  },
+  {
+   "away": "Arsenal FC",
+   "home": "Crystal Palace FC",
+   "kickoff_utc": "2026-12-27T19:00:00+00:00",
+   "p": [
+    0.1475,
+    0.2299,
+    0.6226
+   ],
+   "recorded_at_utc": "2026-12-24T22:01:03.426146+00:00"
+  }
+ ],
+ "model": "dixon_coles@baseline_v1"
+}
