@@ -1,11 +1,4 @@
 // Reads the public files on the `ledger` branch, so the page updates without being republished.
-const $ = id => document.getElementById(id), SRC = document.body.dataset.source;
-const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const SHORT = { 'Brighton & Hove Albion': 'Brighton', 'Tottenham Hotspur': 'Tottenham', 'Wolverhampton Wanderers': 'Wolves', 'Manchester United': 'Man United', 'Manchester City': 'Man City', 'Nottingham Forest': 'Nott’m Forest', 'Newcastle United': 'Newcastle', 'West Ham United': 'West Ham', 'Leeds United': 'Leeds', 'Hull City': 'Hull', 'Ipswich Town': 'Ipswich', 'Coventry City': 'Coventry' };
-const club = n => { const s = n.replace(/^AFC | A?FC$/g, ''); return SHORT[s] || s; };
-const pct = v => v === 0 ? '0%' : v < .01 ? '<1%' : v > .99 && v < 1 ? '>99%' : `${Math.round(v * 100)}%`;
-const day = (d, o = { day: 'numeric', month: 'long' }) => new Date(d).toLocaleDateString('en-GB', { timeZone: 'UTC', ...o });
-const get = async n => { const r = await fetch(SRC + n, { cache: 'no-cache' }); if (!r.ok) throw Error(`${n}: ${r.status}`); return r.text(); };
 const COLS = [['title', 'Champions', 'to win the title'], ['top_four', 'Top four', 'to finish in the top four'], ['relegated', 'Relegated', 'to go down']];
 let days = [], by = 'title';
 
@@ -45,7 +38,6 @@ function record(board, cover) {
   const t = cover.totals, all = Object.values(t).reduce((a, b) => a + b, 0);
   $('coverage').textContent = all ? `Each match should get a forecast in each of the three periods. So far ${t.forecast} of ${all} are complete and ${t.missed} were missed. Missed ones are never filled in later.` : '';
 }
-const part = (names, show, fail) => Promise.all(names.map(get)).then(show).catch(e => { console.error(e); fail(); });
 part(['season.jsonl'], ([t]) => { days = t.trim().split('\n').map(l => JSON.parse(l)); days = days.filter(d => d.season === days.at(-1).season); season(); }, () => { $('lead').textContent = 'The season chances can’t be loaded right now. Try again later.'; });
 part(['upcoming.json'], ([t]) => matches(JSON.parse(t)), () => { $('matches').innerHTML = '<li><p>The forecasts can’t be loaded right now. Try again later.</p></li>'; });
 part(['scoreboard.json', 'coverage.json'], ([a, b]) => record(JSON.parse(a), JSON.parse(b)), () => { $('recordNote').textContent = 'The scores can’t be loaded right now. Try again later.'; });

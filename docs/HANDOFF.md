@@ -6,6 +6,19 @@ are in the pre-release branch history of PR 1 (commits `418d999` and `396c062`).
 
 Scope: paper-only analytics. Nothing in the code places wagers, executes orders or ranks bets.
 
+## FPL picks page (2026-12-25, awaiting review)
+
+The owner asked for a button that opens the latest Fantasy Premier League picks, updated once a day.
+Method and daily steps: [fpl_picks.md](fpl_picks.md).
+
+- `site/fpl.html` opens from the front page and the live page. Shared page code moved to `site/common.js`.
+- The public job adds `fixtures.json` once a day. A problem there never blocks match forecasts.
+- Players come from published reports, through `scripts/fpl_picks.py`, on the `fpl-picks` branch.
+- Forecast code, configs, ledger format and the code fingerprint are unchanged.
+- **Not checked yet:** `fixtures.json` made by the real job. The preview used results checked against
+  a second site's league table.
+- **Owner decisions:** whether picks are published every day, and where to host the page.
+
 ## Forecast testing and proof (2026-12-24, awaiting review)
 
 From the owner's research list. Forecast code, configs, ledger format and the code fingerprint are unchanged,

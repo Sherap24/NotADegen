@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FPL picks: NotADegen</title>
+<meta name="description" content="Fantasy Premier League players to buy, sell and wait on, checked once a day against injuries, form and coming fixtures.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@700;800&family=Sofia+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head>
+<body class="live fpl" data-source="https://raw.githubusercontent.com/Sherap24/NotADegen/">
+<a class="skip" href="#buy">Skip to the picks</a>
+<header class="plain"><nav aria-label="Main"><b><a href="index.html">NotADegen</a></b><a href="#buy">Picks</a><a href="#news">Injuries</a><a href="#fixtures">Fixtures</a><a href="live.html">Live</a></nav></header>
+<main>
+<section class="wrap first" id="buy">
+  <h1>FPL picks</h1>
+  <p class="answer" id="lead" aria-live="polite">Loading the latest picks…</p>
+  <p class="under" id="when"></p>
+  <ul class="rows" id="buys"></ul>
+  <p class="fine" id="runNote"></p>
+</section>
+<section class="wrap" id="captains" hidden><h2>Captain</h2><ul class="rows"></ul></section>
+<section class="wrap" id="sells" hidden><h2>Sell</h2><ul class="rows"></ul></section>
+<section class="wrap" id="waits" hidden><h2>Wait</h2><ul class="rows"></ul></section>
+<section class="wrap" id="news" hidden><h2>Injuries and bans</h2><p class="under">Only players many managers own or might buy.</p><ul class="rows"></ul></section>
+<section class="wrap" id="fixtures">
+  <h2>Best fixtures</h2>
+  <p class="under" id="fixNote"></p>
+  <div class="sheets" role="group" aria-label="Sort by" id="sorts" hidden></div>
+  <div class="scroll"><table id="clubs" hidden></table></div>
+</section>
+<section class="wrap" id="how">
+  <h2>Where this comes from</h2>
+  <div class="cols"><p>Our match model rates the fixtures from past results alone. It doesn’t know about injuries or line-ups. Claude, an AI model, reads the published reports below once a day and chooses the players.</p>
+  <p>The picks are a judgement, not a tested player model, and nobody has scored them yet. Check prices and injuries in the FPL app before you confirm a transfer.</p></div>
+  <ol id="sources" class="fine"></ol>
+</section>
+</main>
+<footer class="wrap"><p>NotADegen is research on paper. It places no bets and gives no betting advice. It isn’t connected to the Premier League, Fantasy Premier League or any club.</p>
+<p><a href="https://github.com/Sherap24/NotADegen">The code and methods</a> are public.</p>
+<p>Football data provided by the Football-Data.org API. Older results come from openfootball (CC0).</p></footer>
+<noscript><p class="wrap">This page needs JavaScript.</p></noscript>
+<script src="common.js"></script><script src="fpl.js"></script></body></html>
