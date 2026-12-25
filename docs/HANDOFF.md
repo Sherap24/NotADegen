@@ -112,6 +112,18 @@ The defects are listed in [codex/audit.md](codex/audit.md).
   code. The real ledger verifies: 412 records, head `9426b720e458b6d1`, the same as in the matchweek 16
   check. The hourly task was registered again with `-WakeToRun`.
 
+## Play against the model (2026-12-24, awaiting review)
+
+- The front page's "Your turn" is now a percentage game: split 100% across home, draw and away, then
+  see the result, the model's percentages and both scores. It replaces picking a winner.
+- Scoring is the project's Brier score turned into points out of 100 (`site/game.js`, method in
+  [site/README.md](../site/README.md)). The end screen shows how much luck is involved.
+- Same matches as before, no new data, no server. Models, configs and the ledger are unchanged.
+- After merging, copy `index.html`, `app.js`, `game.js` and `style.css` changes to the portfolio by
+  hand, keeping its October-only data, absolute paths and self-hosted fonts.
+- Not built: guesses on upcoming matches. They need `upcoming.json` (PR 14) and a way to score without
+  publishing results, such as asking the visitor how the match finished.
+
 ## New look: front page and dashboard (2026-12-24)
 
 - New static page in `site/` (see site/README.md): real football photographs with deadpan captions,
