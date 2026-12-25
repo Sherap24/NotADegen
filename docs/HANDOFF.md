@@ -9,12 +9,13 @@ owner allows ranked combos that inform their own decisions.
 
 ## Agent workflow for combos (2026-12-25)
 
-- `/kalshi-combos` in Claude Code: an orchestrator, a price scout, a news researcher per match and an
-  independent reviewer. Code sets every number: `src/notadegen/combos.py`, method in [combos.md](combos.md).
+- `/kalshi-combos` in Claude Code: an orchestrator, a news researcher per match and an independent
+  reviewer. Code sets every number: `src/notadegen/combos.py`, method in [combos.md](combos.md).
 - Checked on past seasons: legs of one match must be priced together, not multiplied. **No edge over
   Kalshi is shown**, and no real Kalshi combo quote has been tested.
 - Forecast code, configs, ledger and the code fingerprint are unchanged.
-- Kalshi's API is blocked from the cloud environment. Until it is allowed, prices are pasted in by hand.
+- `src/notadegen/ingest/kalshi.py` reads Kalshi's public single-leg prices. First real run on 2026-12-25:
+  10 matches, 10 prices each. Combo quotes are still read by hand in Kalshi's combo builder.
 - **Next:** record every verdict and score it after the matches, before trusting any of them.
 
 ## Everything on the portfolio (2026-12-25)

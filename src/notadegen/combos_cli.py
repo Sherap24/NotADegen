@@ -1,15 +1,17 @@
-"""``notadegen combos``: slate, price, check and evidence (docs/combos.md)."""
+"""``notadegen combos``: slate, prices, price, check and evidence (docs/combos.md)."""
 
 from __future__ import annotations
 
 import json
 import urllib.request
+from collections import Counter
 from datetime import timedelta
 from pathlib import Path
 
 import pandas as pd
 
 from notadegen.combos import build_report, check_report
+from notadegen.ingest import kalshi
 from notadegen.research import EvidenceStore
 from notadegen.timeutil import utc_now
 
@@ -42,9 +44,26 @@ def _pct(x: float) -> str:
     return f"{100 * x:.1f}%"
 
 
-def markdown(report: dict, top: int = 15) -> str:
-    def name(r):
-        return " + ".join(f"{x['match']}: {x['leg']}" for x in r["legs"])
+def _name(legs: list[dict]) -> str:
+    by_match: dict[str, list[str]] = {}
+    for x in legs:
+        by_match.setdefault(x["match"], []).append(x["leg"].replace("_", " "))
+    return "; ".join(f"{match}: {' + '.join(names)}" for match, names in by_match.items())
+
+
+def shortlist(look_up: list[dict], per_match: int = 2, least: float = 0.10) -> list[dict]:
+    """The strongest links of each match, without long shots."""
+    seen: Counter = Counter()
+    out = []
+    for r in look_up:
+        match = r["legs"][0]["match"]
+        if r["anchored"] >= least and seen[match] < per_match:
+            seen[match] += 1
+            out.append(r)
+    return out
+
+
+def markdown(report: dict) -> str:
     lines = [f"Made {report['made_at_utc']}. Chances use Kalshi's own leg prices; the model column "
              "is our forecast alone.", ""]
     if report["combos"]:
@@ -52,15 +71,16 @@ def markdown(report: dict, top: int = 15) -> str:
                   "| --- | --- | --- | --- | --- | --- |"]
         for r in report["combos"]:
             cost = f"{100 * r['cost']:.1f}c" if "cost" in r else "no quote"
-            lines.append(f"| {name(r)} | {r['verdict']} | {cost} | {_pct(r['anchored'])} | "
-                         f"{_pct(r['cautious'])} | {_pct(r['model'])} |")
+            lines.append(f"| {_name(r['legs'])} | {r['verdict']} | {cost} | {_pct(r['anchored'])} "
+                         f"| {_pct(r['cautious'])} | {_pct(r['model'])} |")
         lines.append("")
     if report["look_up"]:
-        lines += ["Same-match pairs to look up, strongest link first:", "",
+        lines += ["Same-match pairs to look up, strongest link first. Long shots under 10% and "
+                  "further pairs are in the report file.", "",
                   "| Pair | Chance | If legs were unrelated | Pay at most |",
                   "| --- | --- | --- | --- |"]
-        lines += [f"| {name(r)} | {_pct(r['anchored'])} | {_pct(r['legs_multiplied'])} | "
-                  f"{100 * r['highest_price']:.0f}c |" for r in report["look_up"][:top]]
+        lines += [f"| {_name(r['legs'])} | {_pct(r['anchored'])} | {_pct(r['legs_multiplied'])} | "
+                  f"{100 * r['highest_price']:.0f}c |" for r in shortlist(report["look_up"])]
         lines.append("")
     lines += [f"- Not priced: {a['reason']}" for a in report["abstained"]]
     lines += [f"- Skipped {k}: {why}" for k, why in report["skipped_matches"].items()]
@@ -84,6 +104,12 @@ def cmd_combos(args) -> int:
         return 0
     slate_path = Path(args.slate)
     slate = json.loads(slate_path.read_text(encoding="utf-8"))
+    if args.step == "prices":
+        missing = kalshi.fill(slate, kalshi.leg_prices(), now.isoformat())
+        slate_path.write_text(json.dumps(slate, indent=1) + "\n", encoding="utf-8")
+        for m in slate["matches"]:
+            print(f"{m['id']}: {len(m['prices'])} prices")
+        return 1 if missing and len(missing) == len(slate["matches"]) else 0
     report_path = slate_path.with_name(slate_path.stem + "_report.json")
     if args.step == "price":
         report = build_report(slate, now)
@@ -113,7 +139,8 @@ def add_parser(sub) -> None:
     s = step.add_parser("slate", help="coming matches with our forecast and empty prices")
     s.add_argument("--days", type=float, default=3)
     s.add_argument("--out", default=None)
-    for name, text in (("price", "price and rank the combos in a filled-in slate"),
+    for name, text in (("prices", "fill in Kalshi's public single-leg prices (read-only)"),
+                       ("price", "price and rank the combos in a filled-in slate"),
                        ("check", "replay a report by simulation"),
                        ("evidence", "team news on file for each match")):
         step.add_parser(name, help=text).add_argument("--slate", required=True)

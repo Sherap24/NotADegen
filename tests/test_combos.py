@@ -157,3 +157,14 @@ def test_blank_slate_keeps_coming_matches_only():
     s = blank_slate({"made_at_utc": "x", "matches": [row(-1), row(5), row(99)]}, up, 3, NOW)
     assert len(s["matches"]) == 1 and s["matches"][0]["p_1x2"] == [0.5, 0.3, 0.2]
     assert build_report(s, NOW)["skipped_matches"] == {"A v B": "no leg prices"}
+
+
+def test_cautious_chance_uses_the_bids_and_equal_pairs_appear_once():
+    """Found by the review agent: a draw other than 0-0 was listed three times, a cent too high."""
+    prices = {"home": q(0.5), "draw": q(0.25), "away": q(0.25), "over_0.5": q(0.92),
+              "over_1.5": q(0.74), "btts_yes": q(0.53)}
+    s = slate(matches=[match(prices=prices)])
+    r = price_combo(legs("draw", "over_0.5"), prepare(s, NOW))
+    assert r["cautious"] == pytest.approx(0.24 - 0.09, abs=1e-3)
+    draws = [x for x in build_report(s, NOW)["look_up"] if x["legs"][0]["leg"] == "draw"]
+    assert len(draws) == 1

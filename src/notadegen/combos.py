@@ -166,13 +166,16 @@ def price_combo(legs: list[dict], matches: dict[str, dict], ask: float | None = 
             raise ComboError(f"{key}: these legs cannot all happen")
         model *= joint(m["model"], names)
         anchored *= both
-        low *= both
+        shrunk, bids = both, {}
         for leg in names:
             if leg not in m["prices"]:
                 raise ComboError(f"{key}: no price for {leg}")
             apart *= joint(m["anchored"], [leg])
             bid, top = _quote(leg, m["prices"][leg])
-            low *= bid / ((bid + top) / 2)  # every leg only as likely as its bid
+            shrunk *= bid / ((bid + top) / 2)
+            bids[leg] = bid
+        # Every leg only as likely as its bid: the lower of scaling the chance down and refitting.
+        low *= min(shrunk, joint(tilt(m["anchored"], bids), names)) if min(bids.values()) > 0 else 0
     out = {"legs": legs, "same_match": any(len(v) > 1 for v in by_match.values()),
            "model": model, "anchored": anchored, "cautious": low, "legs_multiplied": apart,
            "lift": anchored / apart, "highest_price": highest_price(low)}
@@ -222,14 +225,18 @@ def _time(text: str | None) -> datetime:
 
 
 def same_match_pairs(matches: dict[str, dict]) -> list[list[dict]]:
-    """Every pair of priced legs from one match that can both happen, neither implying the other."""
+    """Pairs of priced legs from one match that can both happen, neither implying the other. Pairs
+    that pay on exactly the same scores are listed once."""
     out = []
     for key, m in matches.items():
+        seen = set()
         if m.get("error"):
             continue
         for a, b in combinations(m["prices"], 2):
             x, y = leg_mask(a), leg_mask(b)
-            if (x & y).any() and (x & ~y).any() and (y & ~x).any():
+            same = (x & y).tobytes()
+            if (x & y).any() and (x & ~y).any() and (y & ~x).any() and same not in seen:
+                seen.add(same)
                 out.append([{"match": key, "leg": a}, {"match": key, "leg": b}])
     return out
 

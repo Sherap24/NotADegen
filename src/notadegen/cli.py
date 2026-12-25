@@ -27,7 +27,7 @@ availability-outlook   upcoming fixtures: how reported absences could move each 
 availability-evaluate  score the availability scenario against resolved ledger forecasts
 apifootball-backfill   cache API-Football injury lists and player stats (free plan, resumable)
 
-combos             price combinations of soccer contracts: slate, price, check, evidence
+combos             price combinations of soccer contracts: slate, prices, price, check, evidence
 
 Champions League live (v1.0): ``--competition CL`` on fetch-current, current-status,
 audit-current, collect and record-outcomes; scheduled-run covers ``--competitions PL,CL``

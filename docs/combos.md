@@ -8,7 +8,7 @@ for no automated orders. Nothing here places an order or suggests how much to ri
 | Part | Kind | Job |
 | --- | --- | --- |
 | `kalshi-combos` | Skill (orchestrator) | Runs the steps, briefs the agents, writes the answer |
-| `price-scout` | Agent | Copies single-leg prices into the slate |
+| `notadegen combos prices` | Code | Reads Kalshi's public single-leg prices: result, total goals, both teams to score |
 | `news-researcher` | Agent, one per match | Finds sourced team news and saves it to the evidence store |
 | `notadegen combos price` | Code | Every probability, fee, verdict and the ranking |
 | `combo-reviewer` | Agent | Starts fresh, replays the numbers, reads the news, can only reject or downgrade |
@@ -27,9 +27,10 @@ In Claude Code, open the repository and type `/kalshi-combos`. It uses that Clau
    the market decides how likely each leg is, and our grid only decides how legs of one match go together.
 3. Legs from one match are read off the grid together. Legs from different matches are multiplied, which
    assumes they are unrelated.
-4. The cautious chance takes every leg at its bid instead of the middle price.
+4. The cautious chance takes every leg at its bid instead of the middle price. It allows for the gap between
+   bid and ask, not for mistakes in our grid.
 5. Cost is the price plus Kalshi's general taker fee, 7% of price times (1 - price), rounded up on 100
-   contracts. Fees change: check the [official schedule](https://kalshi.com/fee-schedule).
+   contracts. On a few contracts rounding costs more, up to a cent each. Fees change: check the [official schedule](https://kalshi.com/fee-schedule).
 
 | Verdict | Meaning |
 | --- | --- |
@@ -67,13 +68,19 @@ In 2023/24 and 2024/25 the grid was less exact: over 2.5 with both teams scoring
 happened 48.6% of the time. Several pairs are off by a few points, which is as large as any edge to be
 expected.
 
+## First trial, 2026-12-25
+
+Real single-leg prices were read for 10 matches. The news and review agents ran on one, Aston Villa v Leeds.
+The reviewer found that some price limits were a cent too high and that one event was listed three times.
+Both are fixed. No combo quote was available, so no verdict on a real combo has been given.
+
 ## What we know about Kalshi's combos
 
 - A combo pays $1 or nothing, and its price comes from [a quote on request](https://help.kalshi.com/en/articles/13823820-combos).
-  There is no list of combo prices to scan, so the owner reads the quote in the combo builder.
-- Kalshi's [Premier League combo page](https://kalshi.com/combos/soccer/epl/moneyline) lists result, total,
-  spread, both teams to score, goalscorers, team totals, first-half and corner markets. Whether every pair
-  from one match can be combined is not confirmed.
+  This tool cannot ask for one without an account, so the owner reads the quote in the combo builder.
+- Read from the public API on 2026-12-25: Premier League result, total, both teams to score, spread, team
+  total, first-half and corner contracts can go into one combo, at least two legs, one from each group.
+  Goalscorers were not on that list. The three groups used here settle on 90 minutes plus stoppage time.
 - One [press analysis](https://www.gamblinginsider.com/news/185043/kalshi-parlay-bettors-lose-more-than-headline-numbers-show-money-betting-against-them-is-masking-it)
   of 14 to 27 July 2026 found combo buyers lost 35 cents per dollar, or 17 without World Cup final day.
 - A [study of 8.9 million settled combos](https://github.com/jsteng19/kalshi-combos-research) from April and
@@ -82,7 +89,7 @@ expected.
   with web search beat the betting market. That is why agents do not set probabilities here.
 - Kalshi's [developer agreement](https://kalshi-public-docs.s3.amazonaws.com/Kalshi-Developer-Agreement.pdf)
   limits its API to a member's own trading and forbids sharing the data. Prices stay in `data/`, which git
-  ignores. The Kalshi API has not been reached from this project yet.
+  ignores.
 
 ## Not covered
 
