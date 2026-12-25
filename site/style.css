@@ -86,3 +86,12 @@ footer{border-top:3px solid var(--ink);padding-block:32px 56px;font-size:16px;di
 #matches{list-style:none;margin:0;padding:0;border-top:3px solid var(--ink)}#matches li{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(220px,34%);gap:4px 28px;align-items:center;border-bottom:1px solid var(--line);padding:14px 0}
 #matches .t{font:700 clamp(28px,3vw,42px)/1 var(--tight)}#matches time{color:var(--soft)}#matches .view{padding:0}#matches .mix{margin-top:4px}
 @media(max-width:820px){.live nav a:nth-of-type(n+3){display:block}.live nav{gap:0 16px}.live nav b{flex:1 0 100%}.live .off{display:none}.live th,.live td{padding-right:8px}.live th:last-child,.live td:last-child{padding-right:0}.live tbody th{font-size:25px}.live thead th{font-size:15px}.live tbody th{white-space:normal}.live .sp{width:62px}.live .sp svg{width:58px;height:26px}#matches li{grid-template-columns:minmax(0,1fr) auto}#matches .view{grid-column:1/-1}}
+
+/* fpl.html, and the button that opens it */
+.go{display:inline-block;margin-top:26px;font:800 34px/1 var(--tight);text-decoration:none;color:var(--bg);background:var(--ink);border:1.5px solid var(--ink);padding:14px 24px}@media(hover:hover){.go:hover{color:var(--ink);background:var(--bg)}}
+.rows{list-style:none;margin:0;padding:0;border-top:3px solid var(--ink)}.fpl h2{margin-bottom:22px}.fpl h2:has(+.under){margin-bottom:0}
+.rows>li{display:grid;grid-template-columns:minmax(0,30%) minmax(0,1fr);gap:4px 32px;border-bottom:1px solid var(--line);padding:16px 0}.rows .t{font:700 clamp(28px,3vw,42px)/1 var(--tight)}
+.who,.risk{color:var(--soft)}.who{margin-top:4px}.risk{margin-top:2px}.refs{font-size:14px;white-space:nowrap}.refs a{padding:4px 3px}
+.run{list-style:none;display:flex;flex-wrap:wrap;gap:4px 22px;margin:10px 0 0;padding:0;font-size:16px}.run span{color:var(--soft)}.run b{margin-left:6px;font-variant-numeric:tabular-nums}
+.fpl td.list,.fpl th.list{padding-left:20px;white-space:normal;color:var(--soft);font-size:16px}#sources{padding-left:1.4em}
+@media(max-width:820px){.rows>li{grid-template-columns:minmax(0,1fr)}.fpl .list{display:none}}

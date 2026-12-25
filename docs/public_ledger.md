@@ -32,6 +32,7 @@ of this season adds roughly 13 MB. Champions League forecasts are not included y
 | --- | --- |
 | `forecasts.jsonl` | Forecasts and abstentions, with teams, kickoff, probabilities, model settings and input hashes |
 | `season.jsonl` | One line a day: each club's chances of the title, top four and relegation ([method](season_simulator.md)) |
+| `fixtures.json` | Expected goals and clean-sheet chances in the coming matches, once a day ([use](fpl_picks.md)) |
 | `upcoming.json` | The latest Dixon-Coles forecast for each match to come |
 | `scoreboard.json` | Average scores per model against the league-average model, by window and code version |
 | `coverage.json` | Every closed window that wasn't a full forecast, with the reason |
@@ -40,7 +41,11 @@ of this season adds roughly 13 MB. Champions League forecasts are not included y
 Match results and raw provider responses are **not** published. Results are used in a temporary copy
 to work out averages, then dropped. The files carry the credit line football-data.org asks for.
 
-Intervals appear only once a group covers eight weeks. Forecasts from different code versions are
+The page also gives a [verdict that stays valid however often you check it](sequential_verdict.md) on
+two questions fixed in advance. It pools code versions and appears from 100 matches.
+
+The scoreboard intervals appear only once a group covers eight weeks. They are ordinary ones, valid for a
+single look. Forecasts from different code versions are
 scored separately, so changing model or input code mid-season splits the sample.
 
 ## Checking it
@@ -59,9 +64,77 @@ GitHub sets that time, so a commit can't be backdated. Rewriting the branch woul
 commits new times, and their past forecasts would then show as late.
 
 **What it can't show:** if the newest records were deleted by rewriting the branch, the check alone
-wouldn't notice. The branch rule below prevents that. The check also doesn't prove that a forecast
+wouldn't notice. The branch rule below prevents that, and the [outside proofs](#outside-proof-of-time)
+can reveal it. The check also doesn't prove that a forecast
 came from the stated model; anyone can rebuild the history and models from this repository, but the
 current-season responses are not public.
+
+## Outside proof of time
+
+Status: **built, not yet seen running.** No real timestamp or attestation has been made so far.
+
+The check above trusts GitHub's clock and this repository's branch. Two more kinds of proof don't
+depend on the repository owner:
+
+| Proof | Made by | What it shows | Precision |
+| --- | --- | --- | --- |
+| [Attestation](https://github.com/actions/attest) | The forecast workflow, right after publishing new forecasts | That this workflow, on the main branch, vouched for this exact file, and when [Sigstore](https://www.sigstore.dev) logged it in its public log. You trust Sigstore and GitHub | Seconds |
+| [OpenTimestamps](https://opentimestamps.org) | `.github/workflows/public-proof.yml`, as soon as new forecasts are published | That the file existed before a certain Bitcoin block. You trust the Bitcoin chain, and no company | About two hours either way |
+
+`forecasts.jsonl` only grows, so a proof of one version covers every forecast in it. Forecasts made
+before this was added are covered too, but only from the time of the first proof.
+
+An OpenTimestamps proof starts as a promise from public calendar servers. **A promise isn't a proof.**
+The job turns it into a Bitcoin proof on a later run, usually some hours after. Forecasts made in the
+last hours before kickoff will therefore rarely have a Bitcoin proof from before kickoff. The
+attestation covers those.
+
+Proofs are stored on the `ledger-proofs` branch as `proofs/<lines>-<sha256>.ots`. The name says how
+many ledger lines are covered and gives their SHA-256.
+
+```bash
+python scripts/ledger_proof.py verify
+```
+
+Run it in a clone of this repository. It needs Python 3.12, git and the
+[GitHub CLI](https://cli.github.com), signed in to any account. For each match and window it gives the
+earliest proof of each kind and whether that is before kickoff:
+
+- **before kickoff**: proven. For Bitcoin, the block is more than two hours before kickoff.
+- **too close to say**: the block time is within two hours of kickoff.
+- **after kickoff**, **pending** or **none**: not proven by this kind. That doesn't make the forecast
+  late. It only means this proof can't show it was on time.
+
+It ends with an error if a stamped version no longer matches the ledger, which means that old records
+were changed or removed. It says "not checked" if a service couldn't be reached.
+
+The script asks a public block explorer for the block, then checks the proof and the block's proof of
+work itself. To avoid the explorer, use the
+[OpenTimestamps client](https://github.com/opentimestamps/opentimestamps-client) with your own Bitcoin
+node: save the first `<lines>` lines of the ledger to a file and run `ots verify -f FILE PROOF.ots`.
+To check one attestation by hand, use the file from a commit that added forecasts:
+
+```bash
+gh attestation verify forecasts.jsonl --repo Sherap24/NotADegen \
+  --signer-workflow Sherap24/NotADegen/.github/workflows/public-forecasts.yml \
+  --source-ref refs/heads/main
+```
+
+**What these can't show:** that a forecast is any good, that it came from the stated model, or that no
+other ledger was kept elsewhere. The owner could delete the `ledger-proofs` branch or an attestation.
+Copies made by others would still verify.
+
+**What is sent out:** calendar servers get only a hash, made from the file's SHA-256 and a random
+number. Sigstore's public log gets the file's name and SHA-256 and the workflow's identity. No account
+or payment is needed.
+
+**If it fails:** forecasts carry on. Attestation runs in its own job after publishing and can't fail the
+run. If the calendars are down, the next run tries again. No alert is sent, so look at the **public
+proof** runs now and then.
+
+**To turn it off:** disable the **public proof** workflow for OpenTimestamps. For attestations, delete
+the `attest` job from `public-forecasts.yml`. A branch rule on `ledger-proofs` like the one for
+`ledger` ([Launch](#launch), step 2) is a good idea once the branch exists.
 
 ## Alerts
 

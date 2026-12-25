@@ -7,6 +7,7 @@ What is published (the ``ledger`` branch of the repository):
 * ``coverage.json``    for every fixture and lead-time window: forecast, abstained or missed.
 * ``upcoming.json``    the latest reference forecast for each match still to come.
 * ``season.jsonl``     one line a day: simulated title, top-four and relegation chances.
+* ``fixtures.json``    once a day: expected goals and clean-sheet chances in the coming matches.
 * ``README.md``        the same for people.
 
 Match results and raw provider responses are never published: results are read from the current
@@ -26,6 +27,8 @@ from pathlib import Path
 import pandas as pd
 
 from notadegen.evaluation.protocol import code_fingerprint
+from notadegen.evaluation.sequential import sequential_summary, verdict_lines
+from notadegen.fpl import fixture_ratings
 from notadegen.ingest import football_data_org as fdo
 from notadegen.ledger import HORIZONS, Ledger, LedgerError
 from notadegen.matches import available_before
@@ -45,9 +48,10 @@ from notadegen.timeutil import utc_now
 
 LEDGER_FILE = "forecasts.jsonl"
 SEASON_FILE = "season.jsonl"
+FIXTURES_FILE = "fixtures.json"
 APPEND_ONLY = (LEDGER_FILE, SEASON_FILE)
 PUBLISHED = (LEDGER_FILE, SEASON_FILE, "scoreboard.json", "coverage.json", "upcoming.json",
-             "README.md")
+             FIXTURES_FILE, "README.md")
 # A forecast is recorded, then published. Fixtures closer than this are left out, so that a slow
 # upload cannot publish a forecast after kickoff.
 PUBLISH_MARGIN = timedelta(minutes=10)
@@ -102,6 +106,10 @@ def public_run(data_dir: Path, out_dir: Path, *, fetch: bool = True,
         season = season_line(out_dir / SEASON_FILE, inputs)
     except (ValueError, FloatingPointError) as exc:
         season = f"not updated: {exc}"
+    try:
+        fixtures = fixtures_file(out_dir / FIXTURES_FILE, inputs)
+    except Exception as exc:  # noqa: BLE001  an extra: no fault in it may stop the forecasts
+        fixtures = f"not updated: {exc}"
     (out_dir / "README.md").write_text(readme(led, cover, board, inputs), encoding="utf-8",
                                        newline="\n")
     ok, message, head = led.verify()
@@ -109,12 +117,24 @@ def public_run(data_dir: Path, out_dir: Path, *, fetch: bool = True,
         raise LedgerError(f"ledger failed verification after the run: {message}")
     return {**summary, "head": head, "records": len(led.records()),
             "input_errors": inputs.errors, "missed": cover["totals"]["missed"],
-            "season": season}
+            "season": season, "fixtures": fixtures}
 
 
 def _write_json(path: Path, obj: dict) -> None:
     path.write_text(json.dumps(obj, indent=1, sort_keys=True, allow_nan=False) + "\n",
                     encoding="utf-8", newline="\n")
+
+
+def fixtures_file(path: Path, inputs: Inputs) -> str:
+    """Once a day, replace the fixture ratings the FPL picks page reads. After a failure the last
+    good file stays, with its own date."""
+    day = inputs.as_of.date().isoformat()
+    if path.exists() and json.loads(path.read_text(encoding="utf-8")).get("day", "") >= day:
+        return "already made today"
+    cfg = next(c for c in load_model_sets()[REFERENCE[1]]["models"] if c["model"] == REFERENCE[0])
+    _write_json(path, {"day": day, "made_at_utc": inputs.as_of.isoformat(),
+                       "model": "@".join(REFERENCE), "matches": fixture_ratings(inputs, cfg)})
+    return "updated"
 
 
 # --- season chances -------------------------------------------------------------------------------
@@ -248,6 +268,11 @@ def scoreboard(ledger: Ledger, inputs: Inputs, *, n_boot: int = 500) -> dict:
         shutil.copyfile(ledger.path, copy.path)
         record_outcomes(copy, inputs)
         summary = prospective_summary(copy, n_boot=n_boot)
+        try:
+            sequential = sequential_summary(copy, inputs.frame, inputs.as_of)
+        except Exception as exc:  # noqa: BLE001  an extra: no fault in it may stop the forecasts
+            print(f"verdict not updated: {exc}")
+            sequential = None
     cohorts = []
     for c in summary["by_cohort"]:
         weeks = c["n_fixtures"] and _weeks(ledger, c)
@@ -264,7 +289,7 @@ def scoreboard(ledger: Ledger, inputs: Inputs, *, n_boot: int = 500) -> dict:
         cohorts.append({"horizon": c["horizon"], "policy": c["policy"],
                         "code_fingerprint": c["code_fingerprint"],
                         "matches": c["n_fixtures"], "models": models})
-    return {"cohorts": cohorts}
+    return {"cohorts": cohorts, "sequential": sequential}
 
 
 def _weeks(ledger: Ledger, cohort: dict) -> int:
@@ -324,6 +349,7 @@ def readme(ledger: Ledger, cover: dict, board: dict, inputs: Inputs) -> str:
                              f"{name} | {s['mean']:.3f} | {diff} |")
     else:
         lines.append("No forecast match has finished yet.")
+    lines += verdict_lines(board.get("sequential"))
     lines += ["", "## Coverage", "",
               "Every match has three windows: 72 to 24 hours, 24 to 3 hours, and the last 3 hours "
               "before kickoff. Missed windows are never filled in later.", ""]
@@ -340,6 +366,8 @@ def readme(ledger: Ledger, cover: dict, board: dict, inputs: Inputs) -> str:
               "`season.jsonl` holds one line a day with each club's simulated title, top-four and "
               "relegation chances. The method and its past accuracy are in "
               "`docs/season_simulator.md` on the main branch.", "",
+              "`fixtures.json` rates each club's coming matches for the FPL picks page "
+              "(`docs/fpl_picks.md`).", "",
               "## Check it yourself", "",
               "`forecasts.jsonl` is append-only and hash-chained. Each update is a commit that "
               "GitHub signed and dated. From a clone of the main branch, this checks the chain "
