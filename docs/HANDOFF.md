@@ -39,7 +39,7 @@ so **merging does not restart live scoring**.
   model version.
 - **Match importance** is built on PR 14 and follows once that is merged.
 
-## Milestone 4: season simulator and live page (2026-12-24, awaiting review)
+## Milestone 4: season simulator and live page (merged 2026-12-24)
 
 The owner chose this ahead of milestone 3. Method and scores: [season_simulator.md](season_simulator.md).
 
@@ -50,8 +50,9 @@ The owner chose this ahead of milestone 3. Method and scores: [season_simulator.
 - `site/live.html` reads the `ledger` branch directly, so it updates without copying.
 - **Merging starts publishing season chances** on the `ledger` branch. It does not put the page online.
 - Forecast code, configs and the ledger's code fingerprint are unchanged.
-- The public job is now scheduled four times an hour. At one an hour, GitHub ran it once in nine hours
-  on 24 December, which would miss many 3-hour windows. Check that the extra tries are enough.
+- **Schedule:** GitHub starts scheduled runs only about every five hours, even when asked for more. That
+  would miss many 3-hour windows. The job now starts itself again 30 minutes after each run
+  ([how](public_ledger.md)). **Owner action:** create the `forecast-wait` environment with a 30-minute wait timer.
 - Not checked yet: a season line from live data. The preview used October results (CC0).
 - **Owner decisions:** approve the design, and where to host the page (the portfolio is the plan).
 

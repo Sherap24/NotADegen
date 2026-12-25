@@ -1,15 +1,16 @@
 # Public forecast ledger
 
 Status: **live since 24 December 2026** on the [`ledger` branch](https://github.com/Sherap24/NotADegen/tree/ledger). [Launch](#launch) lists the
-setup steps, all done. Paper-only: no bets, prices, stakes or recommendations.
+setup steps. Paper-only: no bets, prices, stakes or recommendations.
 
 A GitHub Actions job records Premier League forecasts before kickoff and commits them to the
 `ledger` branch. It then scores the finished matches. It doesn't depend on anyone's PC.
 
 ## How a run works
 
-`.github/workflows/public-forecasts.yml` is scheduled four times an hour. GitHub drops many scheduled
-runs, so fewer than that happen. Each run does this:
+`.github/workflows/public-forecasts.yml` starts itself again 30 minutes after each run, using the wait
+timer of the `forecast-wait` environment. GitHub also starts a few scheduled runs a day, which restart
+the chain if it stops. Each run does this:
 
 1. Build the CC0 history, or restore it from the cache. The cache never holds football-data.org data.
 2. Copy the published ledger from the `ledger` branch. If the branch can't be read, the run stops. It
@@ -78,7 +79,7 @@ depend on the repository owner:
 | Proof | Made by | What it shows | Precision |
 | --- | --- | --- | --- |
 | [Attestation](https://github.com/actions/attest) | The forecast workflow, right after publishing new forecasts | That this workflow, on the main branch, vouched for this exact file, and when [Sigstore](https://www.sigstore.dev) logged it in its public log. You trust Sigstore and GitHub | Seconds |
-| [OpenTimestamps](https://opentimestamps.org) | `.github/workflows/public-proof.yml`, after each forecast run | That the file existed before a certain Bitcoin block. You trust the Bitcoin chain, and no company | About two hours either way |
+| [OpenTimestamps](https://opentimestamps.org) | `.github/workflows/public-proof.yml`, as soon as new forecasts are published | That the file existed before a certain Bitcoin block. You trust the Bitcoin chain, and no company | About two hours either way |
 
 `forecasts.jsonl` only grows, so a proof of one version covers every forecast in it. Forecasts made
 before this was added are covered too, but only from the time of the first proof.
@@ -158,7 +159,9 @@ Owner steps, in this order:
    and turn on **Restrict deletions** and **Block force pushes**.
 3. Add the key: **Settings → Secrets and variables → Actions → New repository secret**, named
    `FOOTBALL_DATA_ORG_API_KEY`.
-4. **Actions → public forecasts → Run workflow**, then check the new `ledger` branch.
+4. Set the wait: **Settings → Environments → New environment**, named `forecast-wait`. Turn on
+   **Wait timer**, enter `30` and save. Without it only the scheduled runs happen, every five hours or so.
+5. **Actions → public forecasts → Run workflow**, then check the new `ledger` branch.
 
 To stop, disable the workflow or delete the secret.
 
