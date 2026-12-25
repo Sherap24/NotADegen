@@ -5,7 +5,8 @@
 NotADegen forecasts Premier League and Champions League matches, tests the models on past
 seasons, and keeps a separate ledger of forecasts recorded before kickoff.
 
-It is paper-only research. It places no bets and gives no betting advice.
+It is research. It never places bets. A separate [combo tool](docs/combos.md) compares combination prices
+with their estimated chance, for the owner's own decisions. It has no proven edge.
 
 **Does it work?** On past seasons, the models predict home/draw/away better than a league-average
 baseline. They show no reliable skill on total goals or both teams to score. The live record is

@@ -4,7 +4,19 @@ Date: 2026-12-10. Released to `main` through [PR 1](https://github.com/Sherap24/
 after the owner's final validation and approval. Earlier handoffs (M1/M2, Sprint 2, Sprint 3)
 are in the pre-release branch history of PR 1 (commits `418d999` and `396c062`).
 
-Scope: paper-only analytics. Nothing in the code places wagers, executes orders or ranks bets.
+Scope: analytics. Nothing in the code places wagers, executes orders or sizes stakes. Since 2026-12-25 the
+owner allows ranked combos that inform their own decisions.
+
+## Agent workflow for combos (2026-12-25)
+
+- `/kalshi-combos` in Claude Code: an orchestrator, a news researcher per match and an independent
+  reviewer. Code sets every number: `src/notadegen/combos.py`, method in [combos.md](combos.md).
+- Checked on past seasons: legs of one match must be priced together, not multiplied. **No edge over
+  Kalshi is shown**, and no real Kalshi combo quote has been tested.
+- Forecast code, configs, ledger and the code fingerprint are unchanged.
+- `src/notadegen/ingest/kalshi.py` reads Kalshi's public single-leg prices. First real run on 2026-12-25:
+  10 matches, 10 prices each. Combo quotes are still read by hand in Kalshi's combo builder.
+- **Next:** record every verdict and score it after the matches, before trusting any of them.
 
 ## Everything on the portfolio (2026-12-25)
 
