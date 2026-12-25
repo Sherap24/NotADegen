@@ -5,14 +5,17 @@ What is published (the ``ledger`` branch of the repository):
 * ``forecasts.jsonl``  hash-chained forecasts and abstentions only, recorded before kickoff.
 * ``scoreboard.json``  average scores of the resolved forecasts, against the league-average model.
 * ``coverage.json``    for every fixture and lead-time window: forecast, abstained or missed.
-* ``upcoming.json``    the latest reference forecast for each match still to come.
+* ``upcoming.json``    the latest reference forecast for each match still to come, with its reasons.
+* ``past.json``        the last forecast for every match that has kicked off, right or wrong.
+* ``forecasts.csv``    every forecast by every model in one table, with the time it was recorded.
 * ``season.jsonl``     one line a day: simulated title, top-four and relegation chances.
 * ``fixtures.json``    once a day: expected goals and clean-sheet chances in the coming matches.
 * ``importance.json``  once a day: how much each of the next matches decides.
 * ``README.md``        the same for people.
 
-Match results and raw provider responses are never published: results are read from the current
-fetch, used to compute averages in a temporary copy, and dropped. See docs/public_ledger.md.
+Raw provider responses are never published. Results are read from the current fetch, used to compute
+averages in a temporary copy, and dropped, unless ``record.SHOW_RESULTS`` is on: then the final
+scores of forecast matches are published too. See docs/public_ledger.md.
 """
 
 from __future__ import annotations
@@ -45,6 +48,7 @@ from notadegen.prospective import (
     record_outcomes,
     upcoming,
 )
+from notadegen.record import describe, forecast_table, past_matches
 from notadegen.season import N_SIMS, STRENGTH_SD, league_table, simulate
 from notadegen.snapshots import SnapshotStore
 from notadegen.timeutil import utc_now
@@ -53,9 +57,11 @@ LEDGER_FILE = "forecasts.jsonl"
 SEASON_FILE = "season.jsonl"
 FIXTURES_FILE = "fixtures.json"
 IMPORTANCE_FILE = "importance.json"
+PAST_FILE = "past.json"
+TABLE_FILE = "forecasts.csv"
 APPEND_ONLY = (LEDGER_FILE, SEASON_FILE)
 PUBLISHED = (LEDGER_FILE, SEASON_FILE, "scoreboard.json", "coverage.json", "upcoming.json",
-             FIXTURES_FILE, IMPORTANCE_FILE, "README.md")
+             FIXTURES_FILE, IMPORTANCE_FILE, PAST_FILE, TABLE_FILE, "README.md")
 # A forecast is recorded, then published. Fixtures closer than this are left out, so that a slow
 # upload cannot publish a forecast after kickoff.
 PUBLISH_MARGIN = timedelta(minutes=10)
@@ -101,10 +107,17 @@ def public_run(data_dir: Path, out_dir: Path, *, fetch: bool = True,
     board = scoreboard(led, inputs)
     _write_json(out_dir / "coverage.json", cover)
     _write_json(out_dir / "scoreboard.json", board)
-    _write_json(out_dir / "upcoming.json", {"model": "@".join(REFERENCE), "matches": [
-        {"kickoff_utc": r["kickoff_utc"], "home": r["home"], "away": r["away"],
-         "p": [round(r["markets"][k], 4) for k in ("p_home", "p_draw", "p_away")],
-         "recorded_at_utc": r["recorded_at_utc"]} for r in latest_forecasts(led, inputs)]})
+    _write_json(out_dir / "upcoming.json", {"model": "@".join(REFERENCE),
+                                            "matches": upcoming_matches(led, inputs)})
+    try:
+        records = led.records()
+        _write_json(out_dir / PAST_FILE, {"model": "@".join(REFERENCE),
+                                          "matches": past_matches(records, inputs, REFERENCE)})
+        (out_dir / TABLE_FILE).write_text(forecast_table(records, inputs), encoding="utf-8",
+                                          newline="\n")
+        record = "updated"
+    except Exception as exc:  # noqa: BLE001  an extra: no fault in it may stop the forecasts
+        record = f"not updated: {exc}"
     # The match forecasts are the record that matters, so a season problem never blocks them. The
     # reason is printed, and the watch job reports a day without season chances.
     try:
@@ -126,7 +139,8 @@ def public_run(data_dir: Path, out_dir: Path, *, fetch: bool = True,
         raise LedgerError(f"ledger failed verification after the run: {message}")
     return {**summary, "head": head, "records": len(led.records()),
             "input_errors": inputs.errors, "missed": cover["totals"]["missed"],
-            "season": season, "fixtures": fixtures, "importance": decides}
+            "season": season, "fixtures": fixtures, "importance": decides,
+            "record": record}
 
 
 def _write_json(path: Path, obj: dict) -> None:
@@ -371,6 +385,14 @@ def latest_forecasts(ledger: Ledger, inputs: Inputs) -> list[dict]:
     return sorted(latest.values(), key=lambda r: (r["kickoff_utc"], r["home"]))
 
 
+def upcoming_matches(ledger: Ledger, inputs: Inputs) -> list[dict]:
+    """The latest forecast for each match to come, with every earlier one for the same kickoff."""
+    records = [r for r in ledger.records() if r["kind"] == "forecast" and not r["abstained"]]
+    return [describe([r for r in records if (r["fixture_id"], r["kickoff_utc"])
+                      == (last["fixture_id"], last["kickoff_utc"])], REFERENCE)
+            for last in latest_forecasts(ledger, inputs)]
+
+
 def readme(ledger: Ledger, cover: dict, board: dict, inputs: Inputs) -> str:
     latest = latest_forecasts(ledger, inputs)
     lines = ["# NotADegen public forecast record", "",
@@ -427,6 +449,10 @@ def readme(ledger: Ledger, cover: dict, board: dict, inputs: Inputs) -> str:
               "relegated clubs (`docs/match_importance.md`).", "",
               "`fixtures.json` rates each club's coming matches for the FPL picks page "
               "(`docs/fpl_picks.md`).", "",
+              "## Every forecast", "",
+              "`forecasts.csv` opens in any spreadsheet. It has every forecast by every model, the "
+              "time each was recorded and the hash of its line in `forecasts.jsonl`. `past.json` "
+              "has the last forecast for each match that has kicked off. None is ever removed.", "",
               "## Check it yourself", "",
               "`forecasts.jsonl` is append-only and hash-chained. Each update is a commit that "
               "GitHub signed and dated. From a clone of the main branch, this checks the chain "

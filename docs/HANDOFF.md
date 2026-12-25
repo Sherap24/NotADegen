@@ -6,6 +6,20 @@ are in the pre-release branch history of PR 1 (commits `418d999` and `396c062`).
 
 Scope: paper-only analytics. Nothing in the code places wagers, executes orders or ranks bets.
 
+## What users of similar products ask for (2026-12-25)
+
+The owner asked for research on competitors and their bad reviews, and for the free fixes. Findings and sources:
+[similar_products_2026-12.md](research/similar_products_2026-12.md).
+
+- **Live page:** past forecasts stay listed, each match says why, visitors can follow one club, every forecast can
+  be downloaded, and a warning shows when the season chances are over 36 hours old.
+- **Public job:** `src/notadegen/record.py` adds `past.json` and `forecasts.csv` and gives `upcoming.json` its reasons.
+  They come from the ledger; nothing is forecast again. A fault in the two new files never blocks forecasts.
+- **Owner decision:** showing final scores (`SHOW_RESULTS`, off). See [public_ledger.md](public_ledger.md).
+- Forecast code, configs, ledger format and the code fingerprint are unchanged.
+- **Still to do:** the portfolio serves its own copy, so it needs a separate pull request that also serves the two
+  new files.
+
 ## Everything on the portfolio (2026-12-25)
 
 The owner asked for every finished feature on the live site. PRs 16 and 19 were merged with main in one branch;
