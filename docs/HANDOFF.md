@@ -6,6 +6,26 @@ are in the pre-release branch history of PR 1 (commits `418d999` and `396c062`).
 
 Scope: paper-only analytics. Nothing in the code places wagers, executes orders or ranks bets.
 
+## Forecast testing and proof (2026-12-24, awaiting review)
+
+From the owner's research list. Forecast code, configs, ledger format and the code fingerprint are unchanged,
+so **merging does not restart live scoring**.
+
+- **Verdict valid at every look:** [sequential_verdict.md](sequential_verdict.md). Two questions and all
+  settings were fixed before any public forecast was scored; do not change them. It never promotes or
+  retires v4. Expect "too early to say" for about a season on Dixon-Coles vs the league average, and for
+  years on v4. At season rollover, check that past kickoff times still match.
+- **Outside proof of time:** [public_ledger.md](public_ledger.md#outside-proof-of-time). Built, not yet seen
+  running. After merging, confirm the first attestation, the first stamp and its Bitcoin upgrade a day later.
+  Then the owner should protect the `ledger-proofs` branch.
+- **Training across leagues:** tested, not worth adding. [cross_league.md](research/cross_league.md).
+- **Betting market benchmark:** the owner chose hand-downloaded football-data.co.uk files, with results kept
+  private: [odds_terms.md](research/odds_terms.md). Not run yet: it waits for the files.
+- **Date fault found:** 66 English results in the CL domestic file are dated a year early. The effect is
+  0.0001 and no conclusion changes. [Correction](research/cl_domestic_strength.md). Fix it with the next CL
+  model version.
+- **Match importance** is built on PR 14 and follows once that is merged.
+
 ## Milestone 4: season simulator and live page (2026-12-24, awaiting review)
 
 The owner chose this ahead of milestone 3. Method and scores: [season_simulator.md](season_simulator.md).

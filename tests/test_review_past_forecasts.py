@@ -45,15 +45,17 @@ def _preds(n: int, weeks: int, model="poisson", seed=0) -> pd.DataFrame:
 
 def test_market_probs_devig_and_pinnacle_first(rv, tmp_path):
     ms = pd.DataFrame({
-        "fixture_id": ["a", "b"],
-        "odds_1x2_close_pinnacle_home": [2.0, None], "odds_1x2_close_pinnacle_draw": [3.5, None],
-        "odds_1x2_close_pinnacle_away": [4.0, None],
-        "odds_1x2_close_avg_home": [1.9, 2.5], "odds_1x2_close_avg_draw": [3.4, 3.2],
-        "odds_1x2_close_avg_away": [3.8, 2.9]})
+        "fixture_id": ["a", "b", "c"], "match_date": ["2025-05-25", "2025-05-25", "2025-08-15"],
+        "odds_1x2_close_pinnacle_home": [2.0, None, 2.0],
+        "odds_1x2_close_pinnacle_draw": [3.5, None, 3.5],
+        "odds_1x2_close_pinnacle_away": [4.0, None, 4.0],
+        "odds_1x2_close_avg_home": [1.9, 2.5, 1.9], "odds_1x2_close_avg_draw": [3.4, 3.2, 3.4],
+        "odds_1x2_close_avg_away": [3.8, 2.9, 3.8]})
     path = tmp_path / "ms.csv"
     ms.to_csv(path, index=False)
     m = rv.market_probs(path).set_index("fixture_id")
     assert m.loc["a", "mkt_book"] == "pinnacle" and m.loc["b", "mkt_book"] == "avg"
+    assert m.loc["c", "mkt_book"] == "avg"  # the source calls its Pinnacle odds unreliable by then
     np.testing.assert_allclose(m[["mkt_home", "mkt_draw", "mkt_away"]].sum(axis=1), 1.0)
     assert m.loc["a", "mkt_overround"] == pytest.approx(1 / 2 + 1 / 3.5 + 1 / 4)
 

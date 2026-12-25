@@ -22,6 +22,7 @@ third-party data.
 | packaging | (lock) | Apache-2.0 OR BSD-2-Clause | dev, transitive |
 | pygments | (lock) | BSD-2-Clause | dev, transitive |
 | colorama | (lock) | BSD | dev, transitive (Windows) |
+| opentimestamps-client | 0.8.0 | LGPL-3.0-or-later | not a dependency: run unmodified, in its own environment, by the [public proof](public_ledger.md#outside-proof-of-time) workflow only. Its library opentimestamps and python-bitcoinlib are also LGPL. Pins are in `.github/ots-requirements.txt` |
 
 Licences of the M0 packages were checked against PyPI metadata on 2026-12-09. The M1 additions
 are listed from the projects' well-known licences; PyPI was unreachable from the M1 session, so
@@ -47,7 +48,7 @@ but is not a dependency.
 | football-data.org API | Free registered tier, 10 requests/min. Terms read 2026-12-24: credit line required, one application per key, keys not in open-source code. Republishing is not clearly addressed | Raw responses and results are never redistributed. The [public ledger](public_ledger.md) shows fixtures and kickoff times beside our forecasts, with the credit line. The owner accepted this on 2026-12-24 |
 | football-data.co.uk (manual CSVs) | Free for private individuals; automated (bot, scraper, AI) collection for commercial or data-training products excluded | Never downloaded by this project. `import-match-stats` reads only files the owner saved by hand; the derived store is under `data/` (git-ignored), research-only, never a model input, never republished |
 | StatsBomb open data | User agreement: research use with attribution; no redistribution | Not used in v1.0 |
-| Kalshi and any betting or exchange data | Not used | Out of scope: paper-only project |
+| Kalshi and any betting or exchange data | Terms checked 2026-12-24: [odds_terms.md](research/odds_terms.md). Kalshi's restrict storing and sharing its data without permission | Not used |
 | premierleague.com (injury news page) | Website terms: private and personal use; no database built from its material; no commercial use (read 2026-12-16) | Read by a person to find club statements; never scraped; items cite the club's page |
 | Fantasy Premier League API and FPL-derived archives (e.g. vaastav/Fantasy-Premier-League) | FPL terms 28(d) forbid automated extraction; 29 reserves "any Game data" to the Premier League (read 2026-12-16). The archive's MIT licence covers its code only | Not used |
 | API-Football (api-sports.io) | Free plan 100 requests/day; no resale; publication needs rights-holder permission (read 2026-12-16) | Not used yet; candidate for an availability backtest on the owner's decision. Data would stay local and unpublished |

@@ -1,0 +1,89 @@
+name: public proof
+
+# Timestamps each new version of the public ledger with OpenTimestamps, and stores the proofs on the
+# `ledger-proofs` branch. Separate from the forecasts: a failure here cannot stop or delay them.
+# See docs/public_ledger.md.
+on:
+  # Runs this file from main, takes nothing from the finished run, and checks out only main.
+  workflow_run:
+    workflows: [public forecasts]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: public-proof
+  cancel-in-progress: false
+
+jobs:
+  # Runs the OpenTimestamps client, so it cannot write to the repository and sees no secret.
+  stamp:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      stamped: ${{ steps.stamp.outputs.stamped }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Find what needs a stamp
+        id: prepare
+        run: python3 scripts/ledger_proof.py prepare
+      - name: Install the OpenTimestamps client in its own environment
+        if: steps.prepare.outputs.work
+        run: |
+          pipx install uv==0.11.32
+          uv venv --python 3.12 build/ots-env
+          uv pip install --python build/ots-env --require-hashes --only-binary :all: \
+            -r .github/ots-requirements.txt
+      # A calendar outage is a warning, not a failure: the next run tries again.
+      - name: Stamp and upgrade
+        id: stamp
+        if: steps.prepare.outputs.work
+        run: |
+          ots="$PWD/build/ots-env/bin/ots"
+          cd build/ledger_proof
+          shopt -s nullglob
+          for f in new/*; do
+            if timeout 120 "$ots" --no-cache stamp -m 2 --timeout 30 "$f"; then mv "$f.ots" out/
+            else echo "::warning::No timestamp made; the next run tries again."; fi
+          done
+          SECONDS=0
+          for f in pending/*.ots; do
+            if [ "$SECONDS" -gt 300 ]; then break; fi
+            if timeout 60 "$ots" --no-cache upgrade "$f"; then mv "$f" out/; fi
+          done
+          files=(out/*.ots)
+          if [ "${#files[@]}" -gt 0 ]; then echo "stamped=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/upload-artifact@v7
+        if: steps.stamp.outputs.stamped
+        with:
+          name: proofs
+          path: build/ledger_proof/out
+          retention-days: 1
+
+  # Can write to the repository, so it runs only this repository's code and Python's own library.
+  store:
+    needs: stamp
+    if: needs.stamp.outputs.stamped
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # one signed commit on the ledger-proofs branch
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: proofs
+          path: build/ledger_proof/out
+      - name: Check the proofs and commit them
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/ledger_proof.py commit

@@ -259,3 +259,20 @@ same way on test but is smaller, and its interval includes zero. elo_global is n
 better than Poisson on test. It is the only CL model whose total-goals log loss beats naive with
 an interval excluding zero on test. CL v2 is used alongside CL v1 (not instead of it) in the
 prospective ledger, so live results can settle the question.
+
+## Correction, 2026-12-24: 66 English results dated a year early
+
+The pinned source dates the 66 Premier League matches of the 2019/20 restart in June and July 2019 instead
+of 2020. The Premier League build corrects this. `domestic_matches.csv` did not, so `elo_global` saw those
+results about a year too soon in its 2019/20 backtest. That is a leak.
+
+Rerun with corrected dates, same frozen settings, 1X2 log loss:
+
+| Split | As published | Corrected | Corrected minus published |
+| --- | --- | --- | --- |
+| Development, 1,104 matches | 0.9168 | 0.9169 | +0.0001 [-0.0004, +0.0006] |
+| Validation, 248 matches | 0.8902 | 0.8903 | +0.0001 [+0.0000, +0.0002] |
+
+The gain over `elo_cl` is the same to within 0.0001 on both splits, so no conclusion changes. The settings
+were not chosen again, and the test split was not rerun. The file and the frozen model are left as they are:
+fixing them changes the pinned file hash and the CL code fingerprint, which is the owner's decision.

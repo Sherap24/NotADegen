@@ -11,17 +11,19 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: public-ledger
-  cancel-in-progress: false
-
 jobs:
   forecast:
     if: github.ref == 'refs/heads/main'
+    # On this job only, so that a slow attestation never holds up the next forecast run.
+    concurrency:
+      group: public-ledger
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
       contents: write # one signed commit on the ledger branch
+    outputs:
+      ledger_sha256: ${{ steps.changed.outputs.sha256 }}
     steps:
       - name: Check whether the owner has launched this
         id: launch
@@ -67,3 +69,33 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: uv run --no-sync python scripts/public_ledger.py publish
+      # After publishing, and unable to fail the job. Empty if no forecast was added.
+      - name: Note the hash of a changed ledger
+        id: changed
+        if: steps.launch.outputs.on
+        continue-on-error: true
+        working-directory: build/public_ledger
+        run: |
+          parent=$(cat .parent)
+          if [ -z "$parent" ] || ! git show "$parent:forecasts.jsonl" | cmp -s - forecasts.jsonl; then
+            sha=$(sha256sum forecasts.jsonl | cut -d ' ' -f 1)
+            echo "sha256=$sha" >> "$GITHUB_OUTPUT"
+          fi
+
+  # Has Sigstore sign and log the hash as made by this workflow. A job of its own: it gets no secret
+  # and no write access to the code, and forecasts are already published when it starts.
+  attest:
+    needs: forecast
+    if: needs.forecast.outputs.ledger_sha256
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      id-token: write # proves to Sigstore which workflow run this is
+      attestations: write # stores the attestation on GitHub
+    steps:
+      - uses: actions/attest@v4
+        continue-on-error: true
+        with:
+          subject-name: forecasts.jsonl
+          subject-digest: sha256:${{ needs.forecast.outputs.ledger_sha256 }}
