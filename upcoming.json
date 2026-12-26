@@ -1,17 +1,6 @@
 {
  "matches": [
   {
-   "away": "Liverpool FC",
-   "home": "Hull City AFC",
-   "kickoff_utc": "2026-12-26T17:30:00+00:00",
-   "p": [
-    0.3726,
-    0.2944,
-    0.333
-   ],
-   "recorded_at_utc": "2026-12-26T14:40:07.052631+00:00"
-  },
-  {
    "away": "Manchester City FC",
    "home": "Newcastle United FC",
    "kickoff_utc": "2026-12-26T20:00:00+00:00",
