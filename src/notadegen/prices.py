@@ -108,6 +108,12 @@ class OddsApi:
                          oddsFormat="decimal", dateFormat="iso")
         return _tidy(rows, tidy_match)
 
+    def odds(self, league: str, bookmakers: tuple[str, ...], markets: tuple[str, ...]
+             ) -> list[dict]:
+        """Raw prices of every upcoming match. One credit per market for up to ten bookmakers."""
+        return self._get(f"{league}/odds", bookmakers=",".join(bookmakers),
+                         markets=",".join(markets), oddsFormat="decimal", dateFormat="iso")
+
 
 def _tidy(rows: list[dict], keep: Callable[[dict], dict]) -> list[dict]:
     try:
