@@ -8,10 +8,6 @@ Dixon-Coles v1, latest forecast for each match.
 
 | Kickoff (UTC) | Match | Home | Draw | Away |
 | --- | --- | --- | --- | --- |
-| 26 Dec 2026 15:00 | Everton FC v Sunderland AFC | 42% | 32% | 26% |
-| 26 Dec 2026 15:00 | Fulham FC v Brighton & Hove Albion FC | 28% | 29% | 43% |
-| 26 Dec 2026 15:00 | Ipswich Town FC v Brentford FC | 17% | 21% | 62% |
-| 26 Dec 2026 15:00 | Tottenham Hotspur FC v AFC Bournemouth | 38% | 28% | 35% |
 | 26 Dec 2026 17:30 | Hull City AFC v Liverpool FC | 37% | 29% | 33% |
 | 26 Dec 2026 20:00 | Newcastle United FC v Manchester City FC | 28% | 25% | 46% |
 | 27 Dec 2026 14:00 | Coventry City FC v Chelsea FC | 21% | 22% | 57% |
@@ -41,7 +37,7 @@ Every match has three windows: 72 to 24 hours, 24 to 3 hours, and the last 3 hou
 | --- | --- | --- | --- | --- |
 | T-72h | 1 | 0 | 0 | 0 |
 | T-24h | 6 | 0 | 0 | 0 |
-| T-3h | 1 | 0 | 0 | 0 |
+| T-3h | 5 | 0 | 0 | 0 |
 
 ## Season chances
 

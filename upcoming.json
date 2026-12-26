@@ -1,50 +1,6 @@
 {
  "matches": [
   {
-   "away": "Sunderland AFC",
-   "home": "Everton FC",
-   "kickoff_utc": "2026-12-26T15:00:00+00:00",
-   "p": [
-    0.4217,
-    0.3167,
-    0.2617
-   ],
-   "recorded_at_utc": "2026-12-26T12:06:14.296038+00:00"
-  },
-  {
-   "away": "Brighton & Hove Albion FC",
-   "home": "Fulham FC",
-   "kickoff_utc": "2026-12-26T15:00:00+00:00",
-   "p": [
-    0.2786,
-    0.2881,
-    0.4333
-   ],
-   "recorded_at_utc": "2026-12-26T12:06:14.307156+00:00"
-  },
-  {
-   "away": "Brentford FC",
-   "home": "Ipswich Town FC",
-   "kickoff_utc": "2026-12-26T15:00:00+00:00",
-   "p": [
-    0.1691,
-    0.2126,
-    0.6183
-   ],
-   "recorded_at_utc": "2026-12-26T12:06:14.328240+00:00"
-  },
-  {
-   "away": "AFC Bournemouth",
-   "home": "Tottenham Hotspur FC",
-   "kickoff_utc": "2026-12-26T15:00:00+00:00",
-   "p": [
-    0.3779,
-    0.2764,
-    0.3457
-   ],
-   "recorded_at_utc": "2026-12-26T12:06:14.318238+00:00"
-  },
-  {
    "away": "Liverpool FC",
    "home": "Hull City AFC",
    "kickoff_utc": "2026-12-26T17:30:00+00:00",
