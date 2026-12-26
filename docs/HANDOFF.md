@@ -7,18 +7,16 @@ are in the pre-release branch history of PR 1 (commits `418d999` and `396c062`).
 Scope: analytics. Nothing in the code places wagers, executes orders or sizes stakes. Since 2026-12-25 the
 owner allows ranked combos that inform their own decisions.
 
-## Agent workflow for combos (2026-12-25, paused 2026-12-26)
+## Agent workflow for combos (2026-12-25, rebuilt 2026-12-26)
 
-- **Paused:** Kalshi's data terms bar AI use without written permission, so no agent may read its prices.
-  [Clause and what still works](combos.md#paused-kalshis-terms-bar-ai-use).
-- `/kalshi-combos` in Claude Code: an orchestrator, a news researcher per match and an independent
-  reviewer. Code sets every number: `src/notadegen/combos.py`, method in [combos.md](combos.md).
-- Checked on past seasons: legs of one match must be priced together, not multiplied. **No edge over
-  Kalshi is shown**, and no real Kalshi combo quote has been tested.
+- `/kalshi-combos` in Claude Code: an orchestrator, a news researcher per match and an independent reviewer.
+  Code sets every number: `src/notadegen/combos.py` and `bookmaker_lines.py`, method in [combos.md](combos.md).
+- **Kalshi's data terms bar AI use**, so the Kalshi reader was removed. The owner chose bookmaker prices from The
+  Odds API. The workflow gives the most to pay, and the owner compares it with Kalshi in the app.
+- Checked on past seasons: legs of one match must be priced together, not multiplied. **No edge is shown.**
 - Forecast code, configs, ledger and the code fingerprint are unchanged.
-- `src/notadegen/ingest/kalshi.py` reads Kalshi's public single-leg prices. First real run on 2026-12-25:
-  10 matches, 10 prices each. Combo quotes are still read by hand in Kalshi's combo builder.
-- **Next:** record every verdict and score it after the matches, before trusting any of them.
+- **Not run on real bookmaker prices yet.** Owner action: add the free key ([prices.md](prices.md)) and run it once.
+- **Next:** save each highest price and score it after the match, before trusting any of them.
 
 ## Private price recorder (2026-12-25)
 

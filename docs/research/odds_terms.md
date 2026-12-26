@@ -16,7 +16,7 @@ The aim is one comparison: how close are our forecasts to the market's? No bets 
 | Polymarket, Betfair | Unclear | Unclear | Unclear | Polymarket bars crawlers. Betfair's data terms could not be found |
 
 **Added 2026-12-26:** Kalshi's separate [data terms](https://kalshi-public-docs.s3.amazonaws.com/kalshi-data-terms-of-service.pdf)
-also bar use with AI tools ([clause](../combos.md#paused-kalshis-terms-bar-ai-use)).
+also bar use with AI tools ([clause](../combos.md#history)).
 
 A CC BY label covers only rights the publisher holds. Neither CC BY source shows that it may license other
 companies' prices, so **the terms don't settle those two**.

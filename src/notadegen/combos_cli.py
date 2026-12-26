@@ -10,13 +10,15 @@ from pathlib import Path
 
 import pandas as pd
 
+from notadegen import bookmaker_lines
 from notadegen.combos import build_report, check_report
-from notadegen.ingest import kalshi
+from notadegen.ingest.football_data_org import ApiError, CredentialsMissing
+from notadegen.prices import connect
 from notadegen.research import EvidenceStore
 from notadegen.timeutil import utc_now
 
+LEAGUE = "soccer_epl"
 PUBLIC = "https://raw.githubusercontent.com/Sherap24/NotADegen/ledger/"
-LEGS = ("home", "draw", "away", "over_1.5", "over_2.5", "over_3.5", "btts_yes")
 
 
 def _public(name: str) -> dict:
@@ -25,7 +27,7 @@ def _public(name: str) -> dict:
 
 
 def blank_slate(fixtures: dict, upcoming: dict, days: float, now) -> dict:
-    """Coming matches with our published forecast and empty prices to fill in."""
+    """Coming matches with our published forecast, ready for the bookmakers' chances."""
     p = {(m["home"], m["away"], m["kickoff_utc"]): m["p"] for m in upcoming["matches"]}
     end = pd.Timestamp(now + timedelta(days=days))
     matches = []
@@ -35,8 +37,7 @@ def blank_slate(fixtures: dict, upcoming: dict, days: float, now) -> dict:
                 "id": f"{m['home']} v {m['away']}", "home": m["home"], "away": m["away"],
                 "kickoff_utc": m["kickoff_utc"], "goals": m["goals"],
                 "p_1x2": p.get((m["home"], m["away"], m["kickoff_utc"])),
-                "priced_at_utc": None,
-                "prices": {leg: {"bid": None, "ask": None} for leg in LEGS}})
+                "priced_at_utc": None, "prices": {}})
     return {"forecast_made_at_utc": fixtures["made_at_utc"], "matches": matches, "combos": []}
 
 
@@ -51,37 +52,34 @@ def _name(legs: list[dict]) -> str:
     return "; ".join(f"{match}: {' + '.join(names)}" for match, names in by_match.items())
 
 
-def shortlist(look_up: list[dict], per_match: int = 2, least: float = 0.10) -> list[dict]:
+def shortlist(pairs: list[dict], per_match: int = 2, least: float = 0.10) -> list[dict]:
     """The strongest links of each match, without long shots."""
     seen: Counter = Counter()
     out = []
-    for r in look_up:
+    for r in pairs:
         match = r["legs"][0]["match"]
-        if r["anchored"] >= least and seen[match] < per_match:
+        if r["chance"] >= least and seen[match] < per_match:
             seen[match] += 1
             out.append(r)
     return out
 
 
+def _table(rows: list[dict]) -> list[str]:
+    return ["| Combo | Pay at most | Chance | If legs were unrelated | Our model |",
+            "| --- | --- | --- | --- | --- |",
+            *(f"| {_name(r['legs'])} | {100 * r['highest_price']:.0f}c | {_pct(r['chance'])} | "
+              f"{_pct(r['legs_multiplied'])} | {_pct(r['model'])} |" for r in rows), ""]
+
+
 def markdown(report: dict) -> str:
-    lines = [f"Made {report['made_at_utc']}. Chances use Kalshi's own leg prices; the model column "
-             "is our forecast alone.", ""]
+    lines = [f"Made {report['made_at_utc']}. Chances come from bookmakers; the last column is our "
+             "forecast alone. Estimates, with no proven edge.", ""]
     if report["combos"]:
-        lines += ["| Combo | Verdict | Price + fee | Chance | Cautious chance | Our model |",
-                  "| --- | --- | --- | --- | --- | --- |"]
-        for r in report["combos"]:
-            cost = f"{100 * r['cost']:.1f}c" if "cost" in r else "no quote"
-            lines.append(f"| {_name(r['legs'])} | {r['verdict']} | {cost} | {_pct(r['anchored'])} "
-                         f"| {_pct(r['cautious'])} | {_pct(r['model'])} |")
-        lines.append("")
-    if report["look_up"]:
-        lines += ["Same-match pairs to look up, strongest link first. Long shots under 10% and "
-                  "further pairs are in the report file.", "",
-                  "| Pair | Chance | If legs were unrelated | Pay at most |",
-                  "| --- | --- | --- | --- |"]
-        lines += [f"| {_name(r['legs'])} | {_pct(r['anchored'])} | {_pct(r['legs_multiplied'])} | "
-                  f"{100 * r['highest_price']:.0f}c |" for r in shortlist(report["look_up"])]
-        lines.append("")
+        lines += ["Combos asked for:", "", *_table(report["combos"])]
+    if report["pairs"]:
+        lines += ["Same-match pairs, strongest link between the legs first. This is not an order "
+                  "of value. Long shots under 10% are left out.", "",
+                  *_table(shortlist(report["pairs"]))]
     lines += [f"- Not priced: {a['reason']}" for a in report["abstained"]]
     lines += [f"- Skipped {k}: {why}" for k, why in report["skipped_matches"].items()]
     return "\n".join(lines)
@@ -105,11 +103,17 @@ def cmd_combos(args) -> int:
     slate_path = Path(args.slate)
     slate = json.loads(slate_path.read_text(encoding="utf-8"))
     if args.step == "prices":
-        missing = kalshi.fill(slate, kalshi.leg_prices(), now.isoformat())
+        try:
+            api = connect()
+            missing = bookmaker_lines.fill(slate, bookmaker_lines.fetch(api, LEAGUE, now))
+        except (CredentialsMissing, ApiError) as exc:
+            print(exc)
+            return 1
         slate_path.write_text(json.dumps(slate, indent=1) + "\n", encoding="utf-8")
         for m in slate["matches"]:
-            print(f"{m['id']}: {len(m['prices'])} prices")
-        return 1 if missing and len(missing) == len(slate["matches"]) else 0
+            print(f"{m['id']}: {', '.join(m['prices']) or 'nothing usable'}")
+        print(f"{api.credits_left} credits left this month")
+        return 1 if len(missing) == len(slate["matches"]) else 0
     report_path = slate_path.with_name(slate_path.stem + "_report.json")
     if args.step == "price":
         report = build_report(slate, now)
@@ -119,7 +123,7 @@ def cmd_combos(args) -> int:
         return 0
     if args.step == "check":
         problems = check_report(slate, json.loads(report_path.read_text(encoding="utf-8")))
-        print("\n".join(problems) or "check passed: simulation, fees and verdicts agree")
+        print("\n".join(problems) or "check passed: simulation and highest prices agree")
         return 1 if problems else 0
     store = EvidenceStore(data_dir(args) / "research" / "evidence.jsonl")
     for m in slate["matches"]:
@@ -136,11 +140,11 @@ def cmd_combos(args) -> int:
 def add_parser(sub) -> None:
     p = sub.add_parser("combos", help="price combinations of soccer contracts (docs/combos.md)")
     step = p.add_subparsers(dest="step", required=True)
-    s = step.add_parser("slate", help="coming matches with our forecast and empty prices")
+    s = step.add_parser("slate", help="coming matches with our forecast")
     s.add_argument("--days", type=float, default=3)
     s.add_argument("--out", default=None)
-    for name, text in (("prices", "fill in Kalshi's public single-leg prices (read-only)"),
-                       ("price", "price and rank the combos in a filled-in slate"),
+    for name, text in (("prices", "fill in bookmakers' chances (2 credits of The Odds API)"),
+                       ("price", "chance and highest price of each combo"),
                        ("check", "replay a report by simulation"),
                        ("evidence", "team news on file for each match")):
         step.add_parser(name, help=text).add_argument("--slate", required=True)
