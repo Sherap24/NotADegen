@@ -11,7 +11,7 @@ Dixon-Coles v1, latest forecast for each match.
 | 26 Dec 2026 17:30 | Hull City AFC v Liverpool FC | 37% | 29% | 33% |
 | 26 Dec 2026 20:00 | Newcastle United FC v Manchester City FC | 28% | 25% | 46% |
 | 27 Dec 2026 14:00 | Coventry City FC v Chelsea FC | 21% | 22% | 57% |
-| 27 Dec 2026 16:30 | Manchester United FC v Nottingham Forest FC | 42% | 27% | 31% |
+| 27 Dec 2026 16:30 | Manchester United FC v Nottingham Forest FC | 43% | 27% | 31% |
 | 27 Dec 2026 19:00 | Crystal Palace FC v Arsenal FC | 15% | 23% | 62% |
 
 ## Scores so far
@@ -56,7 +56,7 @@ Every match has three windows: 72 to 24 hours, 24 to 3 hours, and the last 3 hou
 
 | Window | Forecast | Some models abstained | All abstained | Missed |
 | --- | --- | --- | --- | --- |
-| T-72h | 1 | 0 | 0 | 0 |
+| T-72h | 2 | 0 | 0 | 0 |
 | T-24h | 6 | 0 | 0 | 0 |
 | T-3h | 5 | 0 | 0 | 0 |
 
