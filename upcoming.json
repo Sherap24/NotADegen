@@ -43,6 +43,28 @@
     0.6225
    ],
    "recorded_at_utc": "2026-12-26T19:15:04.839278+00:00"
+  },
+  {
+   "away": "Leeds United FC",
+   "home": "Hull City AFC",
+   "kickoff_utc": "2026-12-29T19:30:00+00:00",
+   "p": [
+    0.4382,
+    0.3115,
+    0.2504
+   ],
+   "recorded_at_utc": "2026-12-26T19:45:51.259251+00:00"
+  },
+  {
+   "away": "Brighton & Hove Albion FC",
+   "home": "Tottenham Hotspur FC",
+   "kickoff_utc": "2026-12-29T19:30:00+00:00",
+   "p": [
+    0.2878,
+    0.2763,
+    0.4359
+   ],
+   "recorded_at_utc": "2026-12-26T19:45:51.248908+00:00"
   }
  ],
  "model": "dixon_coles@baseline_v1"
