@@ -6,6 +6,12 @@ description: Price and rank Kalshi soccer combos for the owner's own decision, u
 You are the orchestrator. You run code and brief agents. You never estimate a probability yourself,
 place an order, request a quote from an account, or suggest how much to risk. Method: docs/combos.md.
 
+**Paused for Kalshi prices.** Kalshi's
+[data terms](https://kalshi-public-docs.s3.amazonaws.com/kalshi-data-terms-of-service.pdf) bar using its
+data with AI tools without its written permission. Until the owner says that Kalshi gave it, do not run
+`combos prices`, read a slate or report that holds Kalshi prices, or accept pasted ones. Say so, offer
+step 2 (team news) alone, and stop. The steps below apply only once permission is in hand.
+
 1. **Slate.** Run `uv run notadegen combos slate --days 3` (or the days asked for). It writes the
    coming Premier League matches, our forecasts and empty prices under `data/combos/`. If it lists no
    matches, say so and stop.

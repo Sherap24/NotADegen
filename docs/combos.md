@@ -3,6 +3,26 @@
 Status: first version, 2026-12-25. The owner asked for ranked combos to inform their own decisions, and
 for no automated orders. Nothing here places an order or suggests how much to risk.
 
+## Paused: Kalshi's terms bar AI use
+
+Found on 2026-12-26, after the first trial. Kalshi's
+[data terms](https://kalshi-public-docs.s3.amazonaws.com/kalshi-data-terms-of-service.pdf) say that use of any
+Kalshi data "in connection with the use of such technologies, tools, or models to generate any information,
+material, data, derived works, content, or output is expressly prohibited", where the technologies are machine
+learning and artificial intelligence. The terms also list software development, scraping and copying among
+the uses that need written consent.
+
+- **Agents must not read Kalshi prices**, whether fetched, pasted or in a report, without Kalshi's written
+  permission.
+- The terms describe website content. The separate API agreement has no AI clause and allows a member's own
+  trading. Whether the data terms also cover the API is unclear, so this project assumes they do.
+- `notadegen combos` involves no AI when the owner runs it in their own terminal. Whether the terms allow that is
+  the owner's call. Keep its output out of AI chats.
+- The 2026-12-25 trial did have agents read Kalshi prices. Those files were deleted. This was a mistake: only
+  the API agreement had been checked.
+
+This is a reading of the terms, not legal advice.
+
 ## Who does what
 
 | Part | Kind | Job |
@@ -17,7 +37,7 @@ Retrieval is a lookup by club and date in the evidence store ([format](research_
 notes per match does not need a vector database. News never changes a number: the
 [injury backtest](research/injury_impact.md) found no gain from it. It can only stop a combo.
 
-In Claude Code, open the repository and type `/kalshi-combos`. It uses that Claude plan and needs no API key.
+The command is `/kalshi-combos` in Claude Code. It currently stops before any Kalshi price.
 
 ## How a combo is priced
 

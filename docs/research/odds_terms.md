@@ -15,6 +15,9 @@ The aim is one comparison: how close are our forecasts to the market's? No bets 
 | [Zenodo 17326080](https://zenodo.org/records/17326080) | Yes on its face | Unclear | Yes on its face, with credit | Labelled CC BY 4.0, but holds named bookmakers' prices with no source given |
 | Polymarket, Betfair | Unclear | Unclear | Unclear | Polymarket bars crawlers. Betfair's data terms could not be found |
 
+**Added 2026-12-26:** Kalshi's separate [data terms](https://kalshi-public-docs.s3.amazonaws.com/kalshi-data-terms-of-service.pdf)
+also bar use with AI tools ([clause](../combos.md#paused-kalshis-terms-bar-ai-use)).
+
 A CC BY label covers only rights the publisher holds. Neither CC BY source shows that it may license other
 companies' prices, so **the terms don't settle those two**.
 

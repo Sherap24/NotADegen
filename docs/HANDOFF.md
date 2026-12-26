@@ -7,8 +7,10 @@ are in the pre-release branch history of PR 1 (commits `418d999` and `396c062`).
 Scope: analytics. Nothing in the code places wagers, executes orders or sizes stakes. Since 2026-12-25 the
 owner allows ranked combos that inform their own decisions.
 
-## Agent workflow for combos (2026-12-25)
+## Agent workflow for combos (2026-12-25, paused 2026-12-26)
 
+- **Paused:** Kalshi's data terms bar AI use without written permission, so no agent may read its prices.
+  [Clause and what still works](combos.md#paused-kalshis-terms-bar-ai-use).
 - `/kalshi-combos` in Claude Code: an orchestrator, a news researcher per match and an independent
   reviewer. Code sets every number: `src/notadegen/combos.py`, method in [combos.md](combos.md).
 - Checked on past seasons: legs of one match must be priced together, not multiplied. **No edge over
