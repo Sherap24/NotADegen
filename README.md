@@ -38,7 +38,9 @@ These intervals stay valid however often you look. The questions and settings we
 
 Every match has three windows: 72 to 24 hours, 24 to 3 hours, and the last 3 hours before kickoff. Missed windows are never filled in later.
 
-No window has closed since the record started.
+| Window | Forecast | Some models abstained | All abstained | Missed |
+| --- | --- | --- | --- | --- |
+| T-24h | 1 | 0 | 0 | 0 |
 
 ## Season chances
 
