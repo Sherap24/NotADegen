@@ -1,17 +1,6 @@
 {
  "matches": [
   {
-   "away": "Manchester City FC",
-   "home": "Newcastle United FC",
-   "kickoff_utc": "2026-12-26T20:00:00+00:00",
-   "p": [
-    0.2853,
-    0.2526,
-    0.4621
-   ],
-   "recorded_at_utc": "2026-12-26T17:11:52.212471+00:00"
-  },
-  {
    "away": "Chelsea FC",
    "home": "Coventry City FC",
    "kickoff_utc": "2026-12-27T14:00:00+00:00",
@@ -65,6 +54,17 @@
     0.4359
    ],
    "recorded_at_utc": "2026-12-26T19:45:51.248908+00:00"
+  },
+  {
+   "away": "Manchester City FC",
+   "home": "Everton FC",
+   "kickoff_utc": "2026-12-29T20:15:00+00:00",
+   "p": [
+    0.2024,
+    0.2607,
+    0.5369
+   ],
+   "recorded_at_utc": "2026-12-26T20:17:17.069291+00:00"
   }
  ],
  "model": "dixon_coles@baseline_v1"
