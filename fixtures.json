@@ -1,16 +1,16 @@
 {
- "day": "2026-12-25",
- "made_at_utc": "2026-12-25T10:57:33.264973+00:00",
+ "day": "2026-12-26",
+ "made_at_utc": "2026-12-26T00:16:20.995453+00:00",
  "matches": [
   {
    "away": "Leeds United FC",
    "clean_sheet": [
     0.309,
-    0.223
+    0.222
    ],
    "goals": [
     1.5,
-    1.18
+    1.17
    ],
    "home": "Aston Villa FC",
    "kickoff_utc": "2026-12-26T12:30:00+00:00"
@@ -18,12 +18,12 @@
   {
    "away": "Sunderland AFC",
    "clean_sheet": [
-    0.404,
-    0.296
+    0.405,
+    0.295
    ],
    "goals": [
     1.22,
-    0.91
+    0.9
    ],
    "home": "Everton FC",
    "kickoff_utc": "2026-12-26T15:00:00+00:00"
@@ -32,7 +32,7 @@
    "away": "Brighton & Hove Albion FC",
    "clean_sheet": [
     0.242,
-    0.335
+    0.336
    ],
    "goals": [
     1.09,
@@ -71,7 +71,7 @@
    "away": "Liverpool FC",
    "clean_sheet": [
     0.301,
-    0.278
+    0.277
    ],
    "goals": [
     1.28,
@@ -83,7 +83,7 @@
   {
    "away": "Manchester City FC",
    "clean_sheet": [
-    0.173,
+    0.172,
     0.261
    ],
    "goals": [
@@ -96,11 +96,11 @@
   {
    "away": "Chelsea FC",
    "clean_sheet": [
-    0.113,
+    0.114,
     0.274
    ],
    "goals": [
-    1.29,
+    1.3,
     2.18
    ],
    "home": "Coventry City FC",
@@ -113,7 +113,7 @@
     0.211
    ],
    "goals": [
-    1.55,
+    1.56,
     1.29
    ],
    "home": "Manchester United FC",
@@ -122,12 +122,12 @@
   {
    "away": "Arsenal FC",
    "clean_sheet": [
-    0.141,
-    0.426
+    0.142,
+    0.425
    ],
    "goals": [
-    0.85,
-    1.96
+    0.86,
+    1.95
    ],
    "home": "Crystal Palace FC",
    "kickoff_utc": "2026-12-27T19:00:00+00:00"
@@ -135,7 +135,7 @@
   {
    "away": "Brighton & Hove Albion FC",
    "clean_sheet": [
-    0.224,
+    0.225,
     0.297
    ],
    "goals": [
@@ -149,7 +149,7 @@
    "away": "Leeds United FC",
    "clean_sheet": [
     0.402,
-    0.286
+    0.285
    ],
    "goals": [
     1.25,
@@ -161,12 +161,12 @@
   {
    "away": "Manchester City FC",
    "clean_sheet": [
-    0.187,
+    0.188,
     0.375
    ],
    "goals": [
     0.98,
-    1.68
+    1.67
    ],
    "home": "Everton FC",
    "kickoff_utc": "2026-12-29T20:15:00+00:00"
@@ -191,7 +191,7 @@
     0.315
    ],
    "goals": [
-    1.16,
+    1.15,
     2.12
    ],
    "home": "Coventry City FC",
@@ -213,8 +213,8 @@
   {
    "away": "AFC Bournemouth",
    "clean_sheet": [
-    0.216,
-    0.252
+    0.217,
+    0.251
    ],
    "goals": [
     1.38,
@@ -239,7 +239,7 @@
   {
    "away": "Liverpool FC",
    "clean_sheet": [
-    0.212,
+    0.213,
     0.215
    ],
    "goals": [
@@ -317,8 +317,8 @@
   {
    "away": "Fulham FC",
    "clean_sheet": [
-    0.355,
-    0.255
+    0.356,
+    0.254
    ],
    "goals": [
     1.37,
@@ -357,7 +357,7 @@
    "away": "Aston Villa FC",
    "clean_sheet": [
     0.234,
-    0.218
+    0.219
    ],
    "goals": [
     1.52,
@@ -370,7 +370,7 @@
    "away": "Newcastle United FC",
    "clean_sheet": [
     0.219,
-    0.172
+    0.171
    ],
    "goals": [
     1.76,
@@ -408,7 +408,7 @@
   {
    "away": "Aston Villa FC",
    "clean_sheet": [
-    0.25,
+    0.251,
     0.292
    ],
    "goals": [
@@ -425,7 +425,7 @@
     0.348
    ],
    "goals": [
-    1.05,
+    1.06,
     1.18
    ],
    "home": "Nottingham Forest FC",
@@ -487,10 +487,10 @@
    "away": "Chelsea FC",
    "clean_sheet": [
     0.172,
-    0.229
+    0.228
    ],
    "goals": [
-    1.47,
+    1.48,
     1.76
    ],
    "home": "Crystal Palace FC",
@@ -564,7 +564,7 @@
   {
    "away": "Crystal Palace FC",
    "clean_sheet": [
-    0.361,
+    0.36,
     0.108
    ],
    "goals": [
@@ -643,11 +643,11 @@
    "away": "Brighton & Hove Albion FC",
    "clean_sheet": [
     0.258,
-    0.229
+    0.228
    ],
    "goals": [
     1.48,
-    1.36
+    1.35
    ],
    "home": "Brentford FC",
    "kickoff_utc": "2027-01-18T20:00:00+00:00"
@@ -655,8 +655,8 @@
   {
    "away": "Aston Villa FC",
    "clean_sheet": [
-    0.235,
-    0.282
+    0.234,
+    0.283
    ],
    "goals": [
     1.26,
@@ -694,7 +694,7 @@
   {
    "away": "Manchester City FC",
    "clean_sheet": [
-    0.221,
+    0.222,
     0.261
    ],
    "goals": [
@@ -707,12 +707,12 @@
   {
    "away": "Tottenham Hotspur FC",
    "clean_sheet": [
-    0.243,
-    0.235
+    0.244,
+    0.234
    ],
    "goals": [
     1.45,
-    1.42
+    1.41
    ],
    "home": "Crystal Palace FC",
    "kickoff_utc": "2027-01-24T14:00:00+00:00"
@@ -747,11 +747,11 @@
    "away": "AFC Bournemouth",
    "clean_sheet": [
     0.288,
-    0.254
+    0.253
    ],
    "goals": [
     1.37,
-    1.25
+    1.24
    ],
    "home": "Nottingham Forest FC",
    "kickoff_utc": "2027-01-24T14:00:00+00:00"
@@ -759,8 +759,8 @@
   {
    "away": "Liverpool FC",
    "clean_sheet": [
-    0.172,
-    0.243
+    0.173,
+    0.242
    ],
    "goals": [
     1.42,
@@ -812,10 +812,10 @@
    "away": "Ipswich Town FC",
    "clean_sheet": [
     0.387,
-    0.07
+    0.069
    ],
    "goals": [
-    2.66,
+    2.67,
     0.95
    ],
    "home": "Aston Villa FC",
@@ -837,12 +837,12 @@
   {
    "away": "Fulham FC",
    "clean_sheet": [
-    0.344,
-    0.217
+    0.345,
+    0.216
    ],
    "goals": [
     1.53,
-    1.07
+    1.06
    ],
    "home": "AFC Bournemouth",
    "kickoff_utc": "2027-01-31T14:00:00+00:00"
@@ -876,7 +876,7 @@
   {
    "away": "Crystal Palace FC",
    "clean_sheet": [
-    0.412,
+    0.411,
     0.177
    ],
    "goals": [
@@ -916,7 +916,7 @@
    "away": "AFC Bournemouth",
    "clean_sheet": [
     0.33,
-    0.243
+    0.242
    ],
    "goals": [
     1.42,
@@ -928,7 +928,7 @@
   {
    "away": "Tottenham Hotspur FC",
    "clean_sheet": [
-    0.162,
+    0.163,
     0.3
    ],
    "goals": [
@@ -968,7 +968,7 @@
    "away": "Coventry City FC",
    "clean_sheet": [
     0.299,
-    0.131
+    0.13
    ],
    "goals": [
     2.04,
@@ -994,7 +994,7 @@
    "away": "Chelsea FC",
    "clean_sheet": [
     0.19,
-    0.181
+    0.18
    ],
    "goals": [
     1.71,
@@ -1010,7 +1010,7 @@
     0.366
    ],
    "goals": [
-    1.01,
+    1.0,
     1.75
    ],
    "home": "Fulham FC",
@@ -1019,8 +1019,8 @@
   {
    "away": "Newcastle United FC",
    "clean_sheet": [
-    0.258,
-    0.29
+    0.259,
+    0.289
    ],
    "goals": [
     1.24,
@@ -1032,7 +1032,7 @@
   {
    "away": "Liverpool FC",
    "clean_sheet": [
-    0.38,
+    0.381,
     0.177
    ],
    "goals": [
