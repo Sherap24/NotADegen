@@ -16,7 +16,28 @@ Dixon-Coles v1, latest forecast for each match.
 
 ## Scores so far
 
-No forecast match has finished yet.
+Log loss on home/draw/away; lower is better. The difference is against the league-average model. Groups with different code versions are kept apart. Fewer than 100 matches is too few to rank models.
+
+| Window | Code | Matches | Model | Log loss | Difference [95% interval] |
+| --- | --- | --- | --- | --- | --- |
+| T-24h | bb53b646 | 1 | average@candidate_v4_average | 0.737 | -0.115 |
+| T-24h | bb53b646 | 1 | dixon_coles@baseline_v1 | 0.828 | -0.024 |
+| T-24h | bb53b646 | 1 | dixon_coles@candidate_v3_draw | 0.874 | +0.022 |
+| T-24h | bb53b646 | 1 | elo@baseline_v1 | 0.738 | -0.115 |
+| T-24h | bb53b646 | 1 | naive@baseline_v1 | 0.853 | baseline |
+| T-24h | bb53b646 | 1 | poisson@baseline_v1 | 0.803 | -0.050 |
+| T-3h | 18e4fe46 | 1 | average@candidate_v4_average | 0.737 | -0.116 |
+| T-3h | 18e4fe46 | 1 | dixon_coles@baseline_v1 | 0.827 | -0.026 |
+| T-3h | 18e4fe46 | 1 | dixon_coles@candidate_v3_draw | 0.873 | +0.020 |
+| T-3h | 18e4fe46 | 1 | elo@baseline_v1 | 0.738 | -0.115 |
+| T-3h | 18e4fe46 | 1 | naive@baseline_v1 | 0.853 | baseline |
+| T-3h | 18e4fe46 | 1 | poisson@baseline_v1 | 0.801 | -0.051 |
+| T-72h | 9720c7da | 1 | dixon_coles@baseline_v1 | 0.829 | -0.024 |
+| T-72h | 9720c7da | 1 | dixon_coles@candidate_v3_draw | 0.875 | +0.022 |
+| T-72h | 9720c7da | 1 | elo@baseline_v1 | 0.739 | -0.114 |
+| T-72h | 9720c7da | 1 | naive@baseline_v1 | 0.853 | baseline |
+| T-72h | 9720c7da | 1 | poisson@baseline_v1 | 0.803 | -0.050 |
+| T-72h | bb53b646 | 1 | average@candidate_v4_average | 0.738 | baseline |
 
 ## Verdict so far
 
@@ -24,8 +45,8 @@ These intervals stay valid however often you look. The questions and settings we
 
 | Question | Matches used | Log loss difference | Verdict |
 | --- | --- | --- | --- |
-| Dixon-Coles v1 against the league average | 0 finished | shown from 100 matches | **too early to say** |
-| v4 average (trial) against Dixon-Coles v1 | 0 finished | shown from 100 matches | **too early to say** |
+| Dixon-Coles v1 against the league average | 1 finished | shown from 100 matches | **too early to say** |
+| v4 average (trial) against Dixon-Coles v1 | 1 finished | shown from 100 matches | **too early to say** |
 
 "Ahead" means a lower average log loss over the matches so far, beyond what luck explains. It says nothing about future matches. "Too early to say" does not mean the models are equal. The chance that either row is ever wrong is at most 5%. Uses the T-24h window only and updates every 10 matches. Method: `docs/sequential_verdict.md` on the main branch.
 
