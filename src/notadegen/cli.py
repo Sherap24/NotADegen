@@ -823,6 +823,44 @@ def cmd_public_run(args) -> int:
     return 0
 
 
+def cmd_prices_record(args) -> int:
+    from notadegen import prices
+    leagues = prices.leagues_from(args.leagues)
+    try:
+        prices.record(data_dir(args), prices.connect(), leagues, args.minutes,
+                      log=lambda text: print(text, flush=True))
+    except (prices.CredentialsMissing, prices.ApiError) as exc:
+        sys.exit(str(exc))
+    return 0
+
+
+def cmd_prices_check(args) -> int:
+    from notadegen import prices
+    league = prices.leagues_from(args.leagues)[0]
+    try:
+        row = prices.capture(prices.connect(), prices.PriceStore(data_dir(args)), league)
+    except (prices.CredentialsMissing, prices.ApiError) as exc:
+        sys.exit(str(exc))
+    print(f"{len(row['matches'])} upcoming matches; {row['credits_left']} credits left this month")
+    for m in row["matches"][:3]:
+        print(f"{m['home']} v {m['away']}, {m['kickoff']}: {', '.join(m['books']) or 'no prices'}")
+        kalshi = m["books"].get(prices.VENUE, {}).get("back")
+        if kalshi:
+            h, d, a = (100 / x for x in kalshi)
+            print(f"  Kalshi, cents to buy: home {h:.1f}, draw {d:.1f}, away {a:.1f}")
+    return 0
+
+
+def cmd_prices_report(args) -> int:
+    from notadegen import paper_prices, prices
+    from notadegen.timeutil import utc_now
+    rows, damaged = prices.PriceStore(data_dir(args)).read()
+    if damaged:
+        print(f"skipped {damaged} damaged line(s)")
+    print("\n".join(paper_prices.report_lines(paper_prices.summarize(rows, utc_now()))))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     # Legacy consoles and redirected streams can have a restricted encoding.
     for stream in (sys.stdout, sys.stderr):
@@ -933,6 +971,17 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", required=True, help="folder holding the published files")
     p.add_argument("--no-fetch", action="store_true", help="use the snapshots already held")
     p.set_defaults(func=cmd_public_run)
+    for name, func, text in (
+            ("prices-record", cmd_prices_record, "save Kalshi and bookmaker prices when due"),
+            ("prices-check", cmd_prices_check, "save prices now (1 credit) and show Kalshi's"),
+            ("prices-report", cmd_prices_report, "paper trades against the close (averages only)")):
+        p = sub.add_parser(name, help=f"{text} (docs/prices.md)")
+        if func is not cmd_prices_report:
+            p.add_argument("--leagues", default=os.environ.get("NOTADEGEN_PRICE_LEAGUES"),
+                           help="comma-separated The Odds API league keys (default soccer_epl)")
+        if func is cmd_prices_record:
+            p.add_argument("--minutes", type=float, default=0, help="keep going this long")
+        p.set_defaults(func=func)
     from notadegen.combos_cli import add_parser as add_combos
     add_combos(sub)
     args = ap.parse_args(argv)
