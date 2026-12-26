@@ -8,7 +8,6 @@ Dixon-Coles v1, latest forecast for each match.
 
 | Kickoff (UTC) | Match | Home | Draw | Away |
 | --- | --- | --- | --- | --- |
-| 26 Dec 2026 12:30 | Aston Villa FC v Leeds United FC | 44% | 28% | 29% |
 | 26 Dec 2026 15:00 | Everton FC v Sunderland AFC | 42% | 32% | 26% |
 | 26 Dec 2026 15:00 | Fulham FC v Brighton & Hove Albion FC | 28% | 29% | 43% |
 | 26 Dec 2026 15:00 | Ipswich Town FC v Brentford FC | 17% | 21% | 62% |
@@ -41,6 +40,7 @@ Every match has three windows: 72 to 24 hours, 24 to 3 hours, and the last 3 hou
 | Window | Forecast | Some models abstained | All abstained | Missed |
 | --- | --- | --- | --- | --- |
 | T-24h | 5 | 0 | 0 | 0 |
+| T-3h | 1 | 0 | 0 | 0 |
 
 ## Season chances
 

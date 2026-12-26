@@ -1,17 +1,6 @@
 {
  "matches": [
   {
-   "away": "Leeds United FC",
-   "home": "Aston Villa FC",
-   "kickoff_utc": "2026-12-26T12:30:00+00:00",
-   "p": [
-    0.4374,
-    0.2775,
-    0.2852
-   ],
-   "recorded_at_utc": "2026-12-26T09:32:20.755870+00:00"
-  },
-  {
    "away": "Sunderland AFC",
    "home": "Everton FC",
    "kickoff_utc": "2026-12-26T15:00:00+00:00",
