@@ -21,24 +21,24 @@ Log loss on home/draw/away; lower is better. The difference is against the leagu
 
 | Window | Code | Matches | Model | Log loss | Difference [95% interval] |
 | --- | --- | --- | --- | --- | --- |
-| T-24h | bb53b646 | 6 | average@candidate_v4_average | 1.119 | -0.000 |
-| T-24h | bb53b646 | 6 | dixon_coles@baseline_v1 | 1.125 | +0.005 |
-| T-24h | bb53b646 | 6 | dixon_coles@candidate_v3_draw | 1.119 | -0.001 |
-| T-24h | bb53b646 | 6 | elo@baseline_v1 | 1.115 | -0.005 |
-| T-24h | bb53b646 | 6 | naive@baseline_v1 | 1.120 | baseline |
-| T-24h | bb53b646 | 6 | poisson@baseline_v1 | 1.131 | +0.011 |
-| T-3h | 18e4fe46 | 6 | average@candidate_v4_average | 1.119 | -0.001 |
-| T-3h | 18e4fe46 | 6 | dixon_coles@baseline_v1 | 1.125 | +0.005 |
-| T-3h | 18e4fe46 | 6 | dixon_coles@candidate_v3_draw | 1.119 | -0.001 |
-| T-3h | 18e4fe46 | 6 | elo@baseline_v1 | 1.115 | -0.005 |
-| T-3h | 18e4fe46 | 6 | naive@baseline_v1 | 1.120 | baseline |
-| T-3h | 18e4fe46 | 6 | poisson@baseline_v1 | 1.131 | +0.011 |
-| T-72h | 9720c7da | 6 | dixon_coles@baseline_v1 | 1.125 | +0.005 |
-| T-72h | 9720c7da | 6 | dixon_coles@candidate_v3_draw | 1.119 | -0.001 |
-| T-72h | 9720c7da | 6 | elo@baseline_v1 | 1.115 | -0.005 |
-| T-72h | 9720c7da | 6 | naive@baseline_v1 | 1.120 | baseline |
-| T-72h | 9720c7da | 6 | poisson@baseline_v1 | 1.131 | +0.011 |
-| T-72h | bb53b646 | 6 | average@candidate_v4_average | 1.119 | baseline |
+| T-24h | bb53b646 | 7 | average@candidate_v4_average | 1.069 | -0.057 |
+| T-24h | bb53b646 | 7 | dixon_coles@baseline_v1 | 1.074 | -0.051 |
+| T-24h | bb53b646 | 7 | dixon_coles@candidate_v3_draw | 1.075 | -0.050 |
+| T-24h | bb53b646 | 7 | elo@baseline_v1 | 1.064 | -0.061 |
+| T-24h | bb53b646 | 7 | naive@baseline_v1 | 1.125 | baseline |
+| T-24h | bb53b646 | 7 | poisson@baseline_v1 | 1.077 | -0.048 |
+| T-3h | 18e4fe46 | 7 | average@candidate_v4_average | 1.069 | -0.057 |
+| T-3h | 18e4fe46 | 7 | dixon_coles@baseline_v1 | 1.074 | -0.051 |
+| T-3h | 18e4fe46 | 7 | dixon_coles@candidate_v3_draw | 1.075 | -0.050 |
+| T-3h | 18e4fe46 | 7 | elo@baseline_v1 | 1.064 | -0.061 |
+| T-3h | 18e4fe46 | 7 | naive@baseline_v1 | 1.125 | baseline |
+| T-3h | 18e4fe46 | 7 | poisson@baseline_v1 | 1.077 | -0.048 |
+| T-72h | 9720c7da | 7 | dixon_coles@baseline_v1 | 1.074 | -0.050 |
+| T-72h | 9720c7da | 7 | dixon_coles@candidate_v3_draw | 1.075 | -0.050 |
+| T-72h | 9720c7da | 7 | elo@baseline_v1 | 1.064 | -0.061 |
+| T-72h | 9720c7da | 7 | naive@baseline_v1 | 1.125 | baseline |
+| T-72h | 9720c7da | 7 | poisson@baseline_v1 | 1.077 | -0.047 |
+| T-72h | bb53b646 | 7 | average@candidate_v4_average | 1.068 | baseline |
 
 ## Verdict so far
 
@@ -46,8 +46,8 @@ These intervals stay valid however often you look. The questions and settings we
 
 | Question | Matches used | Log loss difference | Verdict |
 | --- | --- | --- | --- |
-| Dixon-Coles v1 against the league average | 6 finished | shown from 100 matches | **too early to say** |
-| v4 average (trial) against Dixon-Coles v1 | 6 finished | shown from 100 matches | **too early to say** |
+| Dixon-Coles v1 against the league average | 7 finished | shown from 100 matches | **too early to say** |
+| v4 average (trial) against Dixon-Coles v1 | 7 finished | shown from 100 matches | **too early to say** |
 
 "Ahead" means a lower average log loss over the matches so far, beyond what luck explains. It says nothing about future matches. "Too early to say" does not mean the models are equal. The chance that either row is ever wrong is at most 5%. Uses the T-24h window only and updates every 10 matches. Method: `docs/sequential_verdict.md` on the main branch.
 
