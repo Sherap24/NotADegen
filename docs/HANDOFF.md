@@ -274,7 +274,8 @@ No frozen config, test-run log, ledger record or model changed; no test split wa
   with fewer goals than forecast; v2.1 Elo worse than v1 Elo on 2025/26 (+0.011 [+0.000, +0.021]).
 - CL: since the 2024/25 format, more goals and fewer draws than forecast; slightly under-confident.
 - Totals and BTTS: still no skill over the league rate.
-- Market edge: **not assessed**. No closing odds on the PC; football-data.co.uk files must be
+- Market edge: not assessed in this review. A comparison was run later, on 2026-12-25, and its results are
+  private. At the time there were no closing odds on the PC; football-data.co.uk files had to be
   downloaded by hand and imported, then rerun the script with `--match-stats`.
 
 Owner actions from this review: (1) hand-download PL `E0.csv` 2023/24–2026/27 from
