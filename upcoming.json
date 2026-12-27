@@ -1,17 +1,6 @@
 {
  "matches": [
   {
-   "away": "Nottingham Forest FC",
-   "home": "Manchester United FC",
-   "kickoff_utc": "2026-12-27T16:30:00+00:00",
-   "p": [
-    0.4214,
-    0.2699,
-    0.3087
-   ],
-   "recorded_at_utc": "2026-12-27T13:37:06.615436+00:00"
-  },
-  {
    "away": "Arsenal FC",
    "home": "Crystal Palace FC",
    "kickoff_utc": "2026-12-27T19:00:00+00:00",
