@@ -1,17 +1,6 @@
 {
  "matches": [
   {
-   "away": "Chelsea FC",
-   "home": "Coventry City FC",
-   "kickoff_utc": "2026-12-27T14:00:00+00:00",
-   "p": [
-    0.213,
-    0.2196,
-    0.5675
-   ],
-   "recorded_at_utc": "2026-12-27T11:03:41.958655+00:00"
-  },
-  {
    "away": "Nottingham Forest FC",
    "home": "Manchester United FC",
    "kickoff_utc": "2026-12-27T16:30:00+00:00",
