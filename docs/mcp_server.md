@@ -55,5 +55,7 @@ uv run python mcp_server/evaluate.py --model sonnet   # Claude Code answers all 
 An answer passes only if it answers or refuses correctly, gives the right number, and cites the right record
 where one is expected. Rules do the grading, not another AI.
 
-**Status (2026-12-27):** the answer key matches the tools. **No assistant has been scored yet**, because
-that needs a signed-in Claude Code.
+**Result (2026-12-27): 20 of 20 right**, 13 answered and 7 refused, with the `sonnet` model in Claude Code
+2.1.358. It was one run on the owner's Windows PC. The score is from the script's output; the answers themselves
+weren't saved. The questions were written alongside the server, so this shows that the tools work, not that
+an assistant will get every question right. Use `--out FILE` to keep the answers.

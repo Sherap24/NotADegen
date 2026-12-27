@@ -178,3 +178,11 @@ def test_claude_code_is_found_on_windows_or_its_absence_explained(tmp_path, monk
     del on_path[None]  # installed, but not on PATH
     on_path[str(evaluate.Path.home() / ".local" / "bin")] = "local"
     assert evaluate.find_claude() == "local"
+
+
+def test_a_missing_output_folder_stops_the_run_before_any_question(tmp_path, monkeypatch):
+    monkeypatch.setattr(evaluate, "ask", lambda *a: pytest.fail("a question was asked"))
+    monkeypatch.setattr(evaluate.sys, "argv",
+                        ["evaluate.py", "--out", str(tmp_path / "missing" / "x.json")])
+    with pytest.raises(SystemExit):
+        evaluate.main()

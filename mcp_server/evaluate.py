@@ -133,6 +133,8 @@ def main() -> int:
         return bool(wrong)
     if not re.fullmatch(r"[\w.\-\[\]]+", args.model):
         parser.error("unknown model name")
+    if args.out and not args.out.parent.is_dir():  # before the questions use any allowance
+        parser.error(f"--out: the folder {args.out.parent} does not exist")
     if not (program := find_claude()):
         print("Claude Code's command-line tool was not found, so no question was asked.\n"
               "Install it (https://code.claude.com/docs/en/setup), open a new terminal, run "

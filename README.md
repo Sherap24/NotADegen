@@ -133,7 +133,8 @@ A hosted read-only copy is **prepared but not deployed**. See [deployment](docs/
 ## Ask an AI assistant about the forecasts
 
 A read-only [MCP server](docs/mcp_server.md) lets Claude and other assistants look up any public forecast,
-with its record ID. It needs no key. In Claude Code:
+with its record ID. It needs no key. Claude Sonnet got all [20 test questions](docs/mcp_server.md#test-questions)
+right in one run, including 7 it had to refuse. In Claude Code:
 
 ```bash
 claude mcp add notadegen -- uv run https://raw.githubusercontent.com/Sherap24/NotADegen/main/mcp_server/server.py
