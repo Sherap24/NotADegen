@@ -11,6 +11,11 @@ Dixon-Coles v1, latest forecast for each match.
 | 29 Dec 2026 19:30 | Hull City AFC v Leeds United FC | 44% | 31% | 25% |
 | 29 Dec 2026 19:30 | Tottenham Hotspur FC v Brighton & Hove Albion FC | 29% | 28% | 44% |
 | 29 Dec 2026 20:15 | Everton FC v Manchester City FC | 20% | 26% | 54% |
+| 30 Dec 2026 19:30 | Coventry City FC v Brentford FC | 18% | 22% | 59% |
+| 30 Dec 2026 19:30 | Crystal Palace FC v AFC Bournemouth | 34% | 27% | 39% |
+| 30 Dec 2026 19:30 | Fulham FC v Arsenal FC | 16% | 26% | 58% |
+| 30 Dec 2026 19:30 | Manchester United FC v Sunderland AFC | 47% | 28% | 26% |
+| 30 Dec 2026 19:30 | Newcastle United FC v Nottingham Forest FC | 48% | 27% | 25% |
 
 ## Scores so far
 
@@ -18,30 +23,30 @@ Log loss on home/draw/away; lower is better. The difference is against the leagu
 
 | Window | Code | Matches | Model | Log loss | Difference [95% interval] |
 | --- | --- | --- | --- | --- | --- |
-| T-24h | 18e4fe46 | 1 | average@candidate_v4_average | 0.682 | -0.475 |
-| T-24h | 18e4fe46 | 1 | dixon_coles@baseline_v1 | 0.568 | -0.589 |
-| T-24h | 18e4fe46 | 1 | dixon_coles@candidate_v3_draw | 0.605 | -0.552 |
-| T-24h | 18e4fe46 | 1 | elo@baseline_v1 | 0.893 | -0.264 |
-| T-24h | 18e4fe46 | 1 | naive@baseline_v1 | 1.157 | baseline |
-| T-24h | 18e4fe46 | 1 | poisson@baseline_v1 | 0.556 | -0.601 |
+| T-24h | 18e4fe46 | 2 | average@candidate_v4_average | 0.761 | -0.243 |
+| T-24h | 18e4fe46 | 2 | dixon_coles@baseline_v1 | 0.711 | -0.293 |
+| T-24h | 18e4fe46 | 2 | dixon_coles@candidate_v3_draw | 0.752 | -0.253 |
+| T-24h | 18e4fe46 | 2 | elo@baseline_v1 | 0.871 | -0.134 |
+| T-24h | 18e4fe46 | 2 | naive@baseline_v1 | 1.004 | baseline |
+| T-24h | 18e4fe46 | 2 | poisson@baseline_v1 | 0.694 | -0.311 |
 | T-24h | bb53b646 | 7 | average@candidate_v4_average | 1.069 | -0.057 |
 | T-24h | bb53b646 | 7 | dixon_coles@baseline_v1 | 1.074 | -0.051 |
 | T-24h | bb53b646 | 7 | dixon_coles@candidate_v3_draw | 1.075 | -0.050 |
 | T-24h | bb53b646 | 7 | elo@baseline_v1 | 1.064 | -0.061 |
 | T-24h | bb53b646 | 7 | naive@baseline_v1 | 1.125 | baseline |
 | T-24h | bb53b646 | 7 | poisson@baseline_v1 | 1.077 | -0.048 |
-| T-3h | 18e4fe46 | 8 | average@candidate_v4_average | 1.020 | -0.109 |
-| T-3h | 18e4fe46 | 8 | dixon_coles@baseline_v1 | 1.011 | -0.118 |
-| T-3h | 18e4fe46 | 8 | dixon_coles@candidate_v3_draw | 1.016 | -0.113 |
-| T-3h | 18e4fe46 | 8 | elo@baseline_v1 | 1.043 | -0.087 |
-| T-3h | 18e4fe46 | 8 | naive@baseline_v1 | 1.129 | baseline |
-| T-3h | 18e4fe46 | 8 | poisson@baseline_v1 | 1.012 | -0.117 |
-| T-72h | 9720c7da | 8 | dixon_coles@baseline_v1 | 1.011 | -0.117 |
-| T-72h | 9720c7da | 8 | dixon_coles@candidate_v3_draw | 1.016 | -0.112 |
-| T-72h | 9720c7da | 8 | elo@baseline_v1 | 1.043 | -0.086 |
-| T-72h | 9720c7da | 8 | naive@baseline_v1 | 1.128 | baseline |
-| T-72h | 9720c7da | 8 | poisson@baseline_v1 | 1.012 | -0.116 |
-| T-72h | bb53b646 | 8 | average@candidate_v4_average | 1.020 | baseline |
+| T-3h | 18e4fe46 | 9 | average@candidate_v4_average | 1.001 | -0.098 |
+| T-3h | 18e4fe46 | 9 | dixon_coles@baseline_v1 | 0.995 | -0.104 |
+| T-3h | 18e4fe46 | 9 | dixon_coles@candidate_v3_draw | 1.004 | -0.095 |
+| T-3h | 18e4fe46 | 9 | elo@baseline_v1 | 1.022 | -0.077 |
+| T-3h | 18e4fe46 | 9 | naive@baseline_v1 | 1.099 | baseline |
+| T-3h | 18e4fe46 | 9 | poisson@baseline_v1 | 0.993 | -0.106 |
+| T-72h | 9720c7da | 9 | dixon_coles@baseline_v1 | 0.994 | -0.104 |
+| T-72h | 9720c7da | 9 | dixon_coles@candidate_v3_draw | 1.004 | -0.094 |
+| T-72h | 9720c7da | 9 | elo@baseline_v1 | 1.021 | -0.076 |
+| T-72h | 9720c7da | 9 | naive@baseline_v1 | 1.098 | baseline |
+| T-72h | 9720c7da | 9 | poisson@baseline_v1 | 0.992 | -0.105 |
+| T-72h | bb53b646 | 9 | average@candidate_v4_average | 1.000 | baseline |
 
 ## Verdict so far
 
@@ -49,8 +54,8 @@ These intervals stay valid however often you look. The questions and settings we
 
 | Question | Matches used | Log loss difference | Verdict |
 | --- | --- | --- | --- |
-| Dixon-Coles v1 against the league average | 8 finished | shown from 100 matches | **too early to say** |
-| v4 average (trial) against Dixon-Coles v1 | 8 finished | shown from 100 matches | **too early to say** |
+| Dixon-Coles v1 against the league average | 9 finished | shown from 100 matches | **too early to say** |
+| v4 average (trial) against Dixon-Coles v1 | 9 finished | shown from 100 matches | **too early to say** |
 
 "Ahead" means a lower average log loss over the matches so far, beyond what luck explains. It says nothing about future matches. "Too early to say" does not mean the models are equal. The chance that either row is ever wrong is at most 5%. Uses the T-24h window only and updates every 10 matches. Method: `docs/sequential_verdict.md` on the main branch.
 
