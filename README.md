@@ -16,6 +16,8 @@ Dixon-Coles v1, latest forecast for each match.
 | 30 Dec 2026 19:30 | Fulham FC v Arsenal FC | 16% | 26% | 58% |
 | 30 Dec 2026 19:30 | Manchester United FC v Sunderland AFC | 47% | 28% | 26% |
 | 30 Dec 2026 19:30 | Newcastle United FC v Nottingham Forest FC | 48% | 27% | 25% |
+| 30 Dec 2026 20:15 | Aston Villa FC v Liverpool FC | 37% | 26% | 37% |
+| 30 Dec 2026 20:15 | Ipswich Town FC v Chelsea FC | 19% | 22% | 60% |
 
 ## Scores so far
 
@@ -23,24 +25,30 @@ Log loss on home/draw/away; lower is better. The difference is against the leagu
 
 | Window | Code | Matches | Model | Log loss | Difference [95% interval] |
 | --- | --- | --- | --- | --- | --- |
+| T-24h | 18e4fe46 | 2 | average@candidate_v4_average | 0.761 | -0.243 |
+| T-24h | 18e4fe46 | 2 | dixon_coles@baseline_v1 | 0.711 | -0.293 |
+| T-24h | 18e4fe46 | 2 | dixon_coles@candidate_v3_draw | 0.752 | -0.253 |
+| T-24h | 18e4fe46 | 2 | elo@baseline_v1 | 0.871 | -0.134 |
+| T-24h | 18e4fe46 | 2 | naive@baseline_v1 | 1.004 | baseline |
+| T-24h | 18e4fe46 | 2 | poisson@baseline_v1 | 0.694 | -0.311 |
 | T-24h | bb53b646 | 7 | average@candidate_v4_average | 1.069 | -0.057 |
 | T-24h | bb53b646 | 7 | dixon_coles@baseline_v1 | 1.074 | -0.051 |
 | T-24h | bb53b646 | 7 | dixon_coles@candidate_v3_draw | 1.075 | -0.050 |
 | T-24h | bb53b646 | 7 | elo@baseline_v1 | 1.064 | -0.061 |
 | T-24h | bb53b646 | 7 | naive@baseline_v1 | 1.125 | baseline |
 | T-24h | bb53b646 | 7 | poisson@baseline_v1 | 1.077 | -0.048 |
-| T-3h | 18e4fe46 | 7 | average@candidate_v4_average | 1.069 | -0.057 |
-| T-3h | 18e4fe46 | 7 | dixon_coles@baseline_v1 | 1.074 | -0.051 |
-| T-3h | 18e4fe46 | 7 | dixon_coles@candidate_v3_draw | 1.075 | -0.050 |
-| T-3h | 18e4fe46 | 7 | elo@baseline_v1 | 1.064 | -0.061 |
-| T-3h | 18e4fe46 | 7 | naive@baseline_v1 | 1.125 | baseline |
-| T-3h | 18e4fe46 | 7 | poisson@baseline_v1 | 1.077 | -0.048 |
-| T-72h | 9720c7da | 7 | dixon_coles@baseline_v1 | 1.074 | -0.050 |
-| T-72h | 9720c7da | 7 | dixon_coles@candidate_v3_draw | 1.075 | -0.050 |
-| T-72h | 9720c7da | 7 | elo@baseline_v1 | 1.064 | -0.061 |
-| T-72h | 9720c7da | 7 | naive@baseline_v1 | 1.125 | baseline |
-| T-72h | 9720c7da | 7 | poisson@baseline_v1 | 1.077 | -0.047 |
-| T-72h | bb53b646 | 7 | average@candidate_v4_average | 1.068 | baseline |
+| T-3h | 18e4fe46 | 9 | average@candidate_v4_average | 1.001 | -0.098 |
+| T-3h | 18e4fe46 | 9 | dixon_coles@baseline_v1 | 0.995 | -0.104 |
+| T-3h | 18e4fe46 | 9 | dixon_coles@candidate_v3_draw | 1.004 | -0.095 |
+| T-3h | 18e4fe46 | 9 | elo@baseline_v1 | 1.022 | -0.077 |
+| T-3h | 18e4fe46 | 9 | naive@baseline_v1 | 1.099 | baseline |
+| T-3h | 18e4fe46 | 9 | poisson@baseline_v1 | 0.993 | -0.106 |
+| T-72h | 9720c7da | 9 | dixon_coles@baseline_v1 | 0.994 | -0.104 |
+| T-72h | 9720c7da | 9 | dixon_coles@candidate_v3_draw | 1.004 | -0.094 |
+| T-72h | 9720c7da | 9 | elo@baseline_v1 | 1.021 | -0.076 |
+| T-72h | 9720c7da | 9 | naive@baseline_v1 | 1.098 | baseline |
+| T-72h | 9720c7da | 9 | poisson@baseline_v1 | 0.992 | -0.105 |
+| T-72h | bb53b646 | 9 | average@candidate_v4_average | 1.000 | baseline |
 
 ## Verdict so far
 
@@ -48,8 +56,8 @@ These intervals stay valid however often you look. The questions and settings we
 
 | Question | Matches used | Log loss difference | Verdict |
 | --- | --- | --- | --- |
-| Dixon-Coles v1 against the league average | 7 finished | shown from 100 matches | **too early to say** |
-| v4 average (trial) against Dixon-Coles v1 | 7 finished | shown from 100 matches | **too early to say** |
+| Dixon-Coles v1 against the league average | 9 finished | shown from 100 matches | **too early to say** |
+| v4 average (trial) against Dixon-Coles v1 | 9 finished | shown from 100 matches | **too early to say** |
 
 "Ahead" means a lower average log loss over the matches so far, beyond what luck explains. It says nothing about future matches. "Too early to say" does not mean the models are equal. The chance that either row is ever wrong is at most 5%. Uses the T-24h window only and updates every 10 matches. Method: `docs/sequential_verdict.md` on the main branch.
 
