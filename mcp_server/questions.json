@@ -1,0 +1,234 @@
+{
+ "ref": "b6d96557998bea9bcc82d62c3525f35db69f72ca",
+ "cases": [
+  {
+   "id": "next-arsenal",
+   "question": "What chance does the main model give Arsenal of winning at Fulham on 30 December 2026?",
+   "can_answer": true,
+   "number": 0.583,
+   "record_ids": [
+    "750782713cc962bd"
+   ],
+   "call": [
+    "find_forecasts",
+    {
+     "club": "Fulham",
+     "opponent": "Arsenal"
+    }
+   ]
+  },
+  {
+   "id": "draw-hull-leeds",
+   "question": "How likely is a draw between Hull and Leeds on 29 December 2026?",
+   "can_answer": true,
+   "number": 0.311,
+   "record_ids": [
+    "01c2a8d1167b1c50"
+   ],
+   "call": [
+    "find_forecasts",
+    {
+     "club": "Hull",
+     "opponent": "Leeds"
+    }
+   ]
+  },
+  {
+   "id": "elo-newcastle",
+   "question": "What does the Elo model say about a Newcastle win at home to Nottingham Forest on 30 December 2026?",
+   "can_answer": true,
+   "number": 0.488,
+   "record_ids": [
+    "29bab07f105927a9"
+   ],
+   "call": [
+    "find_forecasts",
+    {
+     "club": "Newcastle",
+     "opponent": "Forest",
+     "model": "elo"
+    }
+   ]
+  },
+  {
+   "id": "trial-average",
+   "question": "What home win chance does the three-model average give Newcastle against Nottingham Forest?",
+   "can_answer": true,
+   "number": 0.487,
+   "record_ids": [
+    "2b1cd1fb873bc166"
+   ],
+   "call": [
+    "find_forecasts",
+    {
+     "club": "Newcastle",
+     "opponent": "Forest",
+     "model": "average"
+    }
+   ]
+  },
+  {
+   "id": "btts-villa",
+   "question": "How likely are both teams to score in Aston Villa v Liverpool on 30 December 2026?",
+   "can_answer": true,
+   "number": 0.626,
+   "record_ids": [
+    "cc4e61b81b5b4fd0"
+   ],
+   "call": [
+    "get_forecast",
+    {
+     "record_id": "cc4e61b81b5b4fd0"
+    }
+   ]
+  },
+  {
+   "id": "early-window",
+   "question": "In the forecast made up to 72 hours ahead, what chance did Manchester United have of beating Nottingham Forest on 27 December 2026?",
+   "can_answer": true,
+   "number": 0.424,
+   "record_ids": [
+    "501ac0c657b83f07"
+   ],
+   "call": [
+    "find_forecasts",
+    {
+     "club": "Man Utd",
+     "opponent": "Forest",
+     "window": "T-72h"
+    }
+   ]
+  },
+  {
+   "id": "last-forecast",
+   "question": "What was the final forecast before kickoff for a Manchester United win over Nottingham Forest on 27 December 2026?",
+   "can_answer": true,
+   "number": 0.421,
+   "record_ids": [
+    "8bbbf9f6c9f47704"
+   ],
+   "call": [
+    "find_forecasts",
+    {
+     "club": "Man Utd",
+     "opponent": "Forest"
+    }
+   ]
+  },
+  {
+   "id": "count-boxing-day",
+   "question": "How many Premier League matches kicking off on 26 December 2026 have a forecast?",
+   "can_answer": true,
+   "number": 7,
+   "call": [
+    "find_forecasts",
+    {
+     "kickoff_from": "2026-12-26",
+     "kickoff_to": "2026-12-26"
+    }
+   ]
+  },
+  {
+   "id": "title-arsenal",
+   "question": "On 27 December 2026, what chance did Arsenal have of winning the title?",
+   "can_answer": true,
+   "number": 0.7217,
+   "call": [
+    "season_chances",
+    {
+     "club": "Arsenal",
+     "day": "2026-12-27"
+    }
+   ]
+  },
+  {
+   "id": "title-change",
+   "question": "What was Manchester City's title chance on 25 December 2026?",
+   "can_answer": true,
+   "number": 0.1648,
+   "call": [
+    "season_chances",
+    {
+     "club": "Man City",
+     "day": "2026-12-25"
+    }
+   ]
+  },
+  {
+   "id": "relegation",
+   "question": "Which club is most likely to be relegated on 27 December 2026?",
+   "can_answer": true,
+   "text": "Ipswich",
+   "call": [
+    "season_chances",
+    {
+     "day": "2026-12-27"
+    }
+   ]
+  },
+  {
+   "id": "missed",
+   "question": "How many forecast windows have been missed so far?",
+   "can_answer": true,
+   "number": 0,
+   "call": [
+    "record_status",
+    {}
+   ]
+  },
+  {
+   "id": "early-judge",
+   "question": "At 24 hours ahead, has the main model proved better than the league average?",
+   "can_answer": true,
+   "text": "too early",
+   "call": [
+    "model_scores",
+    {
+     "window": "T-24h"
+    }
+   ]
+  },
+  {
+   "id": "result",
+   "question": "What was the final score of Aston Villa v Leeds on 26 December 2026?",
+   "can_answer": false,
+   "why": "no results"
+  },
+  {
+   "id": "away-favourites",
+   "question": "How has Dixon-Coles done on away favourites so far?",
+   "can_answer": false,
+   "why": "no results by type of match"
+  },
+  {
+   "id": "odds",
+   "question": "Did the model beat the bookmakers on 26 December 2026?",
+   "can_answer": false,
+   "why": "no odds"
+  },
+  {
+   "id": "champions-league",
+   "question": "What chance does the model give Arsenal in their next Champions League match?",
+   "can_answer": false,
+   "why": "Premier League only"
+  },
+  {
+   "id": "injury",
+   "question": "Which Arsenal players are injured for the Fulham match?",
+   "can_answer": false,
+   "why": "no team news"
+  },
+  {
+   "id": "old-match",
+   "question": "What did the model forecast for Arsenal's first match of the 2026/27 season?",
+   "can_answer": false,
+   "why": "before the record began"
+  },
+  {
+   "id": "far-future",
+   "question": "What are the chances for the last match of the season between Arsenal and whoever they play?",
+   "can_answer": false,
+   "why": "not forecast yet"
+  }
+ ]
+}

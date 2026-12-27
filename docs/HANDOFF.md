@@ -7,6 +7,16 @@ are in the pre-release branch history of PR 1 (commits `418d999` and `396c062`).
 Scope: analytics. Nothing in the code places wagers, executes orders or sizes stakes. Since 2026-12-25 the
 owner allows ranked combos that inform their own decisions.
 
+## Milestone 5, part 1: MCP server (2026-12-27, awaiting review)
+
+The owner chose an MCP server first, then a news agent scored on live matches. The Bayesian model waits.
+
+- `mcp_server/server.py` answers questions from the public ledger, read-only: [mcp_server.md](mcp_server.md).
+- `mcp` is a development dependency, for the tests. Forecast code and the code fingerprint are unchanged.
+- **Not done yet:** scoring an assistant on the 20 questions. It needs a signed-in Claude Code.
+- **Next:** the news agent. The owner chose a small nudge: it may move home, draw or away by at most 5
+  percentage points, with sources, in a record of its own.
+
 ## Agent workflow for combos (2026-12-25, rebuilt 2026-12-26)
 
 - `/kalshi-combos` in Claude Code: an orchestrator, a news researcher per match and an independent reviewer.

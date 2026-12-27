@@ -21,6 +21,7 @@ notadegen = "notadegen.cli:main"
 dev = [
     "pytest>=8",
     "ruff>=0.6",
+    "mcp>=2.4,<3",  # tests of mcp_server/, which runs on its own
 ]
 
 [build-system]
