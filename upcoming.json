@@ -1,17 +1,6 @@
 {
  "matches": [
   {
-   "away": "Arsenal FC",
-   "home": "Crystal Palace FC",
-   "kickoff_utc": "2026-12-27T19:00:00+00:00",
-   "p": [
-    0.147,
-    0.2302,
-    0.6228
-   ],
-   "recorded_at_utc": "2026-12-27T16:11:02.079084+00:00"
-  },
-  {
    "away": "Leeds United FC",
    "home": "Hull City AFC",
    "kickoff_utc": "2026-12-29T19:30:00+00:00",
