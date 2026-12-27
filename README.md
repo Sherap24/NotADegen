@@ -12,6 +12,9 @@ for a combination, for the owner's own decisions. It has no proven edge.
 baseline. They show no reliable skill on total goals or both teams to score. The live record is
 too small to judge.
 
+**Want to look?** [Live forecasts and season chances](https://www.asahilamasherpa.com/notadegen/live), or the
+[public record](https://github.com/Sherap24/NotADegen/tree/ledger) behind them.
+
 **Want to check?** [Four commands](#check-it-yourself) run the test suite with no API key.
 
 ## Results
@@ -20,7 +23,8 @@ too small to judge.
 
 Each forecast uses only results available 24 hours before kickoff. The score is log loss on
 home/draw/away, where lower is better. The baseline knows league averages but nothing about the
-teams, so it is a weak benchmark. No comparison with market odds has been made.
+teams, so it is a weak benchmark. A comparison with bookmaker
+odds was run in December 2026. Its results are not published.
 
 | Matches | Count | Model | Baseline | Model score | Difference [95% interval] |
 | --- | --- | --- | --- | --- | --- |
@@ -32,16 +36,33 @@ teams, so it is a weak benchmark. No comparison with market odds has been made.
 
 The 60-match hold-out interval includes zero, so that row alone shows no clear gain.
 
-### Live ledger, as of 16 December 2026
+### Do the percentages mean what they say?
 
-The ledger held forecasts for 15 Premier League fixtures. Ten had been played, all between 12 and
-14 December, which is **too few to draw any conclusion**. No Champions League fixture had come
-within the 72-hour forecast window.
+When the model gives a home win 60%, home teams should win about 60% of the time. This groups the 760
+validation matches above by Dixon-Coles v1's home-win chance.
 
-Collection has gaps, so not every match gets a forecast at every planned time. No forecast was
-recorded in the final three hours before any kickoff, and the hourly task did not run for long
-stretches between 14 and 16 December. The [forecast review](docs/research/forecast_review_2026-12.md)
-has the scores and the gaps.
+| Forecast home win | Matches | Average forecast | Actually won |
+| --- | --- | --- | --- |
+| Under 20% | 80 | 15% | 11% |
+| 20 to 30% | 112 | 26% | 22% |
+| 30 to 40% | 134 | 35% | 32% |
+| 40 to 50% | 157 | 45% | 47% |
+| 50 to 60% | 105 | 54% | 58% |
+| 60 to 70% | 101 | 65% | 59% |
+| Over 70% | 71 | 78% | 82% |
+
+Most groups land within a few points, and the smaller ones are noisy. The 2025/26 test season was worse: see
+[below](#where-the-models-fall-short). `evaluate --split validation` writes the numbers to its report.
+
+### Live record
+
+Since 24 December 2026 an unattended GitHub job has recorded Premier League forecasts before kickoff, up to 72, 24
+and 3 hours ahead, on the public [`ledger` branch](https://github.com/Sherap24/NotADegen/tree/ledger). It also
+publishes average scores and any missed forecast. Its README has the current numbers. There is no verdict
+before 100 matches, under [rules fixed in advance](docs/sequential_verdict.md).
+
+An earlier ledger on the owner's PC started earlier in December and had gaps. The
+[forecast review](docs/research/forecast_review_2026-12.md) has its first scores.
 
 ### Where the models fall short
 
@@ -80,8 +101,11 @@ uv run notadegen evaluate --split validation   # Dixon-Coles 0.9558, baseline 1.
 ```
 
 [CI](.github/workflows/ci.yml) runs these steps on Ubuntu, and the tests and data checks on
-Windows. macOS is not tested. The ledger file is kept on the owner's PC and is not in this
-repository, so you can't check the live results from here.
+Windows. macOS is not tested.
+
+To check the live record, run `uv run python scripts/public_ledger.py verify`. It tests the hash chain and asks
+GitHub when each forecast was published. Match results are not in the record, so you need your own to
+recalculate the scores ([details](docs/public_ledger.md)).
 
 ## See the dashboard
 
