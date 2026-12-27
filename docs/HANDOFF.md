@@ -78,7 +78,7 @@ so **merging does not restart live scoring**.
   0.0001 and no conclusion changes. [Correction](research/cl_domestic_strength.md). Fix it with the next CL
   model version.
 
-## Milestone 4: season simulator and live page (merged 2026-12-24)
+## Milestone 4: season simulator and live page (done, live since 2026-12-25)
 
 The owner chose this ahead of milestone 3. Method and scores: [season_simulator.md](season_simulator.md).
 
@@ -87,13 +87,17 @@ The owner chose this ahead of milestone 3. Method and scores: [season_simulator.
 - Each day the cloud job adds one line of season chances to `season.jsonl` on the `ledger` branch, once
   the results agree with the provider's league table. A problem there never blocks match forecasts.
 - `site/live.html` reads the `ledger` branch directly, so it updates without copying.
-- **Merging starts publishing season chances** on the `ledger` branch. It does not put the page online.
+- The page is online at https://www.asahilamasherpa.com/notadegen/live.
 - Forecast code, configs and the ledger's code fingerprint are unchanged.
 - **Schedule:** GitHub starts scheduled runs only about every five hours, even when asked for more. That
   would miss many 3-hour windows. The job now starts itself again 30 minutes after each run
-  ([how](public_ledger.md)). **Owner action:** create the `forecast-wait` environment with a 30-minute wait timer.
-- Not checked yet: a season line from live data. The preview used October results (CC0).
-- **Owner decisions:** approve the design, and where to host the page (the portfolio is the plan).
+  ([how](public_ledger.md)). The owner set the `forecast-wait` timer on 25 December, and runs have started
+  about every 30 minutes since.
+- **Checked on live data (2026-12-27):** the first seven matches (26 December) were scored, no forecast was
+  missed, `verify` passed on 180 records, and season chances were published on three days. Seven matches say
+  nothing yet about model quality.
+- **Watch:** the page has a dated note on Man City's case. Update or remove it once the appeal is decided,
+  due by 20 January 2027.
 
 ## Trial model: three-model average (2026-12-24)
 
