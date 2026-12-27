@@ -19,6 +19,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from notadegen.ledger import Ledger
+from notadegen.news_agent import INBOX_FILE, MAX_BYTES, NEWS_FILE, read_record
 from notadegen.public import (
     APPEND_ONLY,
     LEDGER_FILE,
@@ -29,6 +30,7 @@ from notadegen.public import (
 
 REPO = "Sherap24/NotADegen"
 BRANCH = "ledger"
+NEWS_BRANCH = "news-agent"  # the agent's proposals (docs/news_agent.md)
 WORKFLOW = "public-forecasts.yml"
 PARENT_FILE = ".parent"  # commit the files were read from; empty for a new branch
 MAX_SILENCE = timedelta(hours=4)
@@ -71,7 +73,22 @@ def pull(out: Path, remote: str = "origin") -> str:
         if not (out / LEDGER_FILE).exists():
             raise SystemExit("the ledger branch has no ledger file; stopping")
     (out / PARENT_FILE).write_text(parent, encoding="utf-8")
+    pull_proposal(out, remote)
     return parent
+
+
+def pull_proposal(out: Path, remote: str) -> None:
+    """The news agent's latest proposal, if there is one. No fault in it may stop the forecasts."""
+    (out / INBOX_FILE).unlink(missing_ok=True)
+    try:
+        ref = f"refs/heads/{NEWS_BRANCH}"
+        if not git("ls-remote", "--heads", remote, ref).strip():
+            return
+        git("fetch", "--depth=1", remote, ref)
+        if int(git("cat-file", "-s", f"FETCH_HEAD:{INBOX_FILE}")) <= MAX_BYTES:
+            (out / INBOX_FILE).write_bytes(git("show", f"FETCH_HEAD:{INBOX_FILE}"))
+    except (subprocess.CalledProcessError, ValueError) as exc:
+        print(f"no news agent proposal read: {exc}")
 
 
 def new_records(old: bytes, new: bytes) -> list[dict]:
@@ -92,13 +109,15 @@ def publish(out: Path, repo: str, *, api=gh, now: datetime | None = None) -> str
         old = {n: git("show", f"{parent}:{n}") for n in PUBLISHED if n in held}
         if gone := sorted(old.keys() - files.keys()):
             raise SystemExit(f"this run is missing published files: {', '.join(gone)}")
-    added = [new_records(old.get(n, b""), files.get(n, b"")) for n in APPEND_ONLY][0]
+    grown = {n: new_records(old.get(n, b""), files.get(n, b"")) for n in APPEND_ONLY}
+    added = grown[LEDGER_FILE]
     changed = [n for n in files if files[n] != old.get(n)]
     if not changed:
         print("nothing changed")
         return None
     now = now or datetime.now(UTC)
-    late = [r for r in added if datetime.fromisoformat(r["kickoff_utc"]) <= now]
+    late = [r for r in [*added, *grown[NEWS_FILE]]
+            if datetime.fromisoformat(r["kickoff_utc"]) <= now]
     if late:
         raise SystemExit(f"{len(late)} new records are past kickoff; publishing none of this run")
     tree = []
@@ -239,7 +258,14 @@ def verify(repo: str, work: Path) -> int:
         return 1
     times = github_times(repo)
     found = check_publication(led.records(), line_commits(ref), times)
-    if SEASON_FILE in git("ls-tree", "--name-only", ref).decode().split():
+    held = git("ls-tree", "--name-only", ref).decode().split()
+    if NEWS_FILE in held:
+        news = work / NEWS_FILE
+        news.write_bytes(git("show", f"{ref}:{NEWS_FILE}"))
+        entries = read_record(news)
+        found += check_publication(entries, line_commits(ref, NEWS_FILE), times)
+        print(f"{len(entries)} news agent entries")
+    if SEASON_FILE in held:
         days = git("show", f"{ref}:{SEASON_FILE}").decode().splitlines()
         found += check_season(days, line_commits(ref, SEASON_FILE), times)
         print(f"{len(days)} days of season chances")
