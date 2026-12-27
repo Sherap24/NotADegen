@@ -35,6 +35,7 @@ of this season adds roughly 13 MB. Champions League forecasts are not included y
 | `fixtures.json` | Expected goals and clean-sheet chances in the coming matches, once a day ([use](fpl_picks.md)) |
 | `importance.json` | Once a day: how much each match of the next days decides ([method](match_importance.md)) |
 | `upcoming.json` | The latest Dixon-Coles forecast for each match to come |
+| `news_agent.jsonl` | The news agent trial, once it starts: each sourced change to a Dixon-Coles forecast ([method](news_agent.md)) |
 | `scoreboard.json` | Average scores per model against the league-average model, by window and code version |
 | `coverage.json` | Every closed window that wasn't a full forecast, with the reason |
 | `README.md` | The same for people |
