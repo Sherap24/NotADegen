@@ -157,3 +157,24 @@ def test_question_file():
     assert len(cases) == len({c["id"] for c in cases}) == 20
     assert sum(not c["can_answer"] for c in cases) == 7
     assert all("call" in c for c in cases if c["can_answer"])
+
+
+def test_claude_code_is_found_on_windows_or_its_absence_explained(tmp_path, monkeypatch, capsys):
+    on_path = {}
+    monkeypatch.setattr(evaluate.shutil, "which",
+                        lambda name, path=None: on_path.get(path and str(path)))
+    assert evaluate.find_claude() is None
+    monkeypatch.setattr(evaluate.sys, "argv", ["evaluate.py"])
+    assert evaluate.main() == 1 and "not found" in capsys.readouterr().out
+
+    wrapper = tmp_path / "claude.CMD"  # npm's wrapper cannot take JSON arguments
+    on_path[None] = str(wrapper)
+    assert evaluate.find_claude() is None
+    program = tmp_path / "node_modules/@anthropic-ai/claude-code/bin/claude.exe"
+    program.parent.mkdir(parents=True)
+    program.touch()
+    assert evaluate.find_claude() == str(program)
+
+    del on_path[None]  # installed, but not on PATH
+    on_path[str(evaluate.Path.home() / ".local" / "bin")] = "local"
+    assert evaluate.find_claude() == "local"

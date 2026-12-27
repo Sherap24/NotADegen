@@ -14,6 +14,7 @@ import argparse
 import asyncio
 import json
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -87,10 +88,20 @@ async def check(server) -> list[str]:
     return wrong
 
 
-def ask(case: dict, model: str, folder: str) -> dict:
+def find_claude() -> str | None:
+    """Claude Code's program file. On Windows it may be installed without being on PATH, and npm
+    puts a .cmd wrapper on PATH that would garble the JSON arguments, so use the .exe behind it."""
+    found = shutil.which("claude")
+    if found and Path(found).suffix.lower() in (".cmd", ".bat"):
+        behind = Path(found).parent / "node_modules/@anthropic-ai/claude-code/bin/claude.exe"
+        found = str(behind) if behind.is_file() else None
+    return found or shutil.which("claude", path=str(Path.home() / ".local" / "bin"))
+
+
+def ask(case: dict, model: str, folder: str, program: str = "claude") -> dict:
     config = {"mcpServers": {"notadegen": {
         "command": "uv", "args": ["run", str(HERE / "server.py"), "--ref", SPEC["ref"]]}}}
-    cmd = ["claude", "-p", case["question"], "--model", model, "--output-format", "json",
+    cmd = [program, "-p", case["question"], "--model", model, "--output-format", "json",
            "--json-schema", json.dumps(SCHEMA), "--mcp-config", json.dumps(config),
            "--strict-mcp-config", "--tools", "", "--allowedTools", "mcp__notadegen",
            "--no-session-persistence"]
@@ -122,9 +133,14 @@ def main() -> int:
         return bool(wrong)
     if not re.fullmatch(r"[\w.\-\[\]]+", args.model):
         parser.error("unknown model name")
+    if not (program := find_claude()):
+        print("Claude Code's command-line tool was not found, so no question was asked.\n"
+              "Install it (https://code.claude.com/docs/en/setup), open a new terminal, run "
+              "`claude` once to sign in, then run this again.")
+        return 1
     cases = [c for c in SPEC["cases"] if args.only in (None, c["id"])]
     with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(4) as pool:
-        answers = list(pool.map(lambda c: ask(c, args.model, folder), cases))
+        answers = list(pool.map(lambda c: ask(c, args.model, folder, program), cases))
     if failed := [a["problem"] for a in answers if "problem" in a]:
         print(f"{len(failed)} questions did not run, so there is no score. First: {failed[0]}")
         return 1
