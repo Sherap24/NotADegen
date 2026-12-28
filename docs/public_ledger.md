@@ -37,6 +37,7 @@ of this season adds roughly 13 MB. Champions League forecasts are not included y
 | `upcoming.json` | The latest Dixon-Coles forecast for each match to come, with its expected goals, likeliest scores, the other models' chances and the first forecast made |
 | `past.json` | The last forecast before kickoff for every match since played, right or wrong. Forecasts for a kickoff that later moved are void and left out, as in the scores |
 | `forecasts.csv` | Every forecast by every model in one spreadsheet, with the time it was recorded and its hash in `forecasts.jsonl` |
+| `news_agent.jsonl` | The news agent trial, once it starts: each sourced change to a Dixon-Coles forecast ([method](news_agent.md)) |
 | `scoreboard.json` | Average scores per model against the league-average model, by window and code version |
 | `coverage.json` | Every closed window that wasn't a full forecast, with the reason |
 | `README.md` | The same for people |

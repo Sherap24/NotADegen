@@ -60,7 +60,7 @@ def test_research_evidence_is_never_a_model_input():
 
 
 def test_no_wagering_features():
-    """Paper-only scope: no stake sizing, order placement or bet ranking code."""
+    """No stake sizing or order placement. Ranking combos is allowed (docs/combos.md)."""
     pat = re.compile(r"\b(kelly|stake_size|place_order|submit_order|bankroll)\b", re.I)
     for p in (ROOT / "src").rglob("*.py"):
         assert not pat.search(p.read_text(encoding="utf-8")), p

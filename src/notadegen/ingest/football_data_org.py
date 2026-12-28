@@ -82,17 +82,18 @@ class SchemaError(ValueError):
 
 
 # --- credentials ---------------------------------------------------------------------------------
-def load_api_key(env: dict | None = None, dotenv: Path | None = Path(".env")) -> str | None:
+def load_api_key(env: dict | None = None, dotenv: Path | None = Path(".env"),
+                 name: str = ENV_KEY) -> str | None:
     """Key from the environment, else from a local .env file. None if absent or a placeholder."""
     env = os.environ if env is None else env
-    key = (env.get(ENV_KEY) or "").strip()
+    key = (env.get(name) or "").strip()
     if not key and dotenv is not None and dotenv.exists():
         for line in dotenv.read_text(encoding="utf-8-sig").splitlines():
             line = line.strip()
             if line.startswith("export "):
                 line = line[len("export "):]
-            name, sep, value = line.partition("=")
-            if sep and name.strip() == ENV_KEY:
+            found, sep, value = line.partition("=")
+            if sep and found.strip() == name:
                 value = value.strip()
                 if value[:1] in ('"', "'"):
                     value = value[1:].split(value[0], 1)[0]

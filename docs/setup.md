@@ -120,6 +120,10 @@ are in [prospective.md](prospective.md#recovery).
 Forecasts are made only while the PC is on and you are logged on. Missed windows are not
 back-filled. The [December 2026 review](research/forecast_review_2026-12.md) found several gaps.
 
+## Optional: private price recorder
+
+Saves Kalshi and bookmaker prices on your PC and scores paper trades. Setup: [prices.md](prices.md).
+
 ## Update to a newer version
 
 The commands are the same on macOS and Linux, apart from the folder path.

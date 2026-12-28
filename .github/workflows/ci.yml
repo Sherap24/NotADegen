@@ -147,7 +147,7 @@ jobs:
           if ($got -ne 0.9128 -or $r.n_fixtures -ne 248) { throw "elo_cl $got on $($r.n_fixtures)" }
       - name: PowerShell scripts parse
         run: |
-          foreach ($f in "scripts\register_collect_task.ps1", "scripts\collect_once.ps1") {
+          foreach ($f in "scripts\register_collect_task.ps1", "scripts\collect_once.ps1", "scripts\record_prices.ps1") {
             $errs = $null
             [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $f), [ref]$null, [ref]$errs) | Out-Null
             if ($errs) { throw "$f : $errs" }
@@ -165,6 +165,12 @@ jobs:
           $t = Get-ScheduledTask -TaskName NotADegenCollectCI
           if ($t.State -eq "Disabled") { throw "still disabled" }
           Unregister-ScheduledTask -TaskName NotADegenCollectCI -Confirm:$false
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts\register_collect_task.ps1 -Prices
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $t = Get-ScheduledTask -TaskName NotADegenPrices
+          if (@($t.Actions)[0].Arguments -notlike "*record_prices.ps1*") { throw "wrong script" }
+          if ($t.Settings.ExecutionTimeLimit -ne "PT1H10M") { throw "limit $($t.Settings.ExecutionTimeLimit)" }
+          Unregister-ScheduledTask -TaskName NotADegenPrices -Confirm:$false
       - name: Non-elevated registration as a standard local user
         # A throwaway standard (non-admin) user with a random password that exists only for this
         # step runs the script in its own non-elevated process. The task is never run, the

@@ -11,6 +11,7 @@ What is published (the ``ledger`` branch of the repository):
 * ``season.jsonl``     one line a day: simulated title, top-four and relegation chances.
 * ``fixtures.json``    once a day: expected goals and clean-sheet chances in the coming matches.
 * ``importance.json``  once a day: how much each of the next matches decides.
+* ``news_agent.jsonl`` the news agent trial, hash-chained in the same way (docs/news_agent.md).
 * ``README.md``        the same for people.
 
 Raw provider responses are never published. Results are read from the current fetch, used to compute
@@ -39,6 +40,10 @@ from notadegen.ledger import HORIZONS, Ledger, LedgerError
 from notadegen.matches import available_before
 from notadegen.models import build_model
 from notadegen.models.base import ScoreModel
+from notadegen.news_agent import INBOX_FILE, KIND, NEWS_FILE
+from notadegen.news_agent import readme_lines as news_lines
+from notadegen.news_agent import record as record_news
+from notadegen.news_agent import summary as news_summary
 from notadegen.prospective import (
     Inputs,
     build_inputs,
@@ -59,9 +64,9 @@ FIXTURES_FILE = "fixtures.json"
 IMPORTANCE_FILE = "importance.json"
 PAST_FILE = "past.json"
 TABLE_FILE = "forecasts.csv"
-APPEND_ONLY = (LEDGER_FILE, SEASON_FILE)
+APPEND_ONLY = (LEDGER_FILE, SEASON_FILE, NEWS_FILE)
 PUBLISHED = (LEDGER_FILE, SEASON_FILE, "scoreboard.json", "coverage.json", "upcoming.json",
-             FIXTURES_FILE, IMPORTANCE_FILE, PAST_FILE, TABLE_FILE, "README.md")
+             FIXTURES_FILE, IMPORTANCE_FILE, NEWS_FILE, PAST_FILE, TABLE_FILE, "README.md")
 # A forecast is recorded, then published. Fixtures closer than this are left out, so that a slow
 # upload cannot publish a forecast after kickoff.
 PUBLISH_MARGIN = timedelta(minutes=10)
@@ -103,8 +108,12 @@ def public_run(data_dir: Path, out_dir: Path, *, fetch: bool = True,
     todo = upcoming(inputs)
     todo = todo[todo["kickoff_utc"] > pd.Timestamp(inputs.as_of + PUBLISH_MARGIN)]
     summary = collect(led, inputs, sets, fixtures=todo.reset_index(drop=True))
+    try:
+        news = record_news(out_dir / NEWS_FILE, out_dir / INBOX_FILE, led.records(), now_fn())
+    except Exception as exc:  # noqa: BLE001  an extra: no fault in it may stop the forecasts
+        news = f"not updated: {exc}"
     cover = coverage(led, inputs, sets)
-    board = scoreboard(led, inputs)
+    board = scoreboard(led, inputs, news=out_dir / NEWS_FILE)
     _write_json(out_dir / "coverage.json", cover)
     _write_json(out_dir / "scoreboard.json", board)
     _write_json(out_dir / "upcoming.json", {"model": "@".join(REFERENCE),
@@ -140,7 +149,7 @@ def public_run(data_dir: Path, out_dir: Path, *, fetch: bool = True,
     return {**summary, "head": head, "records": len(led.records()),
             "input_errors": inputs.errors, "missed": cover["totals"]["missed"],
             "season": season, "fixtures": fixtures, "importance": decides,
-            "record": record}
+            "record": record, "news": news}
 
 
 def _write_json(path: Path, obj: dict) -> None:
@@ -330,7 +339,8 @@ def coverage(ledger: Ledger, inputs: Inputs, model_sets: dict[str, dict]) -> dic
 
 
 # --- scores ---------------------------------------------------------------------------------------
-def scoreboard(ledger: Ledger, inputs: Inputs, *, n_boot: int = 500) -> dict:
+def scoreboard(ledger: Ledger, inputs: Inputs, *, n_boot: int = 500,
+               news: Path | None = None) -> dict:
     """Averages only. Results enter a temporary copy of the ledger and are not kept."""
     if not ledger.path.exists():
         return {"cohorts": []}
@@ -344,6 +354,11 @@ def scoreboard(ledger: Ledger, inputs: Inputs, *, n_boot: int = 500) -> dict:
         except Exception as exc:  # noqa: BLE001  an extra: no fault in it may stop the forecasts
             print(f"verdict not updated: {exc}")
             sequential = None
+        try:
+            agent = news_summary(news, copy, inputs.frame, inputs.as_of) if news else None
+        except Exception as exc:  # noqa: BLE001  an extra: no fault in it may stop the forecasts
+            print(f"news agent not scored: {exc}")
+            agent = None
     cohorts = []
     for c in summary["by_cohort"]:
         weeks = c["n_fixtures"] and _weeks(ledger, c)
@@ -360,7 +375,8 @@ def scoreboard(ledger: Ledger, inputs: Inputs, *, n_boot: int = 500) -> dict:
         cohorts.append({"horizon": c["horizon"], "policy": c["policy"],
                         "code_fingerprint": c["code_fingerprint"],
                         "matches": c["n_fixtures"], "models": models})
-    return {"cohorts": cohorts, "sequential": sequential}
+    out = {"cohorts": cohorts, "sequential": sequential}
+    return {**out, "news_agent": agent} if agent else out
 
 
 def _weeks(ledger: Ledger, cohort: dict) -> int:
@@ -429,6 +445,7 @@ def readme(ledger: Ledger, cover: dict, board: dict, inputs: Inputs) -> str:
     else:
         lines.append("No forecast match has finished yet.")
     lines += verdict_lines(board.get("sequential"))
+    lines += news_lines(board.get("news_agent"))
     lines += ["", "## Coverage", "",
               "Every match has three windows: 72 to 24 hours, 24 to 3 hours, and the last 3 hours "
               "before kickoff. Missed windows are never filled in later.", ""]
@@ -473,7 +490,7 @@ def check_publication(records: list[dict], line_commit: list[str],
     problems = []
     for r, sha in zip(records, line_commit, strict=True):
         label = f"record {r['seq']} ({r.get('home')} v {r.get('away')}, {r.get('model')})"
-        if r["kind"] != "forecast":
+        if r["kind"] not in ("forecast", KIND):
             problems.append(f"{label}: unexpected kind {r['kind']}")
             continue
         at = commit_time.get(sha)

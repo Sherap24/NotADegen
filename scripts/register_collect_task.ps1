@@ -5,6 +5,8 @@
 #   -BackupDir "C:\Users\<you>\OneDrive\NotADegenBackups"   off-machine ledger copies
 #   -ValidateOnly        ask Task Scheduler to check the definition; nothing is registered
 #   -NoLogonTrigger      hourly triggers only (no extra run at log-on)
+#   -Prices              register the private price recorder instead (docs/prices.md): task
+#                        NotADegenPrices, hourly, each run lasting about an hour
 #   -WriteDiagnostics    save the task definition, with your account replaced by placeholders,
 #                        to data\logs\task_definition_redacted.xml
 # Remove with: Unregister-ScheduledTask -TaskName NotADegenCollect -Confirm:$false
@@ -43,7 +45,8 @@ param(
   [switch]$NoLogonTrigger,
   [switch]$WriteDiagnostics,
   [switch]$DaytimeOnly,
-  [switch]$WakeToRun
+  [switch]$WakeToRun,
+  [switch]$Prices
 )
 $ErrorActionPreference = "Stop"
 Set-StrictMode -Version 2.0
@@ -54,7 +57,17 @@ if (-not (Test-Path -LiteralPath (Join-Path $repo "pyproject.toml"))) {
 }
 if ($Uv -eq "") { $Uv = (Get-Command uv -ErrorAction Stop).Source }
 if (-not (Test-Path -LiteralPath $Uv)) { throw "uv not found at $Uv." }
-$wrapper = Join-Path $repo "scripts\collect_once.ps1"
+$job = "collect_once.ps1"
+$limit = "PT30M"
+$about = "NotADegen paper-only prospective forecast collection"
+if ($Prices) {
+  if ($BackupDir -ne "") { throw "-BackupDir is for forecasts and cannot be used with -Prices." }
+  if (-not $PSBoundParameters.ContainsKey("TaskName")) { $TaskName = "NotADegenPrices" }
+  $job = "record_prices.ps1"
+  $limit = "PT1H10M"
+  $about = "NotADegen private price recorder (paper only)"
+}
+$wrapper = Join-Path $repo "scripts\$job"
 if (-not (Test-Path -LiteralPath $wrapper)) { throw "Missing $wrapper." }
 
 $identity = [System.Security.Principal.WindowsIdentity]::GetCurrent()
@@ -74,7 +87,7 @@ function New-TaskXml([bool]$withLogon) {
   $lines = @(
     '<?xml version="1.0" encoding="UTF-16"?>',
     '<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">',
-    '  <RegistrationInfo><Description>NotADegen paper-only prospective forecast collection</Description></RegistrationInfo>',
+    ('  <RegistrationInfo><Description>{0}</Description></RegistrationInfo>' -f $about),
     '  <Triggers>'
   )
   foreach ($h in $hours) {
@@ -96,7 +109,7 @@ function New-TaskXml([bool]$withLogon) {
     '    <RunOnlyIfNetworkAvailable>true</RunOnlyIfNetworkAvailable>',
     '    <AllowStartOnDemand>true</AllowStartOnDemand>',
     '    <Enabled>true</Enabled>',
-    '    <ExecutionTimeLimit>PT30M</ExecutionTimeLimit>',
+    ('    <ExecutionTimeLimit>{0}</ExecutionTimeLimit>' -f $limit),
     '  </Settings>',
     '  <Actions Context="Author"><Exec>',
     ('    <Command>powershell.exe</Command><Arguments>{0}</Arguments><WorkingDirectory>{1}</WorkingDirectory>' -f (Esc $arg), (Esc $repo)),
@@ -199,4 +212,5 @@ if ($problems.Count -gt 0) {
 
 Write-Host "Registered and verified ${TaskName}: enabled, runs as you ($accountKind, interactive, least privilege), $mode; uv = $Uv"
 Write-Host "Test it now:  Start-ScheduledTask -TaskName $TaskName"
-Write-Host "Then check:   Get-Content data\logs\collect.log -Tail 20 ; Get-Content data\reports\last_run.json"
+if ($Prices) { Write-Host "Then check:   Get-Content data\logs\prices.log -Tail 20" }
+else { Write-Host "Then check:   Get-Content data\logs\collect.log -Tail 20 ; Get-Content data\reports\last_run.json" }

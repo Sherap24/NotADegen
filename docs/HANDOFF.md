@@ -4,7 +4,52 @@ Date: 2026-12-10. Released to `main` through [PR 1](https://github.com/Sherap24/
 after the owner's final validation and approval. Earlier handoffs (M1/M2, Sprint 2, Sprint 3)
 are in the pre-release branch history of PR 1 (commits `418d999` and `396c062`).
 
-Scope: paper-only analytics. Nothing in the code places wagers, executes orders or ranks bets.
+Scope: analytics. Nothing in the code places wagers, executes orders or sizes stakes. Since 2026-12-25 the
+owner allows ranked combos that inform their own decisions.
+
+## Milestone 5, part 2: news agent (merged 2026-12-27, not started)
+
+An AI agent may move Dixon-Coles v1's home, draw and away chances by at most 5 points, with sources. It is
+scored live against the unchanged forecast: [news_agent.md](news_agent.md).
+
+- The agent only proposes, on the `news-agent` branch. The public job checks the rules and writes
+  `news_agent.jsonl` on the `ledger` branch. Model forecasts and the code fingerprint are unchanged.
+- The scoring rule was fixed before any entry: first shown at 100 matches, a claim at 20 to 1.
+- One practice entry (Hull v Leeds) passed the rules. It was not submitted.
+- **Next:** an unpublished practice run on the 29 December matches. Then the owner decides about a daily run. It uses their Claude plan and publishes
+  what the AI writes. Expect "too early to say" this season.
+
+## Milestone 5, part 1: MCP server (merged 2026-12-27)
+
+The owner chose an MCP server first, then a news agent scored on live matches. The Bayesian model waits.
+
+- `mcp_server/server.py` answers questions from the public ledger, read-only: [mcp_server.md](mcp_server.md).
+- `mcp` is a development dependency, for the tests. Forecast code and the code fingerprint are unchanged.
+- Claude Sonnet got 20 of 20 test questions right in one run on the owner's PC (2026-12-27).
+
+## Agent workflow for combos (2026-12-25, rebuilt 2026-12-26)
+
+- `/kalshi-combos` in Claude Code: an orchestrator, a news researcher per match and an independent reviewer.
+  Code sets every number: `src/notadegen/combos.py` and `bookmaker_lines.py`, method in [combos.md](combos.md).
+- **Kalshi's data terms bar AI use**, so the Kalshi reader was removed. The owner chose bookmaker prices from The
+  Odds API. The workflow gives the most to pay, and the owner compares it with Kalshi in the app.
+- Checked on past seasons: legs of one match must be priced together, not multiplied. **No edge is shown.**
+- Forecast code, configs, ledger and the code fingerprint are unchanged.
+- **Not run on real bookmaker prices yet.** Owner action: add the free key ([prices.md](prices.md)) and run it once.
+- **Next:** save each highest price and score it after the match, before trusting any of them.
+
+## Private price recorder (2026-12-25)
+
+The owner chose this after the edge research. Setup, rules and limits: [prices.md](prices.md).
+
+- `src/notadegen/prices.py` saves Kalshi and bookmaker prices from The Odds API at four times before each
+  match. `src/notadegen/paper_prices.py` scores paper trades against the close. It places no orders.
+- The rules (`paper_v1`) were fixed before any price was recorded. Don't change them once recording starts.
+- Prices stay in `data/prices/` on the owner's PC. Never commit, publish or paste them anywhere.
+- Models, configs, the ledger and the code fingerprint are unchanged.
+- **Not checked yet:** a real answer from The Odds API. This includes whether it lists Kalshi for the Premier
+  League and whether its Kalshi prices already include the fee.
+- **Owner action:** the setup steps in prices.md, starting with `prices-check`.
 
 ## What users of similar products ask for (2026-12-25)
 
@@ -67,7 +112,7 @@ so **merging does not restart live scoring**.
   0.0001 and no conclusion changes. [Correction](research/cl_domestic_strength.md). Fix it with the next CL
   model version.
 
-## Milestone 4: season simulator and live page (merged 2026-12-24)
+## Milestone 4: season simulator and live page (done, live since 2026-12-25)
 
 The owner chose this ahead of milestone 3. Method and scores: [season_simulator.md](season_simulator.md).
 
@@ -76,13 +121,17 @@ The owner chose this ahead of milestone 3. Method and scores: [season_simulator.
 - Each day the cloud job adds one line of season chances to `season.jsonl` on the `ledger` branch, once
   the results agree with the provider's league table. A problem there never blocks match forecasts.
 - `site/live.html` reads the `ledger` branch directly, so it updates without copying.
-- **Merging starts publishing season chances** on the `ledger` branch. It does not put the page online.
+- The page is online at https://www.asahilamasherpa.com/notadegen/live.
 - Forecast code, configs and the ledger's code fingerprint are unchanged.
 - **Schedule:** GitHub starts scheduled runs only about every five hours, even when asked for more. That
   would miss many 3-hour windows. The job now starts itself again 30 minutes after each run
-  ([how](public_ledger.md)). **Owner action:** create the `forecast-wait` environment with a 30-minute wait timer.
-- Not checked yet: a season line from live data. The preview used October results (CC0).
-- **Owner decisions:** approve the design, and where to host the page (the portfolio is the plan).
+  ([how](public_ledger.md)). The owner set the `forecast-wait` timer on 25 December, and runs have started
+  about every 30 minutes since.
+- **Checked on live data (2026-12-27):** the first seven matches (26 December) were scored, no forecast was
+  missed, `verify` passed on 180 records, and season chances were published on three days. Seven matches say
+  nothing yet about model quality.
+- **Watch:** the page has a dated note on Man City's case. Update or remove it once the appeal is decided,
+  due by 20 January 2027.
 
 ## Trial model: three-model average (2026-12-24)
 
@@ -259,7 +308,8 @@ No frozen config, test-run log, ledger record or model changed; no test split wa
   with fewer goals than forecast; v2.1 Elo worse than v1 Elo on 2025/26 (+0.011 [+0.000, +0.021]).
 - CL: since the 2024/25 format, more goals and fewer draws than forecast; slightly under-confident.
 - Totals and BTTS: still no skill over the league rate.
-- Market edge: **not assessed**. No closing odds on the PC; football-data.co.uk files must be
+- Market edge: not assessed in this review. A comparison was run later, on 2026-12-25, and its results are
+  private. At the time there were no closing odds on the PC; football-data.co.uk files had to be
   downloaded by hand and imported, then rerun the script with `--match-stats`.
 
 Owner actions from this review: (1) hand-download PL `E0.csv` 2023/24–2026/27 from
