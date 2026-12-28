@@ -1,147 +1,156 @@
 {
- "checked_at_utc": "2026-12-27T08:21:29+00:00",
+ "checked_at_utc": "2026-12-28T08:22:44+00:00",
  "gameweek": 18,
  "deadline_utc": "2026-12-29T18:00:00+00:00",
  "buy": [
   {
    "name": "Morgan Rogers",
    "club": "Chelsea FC",
-   "why": "Chelsea’s top league scorer with six goals, and he visits Ipswich next.",
+   "why": "Set up João Pedro’s third goal at Coventry. He has six league goals and visits Ipswich next.",
    "sources": [
     5,
+    6,
+    7,
     4,
-    3
+    10
    ],
    "position": "MID",
    "price": 8.1,
-   "risk": "He still has a gameweek 17 match to play, at Coventry on Sunday."
+   "risk": "He is on three bookings, so cards in gameweeks 18 and 19 would bring a ban."
   },
   {
    "name": "Pedro Neto",
    "club": "Chelsea FC",
-   "why": "Five assists between gameweeks 12 and 16, for £1.5m less than Rogers.",
+   "why": "Five assists this season, for £1.5m less than Rogers, with Ipswich next.",
    "sources": [
-    8,
     7,
-    12
+    8,
+    5
    ],
    "position": "MID",
    "price": 6.6,
-   "risk": "He still has a gameweek 17 match to play, at Coventry on Sunday."
+   "risk": "Quiet at Coventry, where his late shot went over."
   },
   {
    "name": "Maxim De Cuyper",
    "club": "Brighton & Hove Albion FC",
-   "why": "Set up a goal and kept a clean sheet at Fulham. He was already the top-scoring defender.",
+   "why": "Set up a goal and kept a clean sheet in the 4-0 win at Fulham.",
    "sources": [
     9,
-    8
+    3,
+    10
    ],
    "position": "DEF",
    "price": 5.8,
-   "risk": "He went into Boxing Day one booking from a ban."
+   "risk": "One booking from a ban. Tottenham are next."
   },
   {
    "name": "Diego Gomez",
    "club": "Brighton & Hove Albion FC",
-   "why": "Started the 4-0 win at Fulham and had 33 points in the four gameweeks before it.",
+   "why": "Started the 4-0 win at Fulham and has been in strong form.",
    "sources": [
     9,
-    13
+    11
    ],
    "position": "MID",
    "price": 5.1,
-   "risk": "He was booked and taken off after 71 minutes."
+   "risk": "He was booked and taken off after 71 minutes at Fulham."
   },
   {
    "name": "Gabriel",
    "club": "Arsenal FC",
-   "why": "Hasn’t missed a league minute this season and is a goal threat. Fulham and Ipswich are next.",
+   "why": "Started the 1-1 draw at Palace. Fulham are next, then Ipswich at home.",
    "sources": [
-    4,
-    6,
-    7
+    12,
+    13,
+    4
    ],
    "position": "DEF",
    "price": 8.4,
-   "risk": "Expensive, and Arsenal’s clean sheets have dried up."
+   "risk": "Arsenal haven’t kept a clean sheet in seven league games."
   },
   {
    "name": "Martin Ødegaard",
    "club": "Arsenal FC",
-   "why": "Started all of Arsenal’s first 16 league matches. A cheaper way into their attack.",
+   "why": "Set up Havertz’s goal at Palace, for £6.8m.",
    "sources": [
-    7,
-    6
+    12,
+    13,
+    3
    ],
    "position": "MID",
    "price": 6.8,
-   "risk": "He could be rested during the busy spell."
+   "risk": "Arsenal play again on Wednesday and Saturday."
   },
   {
    "name": "Dango Ouattara",
    "club": "Brentford FC",
-   "why": "Brentford’s brightest forward lately, with Coventry and Palace next.",
+   "why": "Lively in the 0-0 at Ipswich, and now visits a Coventry side that has been conceding heavily.",
    "sources": [
-    7,
-    10,
-    12
+    14,
+    15,
+    8
    ],
    "position": "MID",
    "price": 6.4,
-   "risk": "No goal or assist in the 0-0 at Ipswich."
+   "risk": "He missed his chances at Ipswich and was taken off."
   },
   {
    "name": "Igor Thiago",
    "club": "Brentford FC",
-   "why": "Takes penalties and plays full matches, with Coventry and Palace next.",
+   "why": "Coventry away and then Palace at home make him a tipped buy.",
    "sources": [
-    7,
-    1
+    15,
+    14,
+    10
    ],
    "position": "FWD",
    "price": 7.9,
-   "risk": "Poor at Ipswich, and he went into Boxing Day one booking from a ban."
+   "risk": "Off target at Ipswich, and one booking from a ban."
   },
   {
    "name": "Nicolas Jackson",
    "club": "Aston Villa FC",
-   "why": "Scored against Leeds and is the most bought player so far this gameweek.",
+   "why": "Among the most bought players, in a Villa side that has won four of its last five.",
    "sources": [
-    11,
-    3
+    3,
+    16,
+    15
    ],
    "position": "FWD",
    "price": 7.0,
-   "risk": "Liverpool are next, though they are short of defenders."
+   "risk": "Liverpool are next. One tips column says hold, not buy, for that reason."
   }
  ],
  "captain": [
   {
-   "name": "Bruno Fernandes",
-   "club": "Manchester United FC",
-   "why": "At home to Sunderland, and he takes penalties. Check him after Sunday’s match against Forest.",
+   "name": "Erling Haaland",
+   "club": "Manchester City FC",
+   "why": "Has scored in six straight gameweeks and visits Everton. Maresca said before Boxing Day he will need a rest at some point, without saying when.",
    "sources": [
-    3,
-    12
+    18,
+    19,
+    20,
+    3
    ]
   },
   {
-   "name": "Erling Haaland",
-   "club": "Manchester City FC",
-   "why": "Scored again at Newcastle. Everton away is next, and most managers own him.",
+   "name": "Bruno Fernandes",
+   "club": "Manchester United FC",
+   "why": "Set up Rashford against Forest and hosts Sunderland. He was booked and is one booking from a ban.",
    "sources": [
-    11,
+    17,
+    15,
     3
    ]
   },
   {
    "name": "Morgan Rogers",
    "club": "Chelsea FC",
-   "why": "The outside choice, away to an Ipswich side near the bottom.",
+   "why": "The outside choice. He set up a goal at Coventry and now visits Ipswich.",
    "sources": [
-    3,
-    5
+    5,
+    3
    ]
   }
  ],
@@ -149,16 +158,16 @@
   {
    "name": "Evanilson",
    "club": "AFC Bournemouth",
-   "why": "Lost his starting place, with no more than 2 points in any of his last five gameweeks.",
+   "why": "Benched last time and heavily sold. Reports disagree: one column says hold him for the Palace match.",
    "sources": [
     2,
-    4
+    15
    ]
   },
   {
    "name": "Virgil van Dijk",
    "club": "Liverpool FC",
-   "why": "Hasn’t played since gameweek 14 because of his knee.",
+   "why": "No minutes in the last three gameweeks, and his knee still isn’t ready.",
    "sources": [
     2,
     0
@@ -167,15 +176,16 @@
   {
    "name": "Thierno Barry",
    "club": "Everton FC",
-   "why": "Three quiet gameweeks, with Manchester City and Leeds next.",
+   "why": "Has seven goals, but Manchester City, Leeds and Villa are next.",
    "sources": [
-    2
+    2,
+    20
    ]
   },
   {
    "name": "Oli McBurnie",
    "club": "Hull City AFC",
-   "why": "Injured, and listed as back around mid-January.",
+   "why": "Thigh injury, listed as back around 16 January.",
    "sources": [
     1
    ]
@@ -183,9 +193,19 @@
  ],
  "wait": [
   {
+   "name": "João Pedro",
+   "club": "Chelsea FC",
+   "why": "Scored a hat-trick at Coventry, then limped off with a knee knock. Wait for news before Ipswich.",
+   "sources": [
+    6,
+    5,
+    15
+   ]
+  },
+  {
    "name": "Florian Wirtz",
    "club": "Liverpool FC",
-   "why": "Not fit enough to start at Hull and played 19 minutes. Keep him if you own him, but don’t buy until he trains.",
+   "why": "Came off the bench at Hull after being unable to train the day before. See whether he is fit.",
    "sources": [
     0,
     2
@@ -194,67 +214,57 @@
   {
    "name": "Alexander Isak",
    "club": "Liverpool FC",
-   "why": "No goal in seven league games, but he had seven shots at Hull and hosts Coventry in gameweek 19.",
+   "why": "No goal in seven league games, though he had seven shots at Hull. His price has dropped.",
    "sources": [
     0,
-    2
-   ]
-  },
-  {
-   "name": "João Pedro",
-   "club": "Chelsea FC",
-   "why": "Back from a thigh injury. See whether he starts at Coventry on Sunday.",
-   "sources": [
-    5,
-    7
-   ]
-  },
-  {
-   "name": "Cole Palmer",
-   "club": "Chelsea FC",
-   "why": "Had a cold and came off the bench last time. See whether he starts on Sunday.",
-   "sources": [
-    5,
-    7
+    4
    ]
   }
  ],
  "news": [
   {
-   "name": "Bukayo Saka",
-   "club": "Arsenal FC",
-   "why": "Not back yet. Arteta says he could be involved late in the week and won’t be rushed.",
+   "name": "João Pedro",
+   "club": "Chelsea FC",
+   "why": "Knee knock after his hat-trick. Alonso says it is too early to tell.",
    "sources": [
     6,
-    1
+    5
+   ]
+  },
+  {
+   "name": "Bukayo Saka",
+   "club": "Arsenal FC",
+   "why": "Quad injury. He missed the Palace match, and no return for Fulham is confirmed.",
+   "sources": [
+    13
    ]
   },
   {
    "name": "Virgil van Dijk",
    "club": "Liverpool FC",
-   "why": "Doubtful with a knee problem. Reports put his chance at 25% to 50%.",
+   "why": "Doubtful with a knee problem.",
    "sources": [
+    0,
     2,
-    1,
-    0
+    1
    ]
   },
   {
    "name": "Cody Gakpo",
    "club": "Liverpool FC",
-   "why": "Missed the Hull match. 75% chance for gameweek 18.",
+   "why": "Missed Hull. 75% chance for gameweek 18.",
    "sources": [
-    0,
-    1
+    1,
+    0
    ]
   },
   {
    "name": "Bradley Barcola",
    "club": "Liverpool FC",
-   "why": "Missed the Hull match. 75% chance for gameweek 18.",
+   "why": "Missed Hull. 75% chance for gameweek 18.",
    "sources": [
-    0,
-    1
+    1,
+    0
    ]
   },
   {
@@ -262,8 +272,7 @@
    "club": "Liverpool FC",
    "why": "25% chance of being available.",
    "sources": [
-    1,
-    0
+    1
    ]
   },
   {
@@ -286,19 +295,19 @@
   {
    "name": "Reece James",
    "club": "Chelsea FC",
-   "why": "Injured. Listed as back around 16 January.",
+   "why": "Knee injury. Listed as back around 16 January.",
    "sources": [
     1,
-    5
+    7
    ]
   },
   {
    "name": "Jorrel Hato",
    "club": "Chelsea FC",
-   "why": "Injured. Listed as back around 16 January.",
+   "why": "Back injury. Listed as back around 16 January.",
    "sources": [
     1,
-    5
+    7
    ]
   },
   {
@@ -314,13 +323,14 @@
    "club": "AFC Bournemouth",
    "why": "Suspended for gameweek 18.",
    "sources": [
-    1
+    1,
+    10
    ]
   },
   {
    "name": "Jean-Philippe Mateta",
    "club": "Crystal Palace FC",
-   "why": "Injured. Listed as back around 16 January.",
+   "why": "Hamstring injury. Listed as back around 16 January.",
    "sources": [
     1
    ]
@@ -329,7 +339,7 @@
  "sources": [
   {
    "title": "Fantasy Football Scout: Liverpool notes from Hull",
-   "url": "https://www.fantasyfootballscout.co.uk/2026/12/27/fpl-notes-wirtz-gakpo-barcola-updates-more-isak-woe",
+   "url": "https://fantasyfootballscout.co.uk/2026/12/27/fpl-notes-wirtz-gakpo-barcola-updates-more-isak-woe",
    "date": "2026-12-27"
   },
   {
@@ -353,19 +363,19 @@
    "date": "2026-12-27"
   },
   {
-   "title": "The False 9: Coventry v Chelsea team news",
-   "url": "https://thefalse9.com/2026/12/coventry-city-vs-chelsea-lineups-team-news-colwill-rudoni-27-december.html",
+   "title": "The False 9: Chelsea player ratings at Coventry",
+   "url": "https://thefalse9.com/2026/12/chelsea-player-ratings-vs-coventry-city-27-december.html",
    "date": "2026-12-27"
   },
   {
-   "title": "The False 9: Crystal Palace v Arsenal team news",
-   "url": "https://thefalse9.com/2026/12/crystal-palace-vs-arsenal-lineups-team-news-mateta-chilwell-27-december.html",
-   "date": "2026-12-26"
+   "title": "Fantasy Football Scout: Pedro and Rudoni injuries",
+   "url": "https://www.fantasyfootballscout.co.uk/2026/12/27/fpl-notes-pedro-injury-latest-will-rudoni-be-fit-for-gameweek-18",
+   "date": "2026-12-27"
   },
   {
-   "title": "Yahoo Sports: Christmas fixtures and players",
-   "url": "https://sports.yahoo.com/fantasy/articles/fpl-christmas-fixtures-gw17-gw19-024503226.html",
-   "date": "2026-12-25"
+   "title": "Squawka: Ipswich v Chelsea preview",
+   "url": "https://www.squawka.com/us/news/premier-league/match-preview-ipswich-town-vs-chelsea-30-12-26-premier-league/",
+   "date": "2026-12-27"
   },
   {
    "title": "Yahoo Sports: top transfers",
@@ -378,24 +388,59 @@
    "date": "2026-12-26"
   },
   {
-   "title": "Yahoo Sports: Brentford player ratings at Ipswich",
-   "url": "https://sports.yahoo.com/soccer/articles/ipswich-town-0-0-brentford-213445309.html",
-   "date": "2026-12-26"
+   "title": "AllAboutFPL: Gameweek 18 guide and bookings",
+   "url": "https://allaboutfpl.com/2026/12/fpl-gw18-ultimate-guide-tips-captaincy-differentials-more/",
+   "date": "2026-12-27"
   },
   {
-   "title": "ABC News: Boxing Day round-up",
-   "url": "https://abc.net.au/news/2026-12-27/epl-boxing-day-manchester-city-win-liverpool-draw/107538652",
-   "date": "2026-12-26"
+   "title": "The False 9: Gameweek 18 budget picks",
+   "url": "https://thefalse9.com/2026/12/fpl-gw18-budget-picks.html",
+   "date": "2026-12-27"
   },
   {
-   "title": "The False 9: Gameweek 18 chips",
-   "url": "https://thefalse9.com/2026/12/fpl-gw18-chips-bench-boost-triple-captain.html",
-   "date": "2026-12-26"
+   "title": "Fantasy Football Scout: Arsenal notes from Palace",
+   "url": "https://www.fantasyfootballscout.co.uk/2026/12/28/fpl-notes-no-clean-sheet-in-seven-for-arsenal-palace-improving",
+   "date": "2026-12-28"
   },
   {
-   "title": "Fantasy Football Scout: Gameweek 17 Scout Squad",
-   "url": "https://www.fantasyfootballscout.co.uk/2026/12/24/the-scout-squad-our-top-picks-for-fpl-gameweek-17-3",
-   "date": "2026-12-24"
+   "title": "The False 9: Arsenal news",
+   "url": "https://thefalse9.com/2026/12/arsenal-news-today-28-december-2026.html",
+   "date": "2026-12-28"
+  },
+  {
+   "title": "The Hard Tackle: Ipswich 0-0 Brentford ratings",
+   "url": "https://thehardtackle.com/round-up/2026/12/27/ipswich-town-vs-brentford-match-report-and-player-ratings/",
+   "date": "2026-12-27"
+  },
+  {
+   "title": "AllAboutFPL: Gameweek 18 transfer tips",
+   "url": "https://allaboutfpl.com/2026/12/fpl-gameweek-18-transfer-tips-players-to-buy-avoid-sell-hold/",
+   "date": "2026-12-27"
+  },
+  {
+   "title": "Squawka: Aston Villa v Liverpool preview",
+   "url": "https://www.squawka.com/us/news/premier-league/match-preview-aston-villa-vs-liverpool-30-12-26-premier-league/",
+   "date": "2026-12-27"
+  },
+  {
+   "title": "Sports Mole: Fernandes after the Forest win",
+   "url": "https://www.sportsmole.co.uk/football/man-utd/news/better-than-henry-fernandes-closes-in-on-pl-history_611932.html",
+   "date": "2026-12-28"
+  },
+  {
+   "title": "Fantasy Football Scout: City notes from Newcastle",
+   "url": "https://fantasyfootballscout.co.uk/2026/12/28/fpl-notes-maresca-hints-at-keeper-change-eighth-assist-for-gvardiol",
+   "date": "2026-12-28"
+  },
+  {
+   "title": "The False 9: Maresca on resting Haaland",
+   "url": "https://thefalse9.com/2026/12/man-city-news-today-25-december-2026.html",
+   "date": "2026-12-25"
+  },
+  {
+   "title": "Squawka: Everton v Man City preview",
+   "url": "https://www.squawka.com/us/news/premier-league/match-preview-everton-vs-manchester-city-29-12-26-premier-league/",
+   "date": "2026-12-27"
   }
  ]
 }
