@@ -1,6 +1,9 @@
 // Reads the public files on the `ledger` branch, so the page updates without being republished.
 const COLS = [['title', 'Champions', 'to win the title'], ['top_four', 'Top four', 'to finish in the top four'], ['relegated', 'Relegated', 'to go down']];
-let days = [], by = 'title';
+const PAST_SHOWN = 10;
+let days = [], by = 'title', next = null, past = null, all = false, mine = '';
+try { mine = localStorage.getItem('club') || ''; } catch { /* storage can be blocked: the choice then lasts until the page closes */ }
+const involves = m => !mine || m.home === mine || m.away === mine;
 
 function spark(name) {
   const pts = days.map(d => [Date.parse(d.day), d.clubs.find(c => c.club === name)?.[by]]).filter(p => p[1] !== undefined);
@@ -13,20 +16,49 @@ function season() {
   const now = days.at(-1), hist = days.length > 1, rows = [...now.clubs].sort((a, b) => b[by] - a[by] || (by === 'relegated' ? a.points[1] - b.points[1] : b.points[1] - a.points[1]));
   $('sorts').hidden = $('clubs').hidden = false;
   $('sorts').innerHTML = COLS.map(([k, t]) => `<button aria-pressed="${k === by}" data-k="${k}">${t}</button>`).join('');
-  $('clubs').innerHTML = `<caption class="sr">Chance of each finish</caption><thead><tr><th scope="col">Club</th>${COLS.map(([k, t]) => `<th scope="col" class="${k === by ? 'on' : 'off'}" ${k === by ? 'aria-sort="descending"' : ''}>${t}</th>`).join('')}<th scope="col">Points range</th>${hist ? `<th scope="col" class="sp">Trend</th>` : ''}</tr></thead><tbody>${rows.map(c => `<tr><th scope="row">${esc(club(c.club))}</th>${COLS.map(([k]) => `<td class="${k === by ? 'on' : 'off'}" style="--v:${(c[k] * 100).toFixed(1)}%">${pct(c[k])}</td>`).join('')}<td>${c.points[0]} to ${c.points[2]}</td>${hist ? `<td class="sp">${spark(c.club)}</td>` : ''}</tr>`).join('')}</tbody>`;
+  $('clubs').innerHTML = `<caption class="sr">Chance of each finish</caption><thead><tr><th scope="col">Club</th>${COLS.map(([k, t]) => `<th scope="col" class="${k === by ? 'on' : 'off'}" ${k === by ? 'aria-sort="descending"' : ''}>${t}</th>`).join('')}<th scope="col">Points range</th>${hist ? `<th scope="col" class="sp">Trend</th>` : ''}</tr></thead><tbody>${rows.map(c => `<tr${c.club === mine ? ' class="mine"' : ''}><th scope="row">${esc(club(c.club))}</th>${COLS.map(([k]) => `<td class="${k === by ? 'on' : 'off'}" style="--v:${(c[k] * 100).toFixed(1)}%">${pct(c[k])}</td>`).join('')}<td>${c.points[0]} to ${c.points[2]}</td>${hist ? `<td class="sp">${spark(c.club)}</td>` : ''}</tr>`).join('')}</tbody>`;
   const top = rows[0], what = COLS.find(c => c[0] === by)[2];
   $('lead').textContent = `${club(top.club)} ${top[by] > .5 ? 'are likely' : 'have the best chance'} ${what}, at ${pct(top[by])}.`;
   if (by === 'relegated') $('lead').textContent = `${club(top.club)} are most at risk of going down, at ${pct(top[by])}.`;
   const cut = Object.entries(now.points_changes).map(([n, v]) => `${club(n)} ${v}`).join(', ');
   $('seasonNote').textContent = `Worked out on ${day(now.made_at_utc, { day: 'numeric', month: 'long', year: 'numeric' })} with ${now.matches_left} matches left, and again each day. The points range covers the middle 80% of simulated seasons.${hist ? ` The trend starts on ${day(days[0].day)}.` : ''} ${cut ? `Points deductions included: ${cut}.` : 'No points deductions are included. If the league takes points off a club, the next update counts it.'}`;
+  $('late').hidden = !RECORD.late(now.made_at_utc, Date.now());
+  $('late').textContent = `These numbers are old. They should update every day, but the last update was on ${day(now.made_at_utc)}.`;
   $('sorts').querySelectorAll('button').forEach(b => b.onclick = () => { by = b.dataset.k; season(); $('sorts').querySelector(`[data-k=${by}]`).focus(); });
 }
-function matches(up) {
-  const next = up.matches.filter(m => Date.parse(m.kickoff_utc) > Date.now());
-  $('matches').innerHTML = next.length ? next.map(m => {
-    const [h, a] = [club(m.home), club(m.away)].map(esc), when = new Date(m.kickoff_utc).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-    return `<li><p class="t">${h} v ${a}</p><time datetime="${esc(m.kickoff_utc)}">${esc(when)}</time><div class="view" role="img" aria-label="${h} ${pct(m.p[0])}, draw ${pct(m.p[1])}, ${a} ${pct(m.p[2])}"><div class="mix">${m.p.map((v, i) => `<i style="flex:${v * 100};background:var(--${['home', 'draw', 'away'][i]})"></i>`).join('')}</div><div class="nums">${m.p.map(v => `<span style="flex:${v * 100}">${pct(v)}</span>`).join('')}</div></div></li>`;
-  }).join('') : '<li><p>No match is within three days. Forecasts appear here once one is.</p></li>';
+const when = t => new Date(t).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+// One forecast: teams, time, the three chances, how it ended if known, and the reasons.
+function game(m) {
+  const [h, a] = [club(m.home), club(m.away)].map(esc), end = RECORD.ending(m, pct), why = RECORD.why(m, club, pct);
+  return `<li><p class="t">${h} v ${a}</p><time datetime="${esc(m.kickoff_utc)}">${esc(when(m.kickoff_utc))}</time><div class="view" role="img" aria-label="${h} ${pct(m.p[0])}, draw ${pct(m.p[1])}, ${a} ${pct(m.p[2])}"><div class="mix">${m.p.map((v, i) => `<i style="flex:${v * 100};background:var(--${['home', 'draw', 'away'][i]})"></i>`).join('')}</div><div class="nums">${m.p.map(v => `<span style="flex:${v * 100}">${pct(v)}</span>`).join('')}</div></div>${end.text ? `<p class="end">${end.score ? `<b>Finished ${esc(end.score)}.</b> ` : ''}${esc(end.text)}</p>` : ''}${why.length ? `<details><summary>Why these numbers?</summary>${why.map(t => `<p>${esc(t).replace(/(\d)–(\d)/g, '$1\u2060–\u2060$2')}</p>`).join('')}<p>Saved on ${esc(when(m.recorded_at_utc))}, before kickoff.</p></details>` : ''}</li>`;
+}
+function matches() {
+  if (!next) return;
+  const due = next.filter(m => Date.parse(m.kickoff_utc) > Date.now()), list = due.filter(involves);
+  $('matches').innerHTML = list.length ? list.map(game).join('') : `<li><p>${due.length ? `${esc(club(mine))} have no match with a forecast yet.` : 'No match is within three days.'} Forecasts appear here up to three days before kickoff.</p></li>`;
+}
+function played() {
+  if (!past) return;
+  const list = past.filter(involves), { known, right } = RECORD.tally(list);
+  $('past').hidden = !past.length;
+  $('pastNote').textContent = !list.length ? `No forecast for ${club(mine)} has been played yet.` : known ? `The likeliest result came up in ${right} of ${known} ${known === 1 ? 'match' : 'matches'}.${known < 100 ? ' That’s too few to judge the model.' : ''}` : 'The last forecast before each kickoff. Final scores aren’t shown here.';
+  $('played').innerHTML = (all ? list : list.slice(0, PAST_SHOWN)).map(game).join('');
+  $('more').hidden = all || list.length <= PAST_SHOWN;
+  $('more').textContent = `Show all ${list.length}`;
+}
+$('more').onclick = () => { all = true; played(); $('played').children[PAST_SHOWN]?.querySelector('summary')?.focus(); };
+$('table').href = SRC + 'forecasts.csv';
+// Following a club moves nothing off the page for good: "All clubs" brings everything back.
+function follow() {
+  const names = days.at(-1).clubs.map(c => c.club).sort((a, b) => club(a).localeCompare(club(b)));
+  if (!names.includes(mine)) mine = '';
+  $('mine').innerHTML = `<option value="">All clubs</option>${names.map(n => `<option value="${esc(n)}"${n === mine ? ' selected' : ''}>${esc(club(n))}</option>`).join('')}`;
+  $('follow').hidden = false;
+  $('mine').onchange = e => {
+    mine = e.target.value; all = false;
+    try { localStorage.setItem('club', mine); } catch { /* see above */ }
+    season(); matches(); played();
+  };
 }
 // The matches whose result alone changes the final table most often (docs/match_importance.md)
 function decides(f) {
@@ -50,7 +82,8 @@ function record(board, cover) {
   const t = cover.totals, all = Object.values(t).reduce((a, b) => a + b, 0);
   $('coverage').textContent = all ? `Each match should get a forecast in each of the three periods. So far ${t.forecast} of ${all} are complete and ${t.missed} were missed. Missed ones are never filled in later.` : '';
 }
-part(['season.jsonl'], ([t]) => { days = t.trim().split('\n').map(l => JSON.parse(l)); days = days.filter(d => d.season === days.at(-1).season); season(); }, () => { $('lead').textContent = 'The season chances can’t be loaded right now. Try again later.'; });
-part(['upcoming.json'], ([t]) => matches(JSON.parse(t)), () => { $('matches').innerHTML = '<li><p>The forecasts can’t be loaded right now. Try again later.</p></li>'; });
+part(['season.jsonl'], ([t]) => { days = t.trim().split('\n').map(l => JSON.parse(l)); days = days.filter(d => d.season === days.at(-1).season); follow(); season(); matches(); played(); }, () => { $('lead').textContent = 'The season chances can’t be loaded right now. Try again later.'; });
+part(['upcoming.json'], ([t]) => { next = JSON.parse(t).matches; matches(); }, () => { $('matches').innerHTML = '<li><p>The forecasts can’t be loaded right now. Try again later.</p></li>'; });
+part(['past.json'], ([t]) => { past = JSON.parse(t).matches; played(); }, () => {}); // hidden until the first forecast match is played
 part(['importance.json'], ([t]) => decides(JSON.parse(t)), () => {}); // an extra: the section stays hidden without it
 part(['scoreboard.json', 'coverage.json'], ([a, b]) => record(JSON.parse(a), JSON.parse(b)), () => { $('recordNote').textContent = 'The scores can’t be loaded right now. Try again later.'; });

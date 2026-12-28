@@ -14,6 +14,10 @@ build step: open `index.html`, or serve this folder.
   files on the `ledger` branch each time the page opens, so the page never needs new data copied in.
   It is online at `/notadegen/live` on the portfolio. Remove or update the dated Man City note when that
   case is decided.
+  Past forecasts, the reasons under each match and the club picker came from a
+  [review of similar products](../docs/research/similar_products_2026-12.md). `record.js` holds their
+  wording, tested by `tests/test_site_record.py`. The chosen club stays in the visitor's browser.
+  A copy hosted elsewhere must also serve `past.json` and `forecasts.csv`.
 - `fpl.html`, `fpl.js`: the FPL picks page ([how it updates](../docs/fpl_picks.md)). `common.js` holds
   what it shares with `live.html`.
 - `data.js`: written by `uv run python scripts/export_album.py`.
