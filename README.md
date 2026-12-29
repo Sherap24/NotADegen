@@ -16,6 +16,7 @@ Dixon-Coles v1, latest forecast for each match.
 | 30 Dec 2026 19:30 | Newcastle United FC v Nottingham Forest FC | 48% | 27% | 25% |
 | 30 Dec 2026 20:15 | Aston Villa FC v Liverpool FC | 37% | 26% | 37% |
 | 30 Dec 2026 20:15 | Ipswich Town FC v Chelsea FC | 19% | 22% | 60% |
+| 01 Jan 2027 20:00 | Leeds United FC v Everton FC | 46% | 30% | 24% |
 
 ## Scores so far
 
