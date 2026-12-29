@@ -85,7 +85,7 @@ footer{border-top:3px solid var(--ink);padding-block:32px 56px;font-size:16px;di
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 
 /* live.html */
-.live header.plain{height:auto;color:var(--ink);background:none;border-bottom:3px solid var(--ink)}.live header.plain::after{display:none}.live header.plain nav{position:static}.live nav b a{text-decoration:none}
+.live header.plain{height:auto;color:var(--ink);background:none;border-bottom:3px solid var(--ink)}.live header.plain::after{display:none}.live header.plain nav{position:static}.live nav b a{text-decoration:none}.live .by{padding-bottom:12px;color:var(--soft)}
 .live h1{position:static;white-space:normal;max-width:12em}.live .first .answer{margin:22px 0 0}.live section.wrap+section.wrap{padding-top:0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .live .under{margin:12px 0 22px}.live .fine{color:var(--soft);margin-top:18px;font-size:16px;max-width:75ch}.scroll{overflow-x:auto}

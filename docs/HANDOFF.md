@@ -7,6 +7,13 @@ are in the pre-release branch history of PR 1 (commits `418d999` and `396c062`).
 Scope: analytics. Nothing in the code places wagers, executes orders or sizes stakes. Since 2026-12-25 the
 owner allows ranked combos that inform their own decisions.
 
+## README and live page for recruiters (2026-12-29)
+
+- The MCP server is now the README's first section. "Football forecasting, no automated betting" goes beside the
+  name in the README and the live page, and the live page's header links to the owner's homepage.
+- The owner chose to remove the odds comparison line from the README. The front page's copy of it went too.
+- **Next:** the portfolio serves its own copy of `site/`, so it needs the same edits in the Website repository.
+
 ## Milestone 5, part 2: news agent (merged 2026-12-27, not started)
 
 An AI agent may move Dixon-Coles v1's home, draw and away chances by at most 5 points, with sources. It is
