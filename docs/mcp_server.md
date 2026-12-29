@@ -7,7 +7,7 @@ change anything.
 
 ## Try it
 
-You need [uv](https://docs.astral.sh/uv/getting-started/installation/). In Claude Code:
+You need [uv](https://docs.astral.sh/uv/getting-started/installation/), on your PATH. In Claude Code:
 
 ```bash
 claude mcp add notadegen -- uv run https://raw.githubusercontent.com/Sherap24/NotADegen/main/mcp_server/server.py
@@ -41,6 +41,36 @@ That address is a script that runs on your computer, so [read it](../mcp_server/
 
 An assistant can still ignore these instructions. The tools make a wrong answer easy to check, because each
 forecast has a record ID.
+
+## Recorded session
+
+Two questions in one Claude Code 2.1.358 session on the owner's Windows PC, on 2026-12-29 at 21:32 UTC, with
+Claude Sonnet 5.6. The answers are word for word. An earlier try failed because `uv` was not on the PATH, so
+the server never started.
+
+> **What chance does NotADegen give Arsenal of winning at Fulham on 30 December 2026?**
+
+Claude called `find_forecasts` with club Arsenal, opponent Fulham and that date, then answered:
+
+> NotADegen gives Arsenal a **57.8% chance of winning** at Fulham on 30 December 2026 (kickoff 19:30 UTC).
+>
+> | Outcome | Chance |
+> |---|---|
+> | Arsenal win | 57.8% |
+> | Draw | 26.2% |
+> | Fulham win | 16.0% |
+>
+> This is the latest forecast from the main model (`dixon_coles`, `baseline_v1`), made in the T-24h window and
+> recorded on 29 December at 19:41 UTC. Record ID: `afcc5c8093ae270e`.
+>
+> This is research, not betting advice.
+
+> **Which Arsenal players are injured for that match?**
+
+Claude called no tool, and answered:
+
+> I can't answer that from NotADegen's record, which holds no injury, line-up or player information. For team
+> news, check Arsenal's official website or the Premier League's site close to kickoff.
 
 ## Test questions
 

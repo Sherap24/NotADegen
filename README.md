@@ -2,6 +2,8 @@
 
 [![CI on main](https://github.com/Sherap24/NotADegen/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Sherap24/NotADegen/actions/workflows/ci.yml?query=branch%3Amain)
 
+**Football forecasting, no automated betting.**
+
 NotADegen forecasts Premier League and Champions League matches, tests the models on past
 seasons, and keeps a separate ledger of forecasts recorded before kickoff.
 
@@ -17,14 +19,27 @@ too small to judge.
 
 **Want to check?** [Four commands](#check-it-yourself) run the test suite with no API key.
 
+## Ask an AI assistant about the forecasts
+
+A read-only [MCP server](docs/mcp_server.md) lets Claude and other assistants look up any public forecast,
+with its record ID. It needs no key. Claude Sonnet got all [20 test questions](docs/mcp_server.md#test-questions)
+right in one run, including 7 it had to refuse.
+
+![Claude looks up Arsenal's 57.8% chance of winning at Fulham and cites the record ID. Asked which Arsenal players are injured, it says the record can't answer that.](docs/img/mcp-session.gif)
+
+This replays [a real session](docs/mcp_server.md#recorded-session). To add the server to Claude Code:
+
+```bash
+claude mcp add notadegen -- uv run https://raw.githubusercontent.com/Sherap24/NotADegen/main/mcp_server/server.py
+```
+
 ## Results
 
 ### Historical backtests
 
 Each forecast uses only results available 24 hours before kickoff. The score is log loss on
 home/draw/away, where lower is better. The baseline knows league averages but nothing about the
-teams, so it is a weak benchmark. A comparison with bookmaker
-odds was run in December 2026. Its results are not published.
+teams, so it is a weak benchmark.
 
 | Matches | Count | Model | Baseline | Model score | Difference [95% interval] |
 | --- | --- | --- | --- | --- | --- |
@@ -129,16 +144,6 @@ It opens at http://localhost:8501. Upcoming Premier League fixtures show no fore
 because the free history lags the current season.
 
 A hosted read-only copy is **prepared but not deployed**. See [deployment](docs/deployment.md).
-
-## Ask an AI assistant about the forecasts
-
-A read-only [MCP server](docs/mcp_server.md) lets Claude and other assistants look up any public forecast,
-with its record ID. It needs no key. Claude Sonnet got all [20 test questions](docs/mcp_server.md#test-questions)
-right in one run, including 7 it had to refuse. In Claude Code:
-
-```bash
-claude mcp add notadegen -- uv run https://raw.githubusercontent.com/Sherap24/NotADegen/main/mcp_server/server.py
-```
 
 ## How it works
 
