@@ -2,12 +2,10 @@
 
 [![CI on main](https://github.com/Sherap24/NotADegen/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Sherap24/NotADegen/actions/workflows/ci.yml?query=branch%3Amain)
 
-**Football forecasting, no automated betting.**
-
-NotADegen forecasts Premier League and Champions League matches, tests the models on past
+NotADegen forecasts Premier League and Champions League football matches, tests the models on past
 seasons, and keeps a separate ledger of forecasts recorded before kickoff.
 
-It is research. It never places bets. A separate [combo tool](docs/combos.md) estimates the most to pay
+It is research. A separate [combo tool](docs/combos.md) estimates the most to pay
 for a combination, for the owner's own decisions. It has no proven edge.
 
 **Does it work?** On past seasons, the models predict home/draw/away better than a league-average
