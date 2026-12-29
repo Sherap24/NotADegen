@@ -9,7 +9,7 @@ owner allows ranked combos that inform their own decisions.
 
 ## README and live page for recruiters (2026-12-29)
 
-- The MCP server is now the README's first section. "Football forecasting, no automated betting" goes beside the
+- The MCP server is now the README's first section, with a replay of a real session ([text](mcp_server.md#recorded-session)). "Football forecasting, no automated betting" goes beside the
   name in the README and the live page, and the live page's header links to the owner's homepage.
 - The owner chose to remove the odds comparison line from the README. The front page's copy of it went too.
 - **Next:** the portfolio serves its own copy of `site/`, so it needs the same edits in the Website repository.

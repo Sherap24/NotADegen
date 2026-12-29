@@ -23,7 +23,11 @@ too small to judge.
 
 A read-only [MCP server](docs/mcp_server.md) lets Claude and other assistants look up any public forecast,
 with its record ID. It needs no key. Claude Sonnet got all [20 test questions](docs/mcp_server.md#test-questions)
-right in one run, including 7 it had to refuse. In Claude Code:
+right in one run, including 7 it had to refuse.
+
+![Claude looks up Arsenal's 57.8% chance of winning at Fulham and cites the record ID. Asked which Arsenal players are injured, it says the record can't answer that.](docs/img/mcp-session.gif)
+
+This replays [a real session](docs/mcp_server.md#recorded-session). To add the server to Claude Code:
 
 ```bash
 claude mcp add notadegen -- uv run https://raw.githubusercontent.com/Sherap24/NotADegen/main/mcp_server/server.py
