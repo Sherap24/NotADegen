@@ -73,7 +73,7 @@ Every match has three windows: 72 to 24 hours, 24 to 3 hours, and the last 3 hou
 | Window | Forecast | Some models abstained | All abstained | Missed |
 | --- | --- | --- | --- | --- |
 | T-72h | 6 | 0 | 0 | 0 |
-| T-24h | 10 | 0 | 0 | 0 |
+| T-24h | 12 | 0 | 0 | 0 |
 | T-3h | 10 | 0 | 0 | 0 |
 
 ## Season chances
