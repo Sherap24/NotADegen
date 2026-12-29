@@ -8,13 +8,13 @@
   },
   "T-3h": {
    "abstained": 0,
-   "forecast": 10,
+   "forecast": 12,
    "missed": 0,
    "partial": 0
   },
   "T-72h": {
    "abstained": 0,
-   "forecast": 6,
+   "forecast": 11,
    "missed": 0,
    "partial": 0
   }
@@ -22,7 +22,7 @@
  "started_at_utc": "2026-12-24T09:07:52.359711+00:00",
  "totals": {
   "abstained": 0,
-  "forecast": 29,
+  "forecast": 36,
   "missed": 0,
   "partial": 0
  },
