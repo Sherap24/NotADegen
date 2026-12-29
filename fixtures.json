@@ -1,6 +1,6 @@
 {
- "day": "2026-12-28",
- "made_at_utc": "2026-12-28T00:08:07.604618+00:00",
+ "day": "2026-12-29",
+ "made_at_utc": "2026-12-29T00:03:47.334852+00:00",
  "matches": [
   {
    "away": "Brighton & Hove Albion FC",
@@ -226,7 +226,7 @@
   {
    "away": "Aston Villa FC",
    "clean_sheet": [
-    0.233,
+    0.232,
     0.229
    ],
    "goals": [
@@ -539,7 +539,7 @@
    "away": "Hull City AFC",
    "clean_sheet": [
     0.168,
-    0.429
+    0.428
    ],
    "goals": [
     0.85,
@@ -551,7 +551,7 @@
   {
    "away": "Newcastle United FC",
    "clean_sheet": [
-    0.415,
+    0.414,
     0.142
    ],
    "goals": [
@@ -877,7 +877,7 @@
    "away": "Manchester City FC",
    "clean_sheet": [
     0.162,
-    0.373
+    0.372
    ],
    "goals": [
     0.99,
@@ -1028,6 +1028,19 @@
    ],
    "home": "Tottenham Hotspur FC",
    "kickoff_utc": "2027-02-10T20:15:00+00:00"
+  },
+  {
+   "away": "Arsenal FC",
+   "clean_sheet": [
+    0.09,
+    0.502
+   ],
+   "goals": [
+    0.69,
+    2.41
+   ],
+   "home": "Ipswich Town FC",
+   "kickoff_utc": "2027-02-11T20:00:00+00:00"
   }
  ],
  "model": "dixon_coles@baseline_v1"
