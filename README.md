@@ -17,6 +17,11 @@ Dixon-Coles v1, latest forecast for each match.
 | 30 Dec 2026 20:15 | Ipswich Town FC v Chelsea FC | 19% | 22% | 60% |
 | 01 Jan 2027 20:00 | Leeds United FC v Everton FC | 46% | 30% | 24% |
 | 02 Jan 2027 12:30 | Brighton & Hove Albion FC v Manchester United FC | 55% | 24% | 21% |
+| 02 Jan 2027 15:00 | Arsenal FC v Ipswich Town FC | 83% | 12% | 4% |
+| 02 Jan 2027 15:00 | Brentford FC v Crystal Palace FC | 57% | 24% | 19% |
+| 02 Jan 2027 15:00 | Liverpool FC v Coventry City FC | 77% | 15% | 8% |
+| 02 Jan 2027 15:00 | Nottingham Forest FC v Fulham FC | 44% | 30% | 26% |
+| 02 Jan 2027 15:00 | Sunderland AFC v Hull City AFC | 33% | 32% | 35% |
 
 ## Scores so far
 
