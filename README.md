@@ -23,30 +23,30 @@ Log loss on home/draw/away; lower is better. The difference is against the leagu
 
 | Window | Code | Matches | Model | Log loss | Difference [95% interval] |
 | --- | --- | --- | --- | --- | --- |
-| T-24h | 18e4fe46 | 11 | average@candidate_v4_average | 1.011 | -0.160 |
-| T-24h | 18e4fe46 | 11 | dixon_coles@baseline_v1 | 1.000 | -0.170 |
-| T-24h | 18e4fe46 | 11 | dixon_coles@candidate_v3_draw | 0.987 | -0.184 |
-| T-24h | 18e4fe46 | 11 | elo@baseline_v1 | 1.054 | -0.116 |
-| T-24h | 18e4fe46 | 11 | naive@baseline_v1 | 1.170 | baseline |
-| T-24h | 18e4fe46 | 11 | poisson@baseline_v1 | 1.017 | -0.153 |
+| T-24h | 18e4fe46 | 13 | average@candidate_v4_average | 0.981 | -0.187 |
+| T-24h | 18e4fe46 | 13 | dixon_coles@baseline_v1 | 0.964 | -0.204 |
+| T-24h | 18e4fe46 | 13 | dixon_coles@candidate_v3_draw | 0.958 | -0.210 |
+| T-24h | 18e4fe46 | 13 | elo@baseline_v1 | 1.027 | -0.141 |
+| T-24h | 18e4fe46 | 13 | naive@baseline_v1 | 1.168 | baseline |
+| T-24h | 18e4fe46 | 13 | poisson@baseline_v1 | 0.975 | -0.193 |
 | T-24h | bb53b646 | 7 | average@candidate_v4_average | 1.069 | -0.057 |
 | T-24h | bb53b646 | 7 | dixon_coles@baseline_v1 | 1.074 | -0.051 |
 | T-24h | bb53b646 | 7 | dixon_coles@candidate_v3_draw | 1.075 | -0.050 |
 | T-24h | bb53b646 | 7 | elo@baseline_v1 | 1.064 | -0.061 |
 | T-24h | bb53b646 | 7 | naive@baseline_v1 | 1.125 | baseline |
 | T-24h | bb53b646 | 7 | poisson@baseline_v1 | 1.077 | -0.048 |
-| T-3h | 18e4fe46 | 18 | average@candidate_v4_average | 1.033 | -0.119 |
-| T-3h | 18e4fe46 | 18 | dixon_coles@baseline_v1 | 1.029 | -0.123 |
-| T-3h | 18e4fe46 | 18 | dixon_coles@candidate_v3_draw | 1.021 | -0.130 |
-| T-3h | 18e4fe46 | 18 | elo@baseline_v1 | 1.058 | -0.094 |
-| T-3h | 18e4fe46 | 18 | naive@baseline_v1 | 1.152 | baseline |
-| T-3h | 18e4fe46 | 18 | poisson@baseline_v1 | 1.041 | -0.111 |
-| T-72h | 18e4fe46 | 8 | average@candidate_v4_average | 1.004 | -0.186 |
-| T-72h | 18e4fe46 | 8 | dixon_coles@baseline_v1 | 1.012 | -0.178 |
-| T-72h | 18e4fe46 | 8 | dixon_coles@candidate_v3_draw | 0.998 | -0.193 |
-| T-72h | 18e4fe46 | 8 | elo@baseline_v1 | 1.024 | -0.166 |
-| T-72h | 18e4fe46 | 8 | naive@baseline_v1 | 1.190 | baseline |
-| T-72h | 18e4fe46 | 8 | poisson@baseline_v1 | 1.029 | -0.161 |
+| T-3h | 18e4fe46 | 20 | average@candidate_v4_average | 1.011 | -0.141 |
+| T-3h | 18e4fe46 | 20 | dixon_coles@baseline_v1 | 1.002 | -0.150 |
+| T-3h | 18e4fe46 | 20 | dixon_coles@candidate_v3_draw | 0.999 | -0.153 |
+| T-3h | 18e4fe46 | 20 | elo@baseline_v1 | 1.040 | -0.112 |
+| T-3h | 18e4fe46 | 20 | naive@baseline_v1 | 1.152 | baseline |
+| T-3h | 18e4fe46 | 20 | poisson@baseline_v1 | 1.010 | -0.141 |
+| T-72h | 18e4fe46 | 10 | average@candidate_v4_average | 0.967 | -0.217 |
+| T-72h | 18e4fe46 | 10 | dixon_coles@baseline_v1 | 0.962 | -0.222 |
+| T-72h | 18e4fe46 | 10 | dixon_coles@candidate_v3_draw | 0.958 | -0.226 |
+| T-72h | 18e4fe46 | 10 | elo@baseline_v1 | 0.994 | -0.189 |
+| T-72h | 18e4fe46 | 10 | naive@baseline_v1 | 1.184 | baseline |
+| T-72h | 18e4fe46 | 10 | poisson@baseline_v1 | 0.972 | -0.212 |
 | T-72h | 9720c7da | 9 | dixon_coles@baseline_v1 | 0.994 | -0.104 |
 | T-72h | 9720c7da | 9 | dixon_coles@candidate_v3_draw | 1.004 | -0.094 |
 | T-72h | 9720c7da | 9 | elo@baseline_v1 | 1.021 | -0.076 |
@@ -65,8 +65,8 @@ These intervals stay valid however often you look. The questions and settings we
 
 | Question | Matches used | Log loss difference | Verdict |
 | --- | --- | --- | --- |
-| Dixon-Coles v1 against the league average | 18 finished | shown from 100 matches | **too early to say** |
-| v4 average (trial) against Dixon-Coles v1 | 18 finished | shown from 100 matches | **too early to say** |
+| Dixon-Coles v1 against the league average | 20 finished | shown from 100 matches | **too early to say** |
+| v4 average (trial) against Dixon-Coles v1 | 20 finished | shown from 100 matches | **too early to say** |
 
 "Ahead" means a lower average log loss over the matches so far, beyond what luck explains. It says nothing about future matches. "Too early to say" does not mean the models are equal. The chance that either row is ever wrong is at most 5%. Uses the T-24h window only and updates every 10 matches. Method: `docs/sequential_verdict.md` on the main branch.
 
