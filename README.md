@@ -16,6 +16,7 @@ Dixon-Coles v1, latest forecast for each match.
 | 30 Dec 2026 20:15 | Aston Villa FC v Liverpool FC | 37% | 26% | 37% |
 | 30 Dec 2026 20:15 | Ipswich Town FC v Chelsea FC | 19% | 22% | 60% |
 | 01 Jan 2027 20:00 | Leeds United FC v Everton FC | 46% | 30% | 24% |
+| 02 Jan 2027 12:30 | Brighton & Hove Albion FC v Manchester United FC | 55% | 24% | 21% |
 
 ## Scores so far
 
