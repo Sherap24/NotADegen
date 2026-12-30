@@ -1,16 +1,16 @@
 {
  "code": "6f8488449e628d3f",
- "day": "2026-12-29",
- "made_at_utc": "2026-12-29T00:03:47.334852+00:00",
+ "day": "2026-12-30",
+ "made_at_utc": "2026-12-30T00:25:29.425830+00:00",
  "matches": [
   {
    "away": {
     "club": "Coventry City FC",
     "relegated": {
-     "draw": 0.723,
-     "loss": 0.767,
-     "now": 0.746,
-     "win": 0.628
+     "draw": 0.734,
+     "loss": 0.776,
+     "now": 0.755,
+     "win": 0.64
     },
     "title": {
      "draw": 0.0,
@@ -25,10 +25,10 @@
      "win": 0.0
     }
    },
-   "decides": 0.281,
-   "decides_relegated": 0.139,
-   "decides_title": 0.022,
-   "decides_top_four": 0.144,
+   "decides": 0.282,
+   "decides_relegated": 0.136,
+   "decides_title": 0.021,
+   "decides_top_four": 0.15,
    "home": {
     "club": "Liverpool FC",
     "relegated": {
@@ -38,21 +38,123 @@
      "win": 0.0
     },
     "title": {
-     "draw": 0.021,
-     "loss": 0.015,
-     "now": 0.033,
-     "win": 0.036
+     "draw": 0.019,
+     "loss": 0.014,
+     "now": 0.031,
+     "win": 0.034
     },
     "top_four": {
-     "draw": 0.467,
-     "loss": 0.418,
-     "now": 0.535,
-     "win": 0.562
+     "draw": 0.46,
+     "loss": 0.41,
+     "now": 0.53,
+     "win": 0.559
     }
    },
    "kickoff_utc": "2027-01-02T15:00:00+00:00",
    "rank": 1,
    "standard_error": 0.0045
+  },
+  {
+   "away": {
+    "club": "Manchester City FC",
+    "relegated": {
+     "draw": 0.0,
+     "loss": 0.0,
+     "now": 0.0,
+     "win": 0.0
+    },
+    "title": {
+     "draw": 0.172,
+     "loss": 0.146,
+     "now": 0.195,
+     "win": 0.236
+    },
+    "top_four": {
+     "draw": 0.881,
+     "loss": 0.843,
+     "now": 0.885,
+     "win": 0.925
+    }
+   },
+   "decides": 0.267,
+   "decides_relegated": 0.0,
+   "decides_title": 0.095,
+   "decides_top_four": 0.185,
+   "home": {
+    "club": "Leeds United FC",
+    "relegated": {
+     "draw": 0.0,
+     "loss": 0.0,
+     "now": 0.0,
+     "win": 0.0
+    },
+    "title": {
+     "draw": 0.004,
+     "loss": 0.002,
+     "now": 0.006,
+     "win": 0.01
+    },
+    "top_four": {
+     "draw": 0.229,
+     "loss": 0.184,
+     "now": 0.237,
+     "win": 0.316
+    }
+   },
+   "kickoff_utc": "2027-01-06T20:15:00+00:00",
+   "rank": 1,
+   "standard_error": 0.0044
+  },
+  {
+   "away": {
+    "club": "Liverpool FC",
+    "relegated": {
+     "draw": 0.0,
+     "loss": 0.0,
+     "now": 0.0,
+     "win": 0.0
+    },
+    "title": {
+     "draw": 0.024,
+     "loss": 0.018,
+     "now": 0.031,
+     "win": 0.042
+    },
+    "top_four": {
+     "draw": 0.521,
+     "loss": 0.453,
+     "now": 0.53,
+     "win": 0.621
+    }
+   },
+   "decides": 0.267,
+   "decides_relegated": 0.001,
+   "decides_title": 0.029,
+   "decides_top_four": 0.241,
+   "home": {
+    "club": "Aston Villa FC",
+    "relegated": {
+     "draw": 0.001,
+     "loss": 0.001,
+     "now": 0.001,
+     "win": 0.0
+    },
+    "title": {
+     "draw": 0.005,
+     "loss": 0.003,
+     "now": 0.007,
+     "win": 0.009
+    },
+    "top_four": {
+     "draw": 0.198,
+     "loss": 0.149,
+     "now": 0.218,
+     "win": 0.283
+    }
+   },
+   "kickoff_utc": "2026-12-30T20:15:00+00:00",
+   "rank": 1,
+   "standard_error": 0.0044
   },
   {
    "away": {
@@ -64,29 +166,29 @@
      "win": 0.0
     },
     "title": {
-     "draw": 0.618,
-     "loss": 0.569,
-     "now": 0.655,
-     "win": 0.701
+     "draw": 0.661,
+     "loss": 0.616,
+     "now": 0.696,
+     "win": 0.738
     },
     "top_four": {
-     "draw": 0.98,
-     "loss": 0.972,
-     "now": 0.983,
-     "win": 0.989
+     "draw": 0.983,
+     "loss": 0.978,
+     "now": 0.985,
+     "win": 0.99
     }
    },
-   "decides": 0.274,
-   "decides_relegated": 0.145,
-   "decides_title": 0.132,
-   "decides_top_four": 0.017,
+   "decides": 0.26,
+   "decides_relegated": 0.144,
+   "decides_title": 0.122,
+   "decides_top_four": 0.013,
    "home": {
     "club": "Fulham FC",
     "relegated": {
-     "draw": 0.373,
-     "loss": 0.426,
-     "now": 0.393,
-     "win": 0.281
+     "draw": 0.361,
+     "loss": 0.411,
+     "now": 0.375,
+     "win": 0.267
     },
     "title": {
      "draw": 0.0,
@@ -102,113 +204,11 @@
     }
    },
    "kickoff_utc": "2026-12-30T19:30:00+00:00",
-   "rank": 1,
-   "standard_error": 0.0045
-  },
-  {
-   "away": {
-    "club": "Liverpool FC",
-    "relegated": {
-     "draw": 0.0,
-     "loss": 0.0,
-     "now": 0.0,
-     "win": 0.0
-    },
-    "title": {
-     "draw": 0.027,
-     "loss": 0.02,
-     "now": 0.033,
-     "win": 0.043
-    },
-    "top_four": {
-     "draw": 0.526,
-     "loss": 0.46,
-     "now": 0.535,
-     "win": 0.627
-    }
-   },
-   "decides": 0.267,
-   "decides_relegated": 0.0,
-   "decides_title": 0.029,
-   "decides_top_four": 0.242,
-   "home": {
-    "club": "Aston Villa FC",
-    "relegated": {
-     "draw": 0.0,
-     "loss": 0.001,
-     "now": 0.0,
-     "win": 0.0
-    },
-    "title": {
-     "draw": 0.004,
-     "loss": 0.003,
-     "now": 0.006,
-     "win": 0.009
-    },
-    "top_four": {
-     "draw": 0.2,
-     "loss": 0.155,
-     "now": 0.221,
-     "win": 0.287
-    }
-   },
-   "kickoff_utc": "2026-12-30T20:15:00+00:00",
-   "rank": 1,
+   "rank": 4,
    "standard_error": 0.0044
   },
   {
    "away": {
-    "club": "Brentford FC",
-    "relegated": {
-     "draw": 0.0,
-     "loss": 0.001,
-     "now": 0.0,
-     "win": 0.0
-    },
-    "title": {
-     "draw": 0.004,
-     "loss": 0.002,
-     "now": 0.004,
-     "win": 0.009
-    },
-    "top_four": {
-     "draw": 0.187,
-     "loss": 0.155,
-     "now": 0.185,
-     "win": 0.267
-    }
-   },
-   "decides": 0.247,
-   "decides_relegated": 0.0,
-   "decides_title": 0.136,
-   "decides_top_four": 0.126,
-   "home": {
-    "club": "Arsenal FC",
-    "relegated": {
-     "draw": 0.0,
-     "loss": 0.0,
-     "now": 0.0,
-     "win": 0.0
-    },
-    "title": {
-     "draw": 0.617,
-     "loss": 0.569,
-     "now": 0.655,
-     "win": 0.704
-    },
-    "top_four": {
-     "draw": 0.981,
-     "loss": 0.97,
-     "now": 0.983,
-     "win": 0.99
-    }
-   },
-   "kickoff_utc": "2027-01-05T19:30:00+00:00",
-   "rank": 4,
-   "standard_error": 0.0043
-  },
-  {
-   "away": {
     "club": "Liverpool FC",
     "relegated": {
      "draw": 0.0,
@@ -217,29 +217,29 @@
      "win": 0.0
     },
     "title": {
-     "draw": 0.026,
-     "loss": 0.019,
-     "now": 0.033,
-     "win": 0.042
+     "draw": 0.024,
+     "loss": 0.018,
+     "now": 0.031,
+     "win": 0.04
     },
     "top_four": {
-     "draw": 0.506,
-     "loss": 0.458,
-     "now": 0.535,
-     "win": 0.602
+     "draw": 0.495,
+     "loss": 0.443,
+     "now": 0.53,
+     "win": 0.597
     }
    },
-   "decides": 0.246,
-   "decides_relegated": 0.096,
-   "decides_title": 0.023,
-   "decides_top_four": 0.145,
+   "decides": 0.253,
+   "decides_relegated": 0.093,
+   "decides_title": 0.022,
+   "decides_top_four": 0.154,
    "home": {
     "club": "Sunderland AFC",
     "relegated": {
-     "draw": 0.158,
-     "loss": 0.194,
-     "now": 0.163,
-     "win": 0.098
+     "draw": 0.159,
+     "loss": 0.193,
+     "now": 0.166,
+     "win": 0.1
     },
     "title": {
      "draw": 0.0,
@@ -262,10 +262,10 @@
    "away": {
     "club": "Manchester United FC",
     "relegated": {
-     "draw": 0.157,
-     "loss": 0.19,
-     "now": 0.166,
-     "win": 0.107
+     "draw": 0.153,
+     "loss": 0.186,
+     "now": 0.162,
+     "win": 0.099
     },
     "title": {
      "draw": 0.0,
@@ -275,15 +275,15 @@
     },
     "top_four": {
      "draw": 0.001,
-     "loss": 0.001,
+     "loss": 0.0,
      "now": 0.001,
      "win": 0.002
     }
    },
-   "decides": 0.244,
-   "decides_relegated": 0.083,
-   "decides_title": 0.042,
-   "decides_top_four": 0.137,
+   "decides": 0.251,
+   "decides_relegated": 0.086,
+   "decides_title": 0.036,
+   "decides_top_four": 0.144,
    "home": {
     "club": "Brighton & Hove Albion FC",
     "relegated": {
@@ -293,16 +293,16 @@
      "win": 0.0
     },
     "title": {
-     "draw": 0.048,
-     "loss": 0.036,
-     "now": 0.063,
-     "win": 0.077
+     "draw": 0.043,
+     "loss": 0.035,
+     "now": 0.057,
+     "win": 0.07
     },
     "top_four": {
-     "draw": 0.652,
-     "loss": 0.607,
-     "now": 0.691,
-     "win": 0.743
+     "draw": 0.624,
+     "loss": 0.576,
+     "now": 0.661,
+     "win": 0.718
     }
    },
    "kickoff_utc": "2027-01-02T12:30:00+00:00",
@@ -311,81 +311,81 @@
   },
   {
    "away": {
-    "club": "Manchester City FC",
+    "club": "Crystal Palace FC",
     "relegated": {
+     "draw": 0.414,
+     "loss": 0.47,
+     "now": 0.429,
+     "win": 0.316
+    },
+    "title": {
      "draw": 0.0,
      "loss": 0.0,
      "now": 0.0,
      "win": 0.0
     },
-    "title": {
-     "draw": 0.199,
-     "loss": 0.168,
-     "now": 0.23,
-     "win": 0.266
-    },
     "top_four": {
-     "draw": 0.88,
-     "loss": 0.855,
-     "now": 0.897,
-     "win": 0.923
+     "draw": 0.0,
+     "loss": 0.0,
+     "now": 0.0,
+     "win": 0.0
     }
    },
-   "decides": 0.234,
-   "decides_relegated": 0.082,
-   "decides_title": 0.098,
-   "decides_top_four": 0.07,
+   "decides": 0.237,
+   "decides_relegated": 0.156,
+   "decides_title": 0.003,
+   "decides_top_four": 0.094,
    "home": {
-    "club": "Everton FC",
+    "club": "Brentford FC",
     "relegated": {
-     "draw": 0.12,
-     "loss": 0.153,
-     "now": 0.131,
-     "win": 0.071
-    },
-    "title": {
      "draw": 0.0,
-     "loss": 0.0,
-     "now": 0.0,
-     "win": 0.0
-    },
-    "top_four": {
-     "draw": 0.001,
      "loss": 0.001,
      "now": 0.001,
-     "win": 0.003
+     "win": 0.0
+    },
+    "title": {
+     "draw": 0.003,
+     "loss": 0.002,
+     "now": 0.004,
+     "win": 0.005
+    },
+    "top_four": {
+     "draw": 0.148,
+     "loss": 0.119,
+     "now": 0.182,
+     "win": 0.213
     }
    },
-   "kickoff_utc": "2026-12-29T20:15:00+00:00",
-   "rank": 4,
+   "kickoff_utc": "2027-01-02T15:00:00+00:00",
+   "rank": 7,
    "standard_error": 0.0042
   },
   {
    "away": {
-    "club": "Ipswich Town FC",
+    "club": "Brentford FC",
     "relegated": {
-     "draw": 0.859,
-     "loss": 0.89,
-     "now": 0.879,
-     "win": 0.793
+     "draw": 0.0,
+     "loss": 0.001,
+     "now": 0.001,
+     "win": 0.0
     },
     "title": {
-     "draw": 0.0,
-     "loss": 0.0,
-     "now": 0.0,
-     "win": 0.0
+     "draw": 0.003,
+     "loss": 0.002,
+     "now": 0.004,
+     "win": 0.007
     },
     "top_four": {
-     "draw": 0.0,
-     "loss": 0.0,
-     "now": 0.0,
-     "win": 0.0
+     "draw": 0.188,
+     "loss": 0.155,
+     "now": 0.182,
+     "win": 0.264
     }
    },
-   "decides": 0.234,
-   "decides_relegated": 0.097,
-   "decides_title": 0.132,
-   "decides_top_four": 0.019,
+   "decides": 0.232,
+   "decides_relegated": 0.001,
+   "decides_title": 0.122,
+   "decides_top_four": 0.122,
    "home": {
     "club": "Arsenal FC",
     "relegated": {
@@ -395,81 +395,30 @@
      "win": 0.0
     },
     "title": {
-     "draw": 0.586,
-     "loss": 0.542,
-     "now": 0.655,
-     "win": 0.674
+     "draw": 0.664,
+     "loss": 0.617,
+     "now": 0.696,
+     "win": 0.738
     },
     "top_four": {
-     "draw": 0.975,
-     "loss": 0.966,
-     "now": 0.983,
-     "win": 0.986
+     "draw": 0.983,
+     "loss": 0.974,
+     "now": 0.985,
+     "win": 0.992
     }
    },
-   "kickoff_utc": "2027-01-02T15:00:00+00:00",
-   "rank": 4,
+   "kickoff_utc": "2027-01-05T19:30:00+00:00",
+   "rank": 7,
    "standard_error": 0.0042
   },
   {
    "away": {
-    "club": "Manchester City FC",
+    "club": "Ipswich Town FC",
     "relegated": {
-     "draw": 0.0,
-     "loss": 0.0,
-     "now": 0.0,
-     "win": 0.0
-    },
-    "title": {
-     "draw": 0.203,
-     "loss": 0.172,
-     "now": 0.23,
-     "win": 0.271
-    },
-    "top_four": {
-     "draw": 0.89,
-     "loss": 0.858,
-     "now": 0.897,
-     "win": 0.929
-    }
-   },
-   "decides": 0.231,
-   "decides_relegated": 0.001,
-   "decides_title": 0.1,
-   "decides_top_four": 0.14,
-   "home": {
-    "club": "Leeds United FC",
-    "relegated": {
-     "draw": 0.0,
-     "loss": 0.001,
-     "now": 0.001,
-     "win": 0.0
-    },
-    "title": {
-     "draw": 0.001,
-     "loss": 0.0,
-     "now": 0.002,
-     "win": 0.003
-    },
-    "top_four": {
-     "draw": 0.089,
-     "loss": 0.064,
-     "now": 0.097,
-     "win": 0.149
-    }
-   },
-   "kickoff_utc": "2027-01-06T20:15:00+00:00",
-   "rank": 4,
-   "standard_error": 0.0042
-  },
-  {
-   "away": {
-    "club": "Crystal Palace FC",
-    "relegated": {
-     "draw": 0.401,
-     "loss": 0.452,
-     "now": 0.411,
-     "win": 0.31
+     "draw": 0.866,
+     "loss": 0.894,
+     "now": 0.886,
+     "win": 0.8
     },
     "title": {
      "draw": 0.0,
@@ -485,15 +434,92 @@
     }
    },
    "decides": 0.227,
-   "decides_relegated": 0.142,
-   "decides_title": 0.003,
-   "decides_top_four": 0.097,
+   "decides_relegated": 0.095,
+   "decides_title": 0.13,
+   "decides_top_four": 0.018,
    "home": {
-    "club": "Brentford FC",
+    "club": "Arsenal FC",
     "relegated": {
      "draw": 0.0,
-     "loss": 0.001,
+     "loss": 0.0,
      "now": 0.0,
+     "win": 0.0
+    },
+    "title": {
+     "draw": 0.631,
+     "loss": 0.584,
+     "now": 0.696,
+     "win": 0.714
+    },
+    "top_four": {
+     "draw": 0.978,
+     "loss": 0.971,
+     "now": 0.985,
+     "win": 0.989
+    }
+   },
+   "kickoff_utc": "2027-01-02T15:00:00+00:00",
+   "rank": 7,
+   "standard_error": 0.0042
+  },
+  {
+   "away": {
+    "club": "Chelsea FC",
+    "relegated": {
+     "draw": 0.002,
+     "loss": 0.003,
+     "now": 0.002,
+     "win": 0.001
+    },
+    "title": {
+     "draw": 0.001,
+     "loss": 0.001,
+     "now": 0.003,
+     "win": 0.004
+    },
+    "top_four": {
+     "draw": 0.11,
+     "loss": 0.089,
+     "now": 0.132,
+     "win": 0.164
+    }
+   },
+   "decides": 0.223,
+   "decides_relegated": 0.157,
+   "decides_title": 0.003,
+   "decides_top_four": 0.075,
+   "home": {
+    "club": "Crystal Palace FC",
+    "relegated": {
+     "draw": 0.434,
+     "loss": 0.49,
+     "now": 0.429,
+     "win": 0.333
+    },
+    "title": {
+     "draw": 0.0,
+     "loss": 0.0,
+     "now": 0.0,
+     "win": 0.0
+    },
+    "top_four": {
+     "draw": 0.0,
+     "loss": 0.0,
+     "now": 0.0,
+     "win": 0.0
+    }
+   },
+   "kickoff_utc": "2027-01-06T19:30:00+00:00",
+   "rank": 7,
+   "standard_error": 0.0042
+  },
+  {
+   "away": {
+    "club": "Brentford FC",
+    "relegated": {
+     "draw": 0.001,
+     "loss": 0.002,
+     "now": 0.001,
      "win": 0.0
     },
     "title": {
@@ -503,49 +529,23 @@
      "win": 0.005
     },
     "top_four": {
-     "draw": 0.147,
-     "loss": 0.12,
-     "now": 0.185,
-     "win": 0.217
+     "draw": 0.146,
+     "loss": 0.117,
+     "now": 0.182,
+     "win": 0.21
     }
    },
-   "kickoff_utc": "2027-01-02T15:00:00+00:00",
-   "rank": 10,
-   "standard_error": 0.0042
-  },
-  {
-   "away": {
-    "club": "Brentford FC",
-    "relegated": {
-     "draw": 0.0,
-     "loss": 0.001,
-     "now": 0.0,
-     "win": 0.0
-    },
-    "title": {
-     "draw": 0.002,
-     "loss": 0.002,
-     "now": 0.004,
-     "win": 0.004
-    },
-    "top_four": {
-     "draw": 0.149,
-     "loss": 0.12,
-     "now": 0.185,
-     "win": 0.216
-    }
-   },
-   "decides": 0.217,
-   "decides_relegated": 0.132,
+   "decides": 0.219,
+   "decides_relegated": 0.135,
    "decides_title": 0.003,
-   "decides_top_four": 0.096,
+   "decides_top_four": 0.093,
    "home": {
     "club": "Coventry City FC",
     "relegated": {
-     "draw": 0.74,
-     "loss": 0.782,
-     "now": 0.746,
-     "win": 0.65
+     "draw": 0.755,
+     "loss": 0.794,
+     "now": 0.755,
+     "win": 0.659
     },
     "title": {
      "draw": 0.0,
@@ -561,65 +561,14 @@
     }
    },
    "kickoff_utc": "2026-12-30T19:30:00+00:00",
-   "rank": 10,
-   "standard_error": 0.0041
-  },
-  {
-   "away": {
-    "club": "Chelsea FC",
-    "relegated": {
-     "draw": 0.001,
-     "loss": 0.003,
-     "now": 0.002,
-     "win": 0.0
-    },
-    "title": {
-     "draw": 0.002,
-     "loss": 0.001,
-     "now": 0.003,
-     "win": 0.004
-    },
-    "top_four": {
-     "draw": 0.112,
-     "loss": 0.09,
-     "now": 0.132,
-     "win": 0.163
-    }
-   },
-   "decides": 0.217,
-   "decides_relegated": 0.151,
-   "decides_title": 0.003,
-   "decides_top_four": 0.074,
-   "home": {
-    "club": "Crystal Palace FC",
-    "relegated": {
-     "draw": 0.422,
-     "loss": 0.475,
-     "now": 0.411,
-     "win": 0.325
-    },
-    "title": {
-     "draw": 0.0,
-     "loss": 0.0,
-     "now": 0.0,
-     "win": 0.0
-    },
-    "top_four": {
-     "draw": 0.0,
-     "loss": 0.0,
-     "now": 0.0,
-     "win": 0.0
-    }
-   },
-   "kickoff_utc": "2027-01-06T19:30:00+00:00",
-   "rank": 10,
+   "rank": 11,
    "standard_error": 0.0041
   },
   {
    "away": {
     "club": "AFC Bournemouth",
     "relegated": {
-     "draw": 0.01,
+     "draw": 0.009,
      "loss": 0.014,
      "now": 0.011,
      "win": 0.004
@@ -628,19 +577,19 @@
      "draw": 0.0,
      "loss": 0.0,
      "now": 0.0,
-     "win": 0.0
+     "win": 0.001
     },
     "top_four": {
-     "draw": 0.026,
-     "loss": 0.017,
-     "now": 0.027,
-     "win": 0.047
+     "draw": 0.027,
+     "loss": 0.018,
+     "now": 0.029,
+     "win": 0.05
     }
    },
-   "decides": 0.206,
-   "decides_relegated": 0.01,
-   "decides_title": 0.041,
-   "decides_top_four": 0.159,
+   "decides": 0.209,
+   "decides_relegated": 0.009,
+   "decides_title": 0.037,
+   "decides_top_four": 0.165,
    "home": {
     "club": "Brighton & Hove Albion FC",
     "relegated": {
@@ -650,81 +599,30 @@
      "win": 0.0
     },
     "title": {
-     "draw": 0.048,
-     "loss": 0.037,
-     "now": 0.063,
-     "win": 0.078
+     "draw": 0.045,
+     "loss": 0.034,
+     "now": 0.057,
+     "win": 0.072
     },
     "top_four": {
-     "draw": 0.658,
-     "loss": 0.605,
-     "now": 0.691,
-     "win": 0.746
+     "draw": 0.629,
+     "loss": 0.574,
+     "now": 0.661,
+     "win": 0.721
     }
    },
    "kickoff_utc": "2027-01-05T19:30:00+00:00",
-   "rank": 13,
-   "standard_error": 0.004
-  },
-  {
-   "away": {
-    "club": "Brighton & Hove Albion FC",
-    "relegated": {
-     "draw": 0.0,
-     "loss": 0.0,
-     "now": 0.0,
-     "win": 0.0
-    },
-    "title": {
-     "draw": 0.05,
-     "loss": 0.038,
-     "now": 0.063,
-     "win": 0.082
-    },
-    "top_four": {
-     "draw": 0.668,
-     "loss": 0.619,
-     "now": 0.691,
-     "win": 0.757
-    }
-   },
-   "decides": 0.204,
-   "decides_relegated": 0.018,
-   "decides_title": 0.044,
-   "decides_top_four": 0.145,
-   "home": {
-    "club": "Tottenham Hotspur FC",
-    "relegated": {
-     "draw": 0.021,
-     "loss": 0.029,
-     "now": 0.021,
-     "win": 0.011
-    },
-    "title": {
-     "draw": 0.0,
-     "loss": 0.0,
-     "now": 0.0,
-     "win": 0.0
-    },
-    "top_four": {
-     "draw": 0.009,
-     "loss": 0.006,
-     "now": 0.011,
-     "win": 0.018
-    }
-   },
-   "kickoff_utc": "2026-12-29T19:30:00+00:00",
-   "rank": 13,
-   "standard_error": 0.004
+   "rank": 11,
+   "standard_error": 0.0041
   },
   {
    "away": {
     "club": "Fulham FC",
     "relegated": {
-     "draw": 0.392,
-     "loss": 0.449,
-     "now": 0.393,
-     "win": 0.29
+     "draw": 0.38,
+     "loss": 0.439,
+     "now": 0.375,
+     "win": 0.276
     },
     "title": {
      "draw": 0.0,
@@ -739,17 +637,17 @@
      "win": 0.0
     }
    },
-   "decides": 0.2,
-   "decides_relegated": 0.196,
+   "decides": 0.203,
+   "decides_relegated": 0.199,
    "decides_title": 0.0,
    "decides_top_four": 0.004,
    "home": {
     "club": "Nottingham Forest FC",
     "relegated": {
-     "draw": 0.077,
+     "draw": 0.074,
      "loss": 0.105,
-     "now": 0.072,
-     "win": 0.041
+     "now": 0.07,
+     "win": 0.039
     },
     "title": {
      "draw": 0.0,
@@ -759,114 +657,12 @@
     },
     "top_four": {
      "draw": 0.002,
-     "loss": 0.0,
-     "now": 0.003,
-     "win": 0.004
+     "loss": 0.001,
+     "now": 0.004,
+     "win": 0.005
     }
    },
    "kickoff_utc": "2027-01-02T15:00:00+00:00",
-   "rank": 13,
-   "standard_error": 0.004
-  },
-  {
-   "away": {
-    "club": "Coventry City FC",
-    "relegated": {
-     "draw": 0.764,
-     "loss": 0.81,
-     "now": 0.746,
-     "win": 0.666
-    },
-    "title": {
-     "draw": 0.0,
-     "loss": 0.0,
-     "now": 0.0,
-     "win": 0.0
-    },
-    "top_four": {
-     "draw": 0.0,
-     "loss": 0.0,
-     "now": 0.0,
-     "win": 0.0
-    }
-   },
-   "decides": 0.197,
-   "decides_relegated": 0.197,
-   "decides_title": 0.0,
-   "decides_top_four": 0.0,
-   "home": {
-    "club": "Ipswich Town FC",
-    "relegated": {
-     "draw": 0.899,
-     "loss": 0.925,
-     "now": 0.879,
-     "win": 0.839
-    },
-    "title": {
-     "draw": 0.0,
-     "loss": 0.0,
-     "now": 0.0,
-     "win": 0.0
-    },
-    "top_four": {
-     "draw": 0.0,
-     "loss": 0.0,
-     "now": 0.0,
-     "win": 0.0
-    }
-   },
-   "kickoff_utc": "2027-01-06T19:30:00+00:00",
-   "rank": 13,
-   "standard_error": 0.004
-  },
-  {
-   "away": {
-    "club": "Aston Villa FC",
-    "relegated": {
-     "draw": 0.0,
-     "loss": 0.001,
-     "now": 0.0,
-     "win": 0.0
-    },
-    "title": {
-     "draw": 0.005,
-     "loss": 0.003,
-     "now": 0.006,
-     "win": 0.009
-    },
-    "top_four": {
-     "draw": 0.196,
-     "loss": 0.162,
-     "now": 0.221,
-     "win": 0.273
-    }
-   },
-   "decides": 0.194,
-   "decides_relegated": 0.085,
-   "decides_title": 0.005,
-   "decides_top_four": 0.112,
-   "home": {
-    "club": "Everton FC",
-    "relegated": {
-     "draw": 0.128,
-     "loss": 0.162,
-     "now": 0.131,
-     "win": 0.077
-    },
-    "title": {
-     "draw": 0.0,
-     "loss": 0.0,
-     "now": 0.0,
-     "win": 0.0
-    },
-    "top_four": {
-     "draw": 0.001,
-     "loss": 0.0,
-     "now": 0.001,
-     "win": 0.002
-    }
-   },
-   "kickoff_utc": "2027-01-05T19:30:00+00:00",
    "rank": 13,
    "standard_error": 0.004
   },
@@ -877,7 +673,7 @@
      "draw": 0.018,
      "loss": 0.025,
      "now": 0.021,
-     "win": 0.009
+     "win": 0.008
     },
     "title": {
      "draw": 0.0,
@@ -887,15 +683,15 @@
     },
     "top_four": {
      "draw": 0.011,
-     "loss": 0.008,
+     "loss": 0.007,
      "now": 0.011,
      "win": 0.021
     }
    },
-   "decides": 0.191,
-   "decides_relegated": 0.016,
-   "decides_title": 0.092,
-   "decides_top_four": 0.087,
+   "decides": 0.193,
+   "decides_relegated": 0.018,
+   "decides_title": 0.086,
+   "decides_top_four": 0.093,
    "home": {
     "club": "Manchester City FC",
     "relegated": {
@@ -905,16 +701,16 @@
      "win": 0.0
     },
     "title": {
-     "draw": 0.189,
-     "loss": 0.16,
-     "now": 0.23,
-     "win": 0.252
+     "draw": 0.16,
+     "loss": 0.133,
+     "now": 0.195,
+     "win": 0.219
     },
     "top_four": {
-     "draw": 0.874,
-     "loss": 0.845,
-     "now": 0.897,
-     "win": 0.922
+     "draw": 0.861,
+     "loss": 0.827,
+     "now": 0.885,
+     "win": 0.91
     }
    },
    "kickoff_utc": "2027-01-03T16:30:00+00:00",
@@ -923,12 +719,12 @@
   },
   {
    "away": {
-    "club": "Sunderland AFC",
+    "club": "Coventry City FC",
     "relegated": {
-     "draw": 0.158,
-     "loss": 0.201,
-     "now": 0.163,
-     "win": 0.092
+     "draw": 0.773,
+     "loss": 0.815,
+     "now": 0.755,
+     "win": 0.679
     },
     "title": {
      "draw": 0.0,
@@ -937,23 +733,23 @@
      "win": 0.0
     },
     "top_four": {
-     "draw": 0.001,
+     "draw": 0.0,
      "loss": 0.0,
-     "now": 0.001,
-     "win": 0.001
+     "now": 0.0,
+     "win": 0.0
     }
    },
-   "decides": 0.185,
-   "decides_relegated": 0.183,
+   "decides": 0.189,
+   "decides_relegated": 0.189,
    "decides_title": 0.0,
-   "decides_top_four": 0.002,
+   "decides_top_four": 0.0,
    "home": {
-    "club": "Manchester United FC",
+    "club": "Ipswich Town FC",
     "relegated": {
-     "draw": 0.179,
-     "loss": 0.223,
-     "now": 0.166,
-     "win": 0.12
+     "draw": 0.902,
+     "loss": 0.931,
+     "now": 0.886,
+     "win": 0.847
     },
     "title": {
      "draw": 0.0,
@@ -962,21 +758,21 @@
      "win": 0.0
     },
     "top_four": {
-     "draw": 0.001,
+     "draw": 0.0,
      "loss": 0.0,
-     "now": 0.001,
-     "win": 0.002
+     "now": 0.0,
+     "win": 0.0
     }
    },
-   "kickoff_utc": "2026-12-30T19:30:00+00:00",
-   "rank": 19,
+   "kickoff_utc": "2027-01-06T19:30:00+00:00",
+   "rank": 13,
    "standard_error": 0.0039
   },
   {
    "away": {
     "club": "AFC Bournemouth",
     "relegated": {
-     "draw": 0.009,
+     "draw": 0.01,
      "loss": 0.016,
      "now": 0.011,
      "win": 0.004
@@ -985,26 +781,26 @@
      "draw": 0.0,
      "loss": 0.0,
      "now": 0.0,
-     "win": 0.001
+     "win": 0.0
     },
     "top_four": {
-     "draw": 0.021,
-     "loss": 0.015,
-     "now": 0.027,
-     "win": 0.04
+     "draw": 0.022,
+     "loss": 0.016,
+     "now": 0.029,
+     "win": 0.041
     }
    },
-   "decides": 0.178,
-   "decides_relegated": 0.157,
+   "decides": 0.189,
+   "decides_relegated": 0.167,
    "decides_title": 0.0,
    "decides_top_four": 0.025,
    "home": {
     "club": "Crystal Palace FC",
     "relegated": {
-     "draw": 0.425,
-     "loss": 0.48,
-     "now": 0.411,
-     "win": 0.329
+     "draw": 0.437,
+     "loss": 0.496,
+     "now": 0.429,
+     "win": 0.335
     },
     "title": {
      "draw": 0.0,
@@ -1020,14 +816,116 @@
     }
    },
    "kickoff_utc": "2026-12-30T19:30:00+00:00",
-   "rank": 19,
-   "standard_error": 0.0038
+   "rank": 13,
+   "standard_error": 0.0039
+  },
+  {
+   "away": {
+    "club": "Sunderland AFC",
+    "relegated": {
+     "draw": 0.155,
+     "loss": 0.201,
+     "now": 0.166,
+     "win": 0.095
+    },
+    "title": {
+     "draw": 0.0,
+     "loss": 0.0,
+     "now": 0.0,
+     "win": 0.0
+    },
+    "top_four": {
+     "draw": 0.001,
+     "loss": 0.001,
+     "now": 0.001,
+     "win": 0.001
+    }
+   },
+   "decides": 0.187,
+   "decides_relegated": 0.185,
+   "decides_title": 0.0,
+   "decides_top_four": 0.002,
+   "home": {
+    "club": "Manchester United FC",
+    "relegated": {
+     "draw": 0.178,
+     "loss": 0.224,
+     "now": 0.162,
+     "win": 0.116
+    },
+    "title": {
+     "draw": 0.0,
+     "loss": 0.0,
+     "now": 0.0,
+     "win": 0.0
+    },
+    "top_four": {
+     "draw": 0.0,
+     "loss": 0.0,
+     "now": 0.001,
+     "win": 0.001
+    }
+   },
+   "kickoff_utc": "2026-12-30T19:30:00+00:00",
+   "rank": 13,
+   "standard_error": 0.0039
+  },
+  {
+   "away": {
+    "club": "Everton FC",
+    "relegated": {
+     "draw": 0.105,
+     "loss": 0.135,
+     "now": 0.115,
+     "win": 0.062
+    },
+    "title": {
+     "draw": 0.0,
+     "loss": 0.0,
+     "now": 0.0,
+     "win": 0.0
+    },
+    "top_four": {
+     "draw": 0.0,
+     "loss": 0.0,
+     "now": 0.0,
+     "win": 0.001
+    }
+   },
+   "decides": 0.186,
+   "decides_relegated": 0.073,
+   "decides_title": 0.005,
+   "decides_top_four": 0.116,
+   "home": {
+    "club": "Leeds United FC",
+    "relegated": {
+     "draw": 0.0,
+     "loss": 0.0,
+     "now": 0.0,
+     "win": 0.0
+    },
+    "title": {
+     "draw": 0.003,
+     "loss": 0.002,
+     "now": 0.006,
+     "win": 0.007
+    },
+    "top_four": {
+     "draw": 0.204,
+     "loss": 0.168,
+     "now": 0.237,
+     "win": 0.283
+    }
+   },
+   "kickoff_utc": "2027-01-01T20:00:00+00:00",
+   "rank": 18,
+   "standard_error": 0.0039
   },
   {
    "away": {
     "club": "Tottenham Hotspur FC",
     "relegated": {
-     "draw": 0.018,
+     "draw": 0.019,
      "loss": 0.032,
      "now": 0.021,
      "win": 0.009
@@ -1042,20 +940,20 @@
      "draw": 0.009,
      "loss": 0.006,
      "now": 0.011,
-     "win": 0.017
+     "win": 0.016
     }
    },
-   "decides": 0.176,
-   "decides_relegated": 0.167,
+   "decides": 0.179,
+   "decides_relegated": 0.17,
    "decides_title": 0.0,
-   "decides_top_four": 0.011,
+   "decides_top_four": 0.01,
    "home": {
     "club": "Fulham FC",
     "relegated": {
-     "draw": 0.407,
-     "loss": 0.461,
-     "now": 0.393,
-     "win": 0.306
+     "draw": 0.392,
+     "loss": 0.452,
+     "now": 0.375,
+     "win": 0.294
     },
     "title": {
      "draw": 0.0,
@@ -1071,42 +969,42 @@
     }
    },
    "kickoff_utc": "2027-01-06T19:30:00+00:00",
-   "rank": 19,
+   "rank": 18,
    "standard_error": 0.0038
   },
   {
    "away": {
-    "club": "Hull City AFC",
+    "club": "Aston Villa FC",
     "relegated": {
-     "draw": 0.0,
+     "draw": 0.001,
      "loss": 0.001,
      "now": 0.001,
      "win": 0.0
     },
     "title": {
-     "draw": 0.001,
-     "loss": 0.001,
-     "now": 0.002,
-     "win": 0.003
+     "draw": 0.005,
+     "loss": 0.003,
+     "now": 0.007,
+     "win": 0.009
     },
     "top_four": {
-     "draw": 0.102,
-     "loss": 0.082,
-     "now": 0.121,
-     "win": 0.155
+     "draw": 0.192,
+     "loss": 0.162,
+     "now": 0.218,
+     "win": 0.269
     }
    },
-   "decides": 0.165,
-   "decides_relegated": 0.097,
-   "decides_title": 0.002,
-   "decides_top_four": 0.073,
+   "decides": 0.179,
+   "decides_relegated": 0.074,
+   "decides_title": 0.006,
+   "decides_top_four": 0.107,
    "home": {
-    "club": "Sunderland AFC",
+    "club": "Everton FC",
     "relegated": {
-     "draw": 0.16,
-     "loss": 0.199,
-     "now": 0.163,
-     "win": 0.102
+     "draw": 0.112,
+     "loss": 0.14,
+     "now": 0.115,
+     "win": 0.066
     },
     "title": {
      "draw": 0.0,
@@ -1115,15 +1013,66 @@
      "win": 0.0
     },
     "top_four": {
-     "draw": 0.001,
+     "draw": 0.0,
      "loss": 0.0,
-     "now": 0.001,
+     "now": 0.0,
      "win": 0.001
     }
    },
-   "kickoff_utc": "2027-01-02T15:00:00+00:00",
-   "rank": 22,
-   "standard_error": 0.0037
+   "kickoff_utc": "2027-01-05T19:30:00+00:00",
+   "rank": 18,
+   "standard_error": 0.0038
+  },
+  {
+   "away": {
+    "club": "Newcastle United FC",
+    "relegated": {
+     "draw": 0.002,
+     "loss": 0.004,
+     "now": 0.003,
+     "win": 0.001
+    },
+    "title": {
+     "draw": 0.001,
+     "loss": 0.001,
+     "now": 0.001,
+     "win": 0.002
+    },
+    "top_four": {
+     "draw": 0.082,
+     "loss": 0.064,
+     "now": 0.096,
+     "win": 0.127
+    }
+   },
+   "decides": 0.155,
+   "decides_relegated": 0.095,
+   "decides_title": 0.002,
+   "decides_top_four": 0.064,
+   "home": {
+    "club": "Manchester United FC",
+    "relegated": {
+     "draw": 0.17,
+     "loss": 0.207,
+     "now": 0.162,
+     "win": 0.114
+    },
+    "title": {
+     "draw": 0.0,
+     "loss": 0.0,
+     "now": 0.0,
+     "win": 0.0
+    },
+    "top_four": {
+     "draw": 0.0,
+     "loss": 0.0,
+     "now": 0.001,
+     "win": 0.002
+    }
+   },
+   "kickoff_utc": "2027-01-07T20:00:00+00:00",
+   "rank": 21,
+   "standard_error": 0.0036
   },
   {
    "away": {
@@ -1132,7 +1081,7 @@
      "draw": 0.001,
      "loss": 0.003,
      "now": 0.002,
-     "win": 0.0
+     "win": 0.001
     },
     "title": {
      "draw": 0.001,
@@ -1141,23 +1090,23 @@
      "win": 0.003
     },
     "top_four": {
-     "draw": 0.101,
-     "loss": 0.08,
+     "draw": 0.104,
+     "loss": 0.082,
      "now": 0.132,
-     "win": 0.152
+     "win": 0.151
     }
    },
-   "decides": 0.156,
-   "decides_relegated": 0.088,
+   "decides": 0.152,
+   "decides_relegated": 0.087,
    "decides_title": 0.002,
-   "decides_top_four": 0.072,
+   "decides_top_four": 0.069,
    "home": {
     "club": "Ipswich Town FC",
     "relegated": {
-     "draw": 0.879,
-     "loss": 0.904,
-     "now": 0.879,
-     "win": 0.817
+     "draw": 0.884,
+     "loss": 0.909,
+     "now": 0.886,
+     "win": 0.823
     },
     "title": {
      "draw": 0.0,
@@ -1173,192 +1122,39 @@
     }
    },
    "kickoff_utc": "2026-12-30T20:15:00+00:00",
-   "rank": 22,
+   "rank": 21,
    "standard_error": 0.0036
-  },
-  {
-   "away": {
-    "club": "Newcastle United FC",
-    "relegated": {
-     "draw": 0.002,
-     "loss": 0.003,
-     "now": 0.002,
-     "win": 0.0
-    },
-    "title": {
-     "draw": 0.001,
-     "loss": 0.001,
-     "now": 0.002,
-     "win": 0.003
-    },
-    "top_four": {
-     "draw": 0.082,
-     "loss": 0.062,
-     "now": 0.094,
-     "win": 0.123
-    }
-   },
-   "decides": 0.153,
-   "decides_relegated": 0.095,
-   "decides_title": 0.002,
-   "decides_top_four": 0.062,
-   "home": {
-    "club": "Manchester United FC",
-    "relegated": {
-     "draw": 0.174,
-     "loss": 0.21,
-     "now": 0.166,
-     "win": 0.116
-    },
-    "title": {
-     "draw": 0.0,
-     "loss": 0.0,
-     "now": 0.0,
-     "win": 0.0
-    },
-    "top_four": {
-     "draw": 0.001,
-     "loss": 0.0,
-     "now": 0.001,
-     "win": 0.002
-    }
-   },
-   "kickoff_utc": "2027-01-07T20:00:00+00:00",
-   "rank": 22,
-   "standard_error": 0.0036
-  },
-  {
-   "away": {
-    "club": "Leeds United FC",
-    "relegated": {
-     "draw": 0.001,
-     "loss": 0.001,
-     "now": 0.001,
-     "win": 0.0
-    },
-    "title": {
-     "draw": 0.001,
-     "loss": 0.001,
-     "now": 0.002,
-     "win": 0.003
-    },
-    "top_four": {
-     "draw": 0.089,
-     "loss": 0.065,
-     "now": 0.097,
-     "win": 0.145
-    }
-   },
-   "decides": 0.147,
-   "decides_relegated": 0.001,
-   "decides_title": 0.004,
-   "decides_top_four": 0.143,
-   "home": {
-    "club": "Hull City AFC",
-    "relegated": {
-     "draw": 0.001,
-     "loss": 0.001,
-     "now": 0.001,
-     "win": 0.0
-    },
-    "title": {
-     "draw": 0.001,
-     "loss": 0.001,
-     "now": 0.002,
-     "win": 0.003
-    },
-    "top_four": {
-     "draw": 0.101,
-     "loss": 0.077,
-     "now": 0.121,
-     "win": 0.157
-    }
-   },
-   "kickoff_utc": "2026-12-29T19:30:00+00:00",
-   "rank": 25,
-   "standard_error": 0.0035
-  },
-  {
-   "away": {
-    "club": "Everton FC",
-    "relegated": {
-     "draw": 0.122,
-     "loss": 0.154,
-     "now": 0.131,
-     "win": 0.075
-    },
-    "title": {
-     "draw": 0.0,
-     "loss": 0.0,
-     "now": 0.0,
-     "win": 0.0
-    },
-    "top_four": {
-     "draw": 0.001,
-     "loss": 0.001,
-     "now": 0.001,
-     "win": 0.003
-    }
-   },
-   "decides": 0.144,
-   "decides_relegated": 0.081,
-   "decides_title": 0.002,
-   "decides_top_four": 0.068,
-   "home": {
-    "club": "Leeds United FC",
-    "relegated": {
-     "draw": 0.001,
-     "loss": 0.001,
-     "now": 0.001,
-     "win": 0.0
-    },
-    "title": {
-     "draw": 0.001,
-     "loss": 0.0,
-     "now": 0.002,
-     "win": 0.002
-    },
-    "top_four": {
-     "draw": 0.077,
-     "loss": 0.058,
-     "now": 0.097,
-     "win": 0.124
-    }
-   },
-   "kickoff_utc": "2027-01-01T20:00:00+00:00",
-   "rank": 25,
-   "standard_error": 0.0035
   },
   {
    "away": {
     "club": "Aston Villa FC",
     "relegated": {
-     "draw": 0.0,
-     "loss": 0.0,
-     "now": 0.0,
+     "draw": 0.001,
+     "loss": 0.001,
+     "now": 0.001,
      "win": 0.0
     },
     "title": {
      "draw": 0.005,
-     "loss": 0.003,
-     "now": 0.006,
+     "loss": 0.004,
+     "now": 0.007,
      "win": 0.009
     },
     "top_four": {
-     "draw": 0.201,
-     "loss": 0.169,
-     "now": 0.221,
-     "win": 0.279
+     "draw": 0.198,
+     "loss": 0.162,
+     "now": 0.218,
+     "win": 0.275
     }
    },
-   "decides": 0.142,
+   "decides": 0.144,
    "decides_relegated": 0.01,
-   "decides_title": 0.006,
-   "decides_top_four": 0.127,
+   "decides_title": 0.005,
+   "decides_top_four": 0.131,
    "home": {
     "club": "AFC Bournemouth",
     "relegated": {
-     "draw": 0.011,
+     "draw": 0.01,
      "loss": 0.015,
      "now": 0.011,
      "win": 0.005
@@ -1370,42 +1166,42 @@
      "win": 0.0
     },
     "top_four": {
-     "draw": 0.022,
+     "draw": 0.023,
      "loss": 0.015,
-     "now": 0.027,
-     "win": 0.04
+     "now": 0.029,
+     "win": 0.041
     }
    },
    "kickoff_utc": "2027-01-02T17:30:00+00:00",
-   "rank": 25,
+   "rank": 21,
    "standard_error": 0.0035
   },
   {
    "away": {
     "club": "Newcastle United FC",
     "relegated": {
-     "draw": 0.001,
-     "loss": 0.003,
-     "now": 0.002,
-     "win": 0.0
+     "draw": 0.002,
+     "loss": 0.004,
+     "now": 0.003,
+     "win": 0.001
     },
     "title": {
      "draw": 0.001,
-     "loss": 0.0,
-     "now": 0.002,
-     "win": 0.003
+     "loss": 0.001,
+     "now": 0.001,
+     "win": 0.002
     },
     "top_four": {
-     "draw": 0.087,
-     "loss": 0.065,
-     "now": 0.094,
-     "win": 0.13
+     "draw": 0.086,
+     "loss": 0.067,
+     "now": 0.096,
+     "win": 0.132
     }
    },
-   "decides": 0.136,
+   "decides": 0.142,
    "decides_relegated": 0.004,
-   "decides_title": 0.005,
-   "decides_top_four": 0.127,
+   "decides_title": 0.004,
+   "decides_top_four": 0.134,
    "home": {
     "club": "Chelsea FC",
     "relegated": {
@@ -1422,47 +1218,149 @@
     },
     "top_four": {
      "draw": 0.11,
-     "loss": 0.086,
+     "loss": 0.085,
      "now": 0.132,
-     "win": 0.163
+     "win": 0.167
     }
    },
    "kickoff_utc": "2027-01-03T14:00:00+00:00",
-   "rank": 25,
-   "standard_error": 0.0034
+   "rank": 21,
+   "standard_error": 0.0035
   },
   {
    "away": {
     "club": "Hull City AFC",
     "relegated": {
-     "draw": 0.0,
-     "loss": 0.001,
-     "now": 0.001,
-     "win": 0.0
+     "draw": 0.004,
+     "loss": 0.007,
+     "now": 0.004,
+     "win": 0.001
     },
     "title": {
-     "draw": 0.002,
-     "loss": 0.001,
-     "now": 0.002,
-     "win": 0.003
+     "draw": 0.0,
+     "loss": 0.0,
+     "now": 0.0,
+     "win": 0.0
     },
     "top_four": {
-     "draw": 0.105,
-     "loss": 0.085,
-     "now": 0.121,
-     "win": 0.157
+     "draw": 0.022,
+     "loss": 0.016,
+     "now": 0.028,
+     "win": 0.041
     }
    },
-   "decides": 0.123,
-   "decides_relegated": 0.049,
-   "decides_title": 0.002,
-   "decides_top_four": 0.075,
+   "decides": 0.127,
+   "decides_relegated": 0.105,
+   "decides_title": 0.0,
+   "decides_top_four": 0.025,
+   "home": {
+    "club": "Sunderland AFC",
+    "relegated": {
+     "draw": 0.167,
+     "loss": 0.208,
+     "now": 0.166,
+     "win": 0.107
+    },
+    "title": {
+     "draw": 0.0,
+     "loss": 0.0,
+     "now": 0.0,
+     "win": 0.0
+    },
+    "top_four": {
+     "draw": 0.001,
+     "loss": 0.001,
+     "now": 0.001,
+     "win": 0.001
+    }
+   },
+   "kickoff_utc": "2027-01-02T15:00:00+00:00",
+   "rank": 25,
+   "standard_error": 0.0033
+  },
+  {
+   "away": {
+    "club": "Nottingham Forest FC",
+    "relegated": {
+     "draw": 0.066,
+     "loss": 0.085,
+     "now": 0.07,
+     "win": 0.039
+    },
+    "title": {
+     "draw": 0.0,
+     "loss": 0.0,
+     "now": 0.0,
+     "win": 0.0
+    },
+    "top_four": {
+     "draw": 0.003,
+     "loss": 0.002,
+     "now": 0.004,
+     "win": 0.006
+    }
+   },
+   "decides": 0.11,
+   "decides_relegated": 0.048,
+   "decides_title": 0.001,
+   "decides_top_four": 0.064,
+   "home": {
+    "club": "Newcastle United FC",
+    "relegated": {
+     "draw": 0.003,
+     "loss": 0.004,
+     "now": 0.003,
+     "win": 0.001
+    },
+    "title": {
+     "draw": 0.001,
+     "loss": 0.001,
+     "now": 0.001,
+     "win": 0.002
+    },
+    "top_four": {
+     "draw": 0.075,
+     "loss": 0.059,
+     "now": 0.096,
+     "win": 0.119
+    }
+   },
+   "kickoff_utc": "2026-12-30T19:30:00+00:00",
+   "rank": 26,
+   "standard_error": 0.0031
+  },
+  {
+   "away": {
+    "club": "Hull City AFC",
+    "relegated": {
+     "draw": 0.005,
+     "loss": 0.007,
+     "now": 0.004,
+     "win": 0.002
+    },
+    "title": {
+     "draw": 0.0,
+     "loss": 0.0,
+     "now": 0.0,
+     "win": 0.0
+    },
+    "top_four": {
+     "draw": 0.022,
+     "loss": 0.015,
+     "now": 0.028,
+     "win": 0.04
+    }
+   },
+   "decides": 0.084,
+   "decides_relegated": 0.057,
+   "decides_title": 0.0,
+   "decides_top_four": 0.028,
    "home": {
     "club": "Nottingham Forest FC",
     "relegated": {
-     "draw": 0.071,
-     "loss": 0.091,
-     "now": 0.072,
+     "draw": 0.073,
+     "loss": 0.095,
+     "now": 0.07,
      "win": 0.042
     },
     "title": {
@@ -1473,65 +1371,14 @@
     },
     "top_four": {
      "draw": 0.002,
-     "loss": 0.001,
-     "now": 0.003,
-     "win": 0.004
+     "loss": 0.002,
+     "now": 0.004,
+     "win": 0.006
     }
    },
    "kickoff_utc": "2027-01-05T19:30:00+00:00",
-   "rank": 29,
-   "standard_error": 0.0033
-  },
-  {
-   "away": {
-    "club": "Nottingham Forest FC",
-    "relegated": {
-     "draw": 0.065,
-     "loss": 0.089,
-     "now": 0.072,
-     "win": 0.039
-    },
-    "title": {
-     "draw": 0.0,
-     "loss": 0.0,
-     "now": 0.0,
-     "win": 0.0
-    },
-    "top_four": {
-     "draw": 0.002,
-     "loss": 0.001,
-     "now": 0.003,
-     "win": 0.005
-    }
-   },
-   "decides": 0.111,
-   "decides_relegated": 0.052,
-   "decides_title": 0.002,
-   "decides_top_four": 0.06,
-   "home": {
-    "club": "Newcastle United FC",
-    "relegated": {
-     "draw": 0.002,
-     "loss": 0.003,
-     "now": 0.002,
-     "win": 0.0
-    },
-    "title": {
-     "draw": 0.001,
-     "loss": 0.001,
-     "now": 0.002,
-     "win": 0.002
-    },
-    "top_four": {
-     "draw": 0.076,
-     "loss": 0.059,
-     "now": 0.094,
-     "win": 0.116
-    }
-   },
-   "kickoff_utc": "2026-12-30T19:30:00+00:00",
-   "rank": 29,
-   "standard_error": 0.0031
+   "rank": 27,
+   "standard_error": 0.0028
   }
  ],
  "model": "dixon_coles@baseline_v1",
