@@ -22,6 +22,7 @@ Dixon-Coles v1, latest forecast for each match.
 | 02 Jan 2027 15:00 | Liverpool FC v Coventry City FC | 77% | 15% | 8% |
 | 02 Jan 2027 15:00 | Nottingham Forest FC v Fulham FC | 44% | 30% | 26% |
 | 02 Jan 2027 15:00 | Sunderland AFC v Hull City AFC | 33% | 32% | 35% |
+| 02 Jan 2027 17:30 | AFC Bournemouth v Aston Villa FC | 37% | 27% | 36% |
 
 ## Scores so far
 
