@@ -8,7 +8,6 @@ Dixon-Coles v1, latest forecast for each match.
 
 | Kickoff (UTC) | Match | Home | Draw | Away |
 | --- | --- | --- | --- | --- |
-| 01 Jan 2027 20:00 | Leeds United FC v Everton FC | 48% | 30% | 22% |
 | 02 Jan 2027 12:30 | Brighton & Hove Albion FC v Manchester United FC | 54% | 25% | 22% |
 | 02 Jan 2027 15:00 | Arsenal FC v Ipswich Town FC | 85% | 11% | 4% |
 | 02 Jan 2027 15:00 | Brentford FC v Crystal Palace FC | 58% | 23% | 19% |
@@ -80,7 +79,7 @@ Every match has three windows: 72 to 24 hours, 24 to 3 hours, and the last 3 hou
 | --- | --- | --- | --- | --- |
 | T-72h | 21 | 0 | 0 | 0 |
 | T-24h | 21 | 0 | 0 | 0 |
-| T-3h | 20 | 0 | 0 | 0 |
+| T-3h | 21 | 0 | 0 | 0 |
 
 ## Season chances
 
