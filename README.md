@@ -15,7 +15,7 @@ Dixon-Coles v1, latest forecast for each match.
 | 02 Jan 2027 15:00 | Liverpool FC v Coventry City FC | 79% | 14% | 8% |
 | 02 Jan 2027 15:00 | Nottingham Forest FC v Fulham FC | 44% | 30% | 27% |
 | 02 Jan 2027 15:00 | Sunderland AFC v Hull City AFC | 32% | 32% | 36% |
-| 02 Jan 2027 17:30 | AFC Bournemouth v Aston Villa FC | 37% | 27% | 36% |
+| 02 Jan 2027 17:30 | AFC Bournemouth v Aston Villa FC | 39% | 27% | 35% |
 | 03 Jan 2027 14:00 | Chelsea FC v Newcastle United FC | 44% | 25% | 31% |
 | 03 Jan 2027 16:30 | Manchester City FC v Tottenham Hotspur FC | 64% | 22% | 14% |
 
@@ -78,7 +78,7 @@ Every match has three windows: 72 to 24 hours, 24 to 3 hours, and the last 3 hou
 
 | Window | Forecast | Some models abstained | All abstained | Missed |
 | --- | --- | --- | --- | --- |
-| T-72h | 20 | 0 | 0 | 0 |
+| T-72h | 21 | 0 | 0 | 0 |
 | T-24h | 21 | 0 | 0 | 0 |
 | T-3h | 20 | 0 | 0 | 0 |
 
