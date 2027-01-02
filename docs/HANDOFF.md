@@ -14,7 +14,7 @@ owner allows ranked combos that inform their own decisions.
 - The owner chose to remove the odds comparison line from the README. The front page's copy of it went too.
 - **Next:** the portfolio serves its own copy of `site/`, so it needs the same edits in the Website repository.
 
-## Milestone 5, part 2: news agent (merged 2026-12-27, not started)
+## Milestone 5, part 2: news agent (first entries 2027-01-02)
 
 An AI agent may move Dixon-Coles v1's home, draw and away chances by at most 5 points, with sources. It is
 scored live against the unchanged forecast: [news_agent.md](news_agent.md).
@@ -22,9 +22,10 @@ scored live against the unchanged forecast: [news_agent.md](news_agent.md).
 - The agent only proposes, on the `news-agent` branch. The public job checks the rules and writes
   `news_agent.jsonl` on the `ledger` branch. Model forecasts and the code fingerprint are unchanged.
 - The scoring rule was fixed before any entry: first shown at 100 matches, a claim at 20 to 1.
-- One practice entry (Hull v Leeds) passed the rules. It was not submitted.
-- **Next:** an unpublished practice run on the 29 December matches. Then the owner decides about a daily run. It uses their Claude plan and publishes
-  what the AI writes. Expect "too early to say" this season.
+- Two unpublished practice runs (29 and 30 December), then 7 published entries for 2 January 2027. The
+  public job recorded all 7, and `public_ledger.py verify` passes.
+- **Next:** the owner decides whether it runs daily. Until then every published run needs their approval.
+  It uses their Claude plan. Expect "too early to say" this season.
 
 ## Milestone 5, part 1: MCP server (merged 2026-12-27)
 
