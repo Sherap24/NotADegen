@@ -3,7 +3,8 @@
 An AI agent reads team news before each Premier League match and may slightly change the Dixon-Coles v1
 forecast. Both versions are then scored on the same matches. The question is whether the news helped.
 
-**Status: built, not started.** The owner turns on the daily run. Until then nothing is recorded.
+**Status: started on 2 January 2027** with 7 entries, all published before kickoff. The owner approves each
+run or turns on a daily one. Matches without an entry count as skipped.
 
 ## Who does what
 
