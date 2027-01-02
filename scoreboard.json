@@ -658,9 +658,9 @@
  "news_agent": {
   "claim_ratio": 20.0,
   "coverage": {
-   "changed": 0,
-   "entered": 0,
-   "possible": 0
+   "changed": 1,
+   "entered": 1,
+   "possible": 1
   },
   "declared": "2026-12-27",
   "matches": 0,

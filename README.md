@@ -8,7 +8,6 @@ Dixon-Coles v1, latest forecast for each match.
 
 | Kickoff (UTC) | Match | Home | Draw | Away |
 | --- | --- | --- | --- | --- |
-| 02 Jan 2027 12:30 | Brighton & Hove Albion FC v Manchester United FC | 54% | 25% | 22% |
 | 02 Jan 2027 15:00 | Arsenal FC v Ipswich Town FC | 85% | 12% | 4% |
 | 02 Jan 2027 15:00 | Brentford FC v Crystal Palace FC | 58% | 24% | 19% |
 | 02 Jan 2027 15:00 | Liverpool FC v Coventry City FC | 79% | 14% | 8% |
@@ -73,7 +72,7 @@ These intervals stay valid however often you look. The questions and settings we
 
 ## News agent trial
 
-An AI agent reads team news and may move Dixon-Coles v1's home, draw and away chances by at most 5 points each, with sources. It is scored against the unchanged forecast on the same matches. So far it entered 0 of 0 possible matches that have kicked off and changed 0 of them. The verdict is shown from 100 finished matches.
+An AI agent reads team news and may move Dixon-Coles v1's home, draw and away chances by at most 5 points each, with sources. It is scored against the unchanged forecast on the same matches. So far it entered 1 of 1 possible matches that have kicked off and changed 1 of them. The verdict is shown from 100 finished matches.
 
 Every entry and its sources are in `news_agent.jsonl`. The texts there are the AI's. Method: `docs/news_agent.md` on the main branch.
 
@@ -85,7 +84,7 @@ Every match has three windows: 72 to 24 hours, 24 to 3 hours, and the last 3 hou
 | --- | --- | --- | --- | --- |
 | T-72h | 21 | 0 | 0 | 0 |
 | T-24h | 27 | 0 | 0 | 0 |
-| T-3h | 21 | 0 | 0 | 0 |
+| T-3h | 22 | 0 | 0 | 0 |
 
 ## Season chances
 
