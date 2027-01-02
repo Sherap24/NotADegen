@@ -9,8 +9,8 @@ Dixon-Coles v1, latest forecast for each match.
 | Kickoff (UTC) | Match | Home | Draw | Away |
 | --- | --- | --- | --- | --- |
 | 02 Jan 2027 12:30 | Brighton & Hove Albion FC v Manchester United FC | 54% | 25% | 22% |
-| 02 Jan 2027 15:00 | Arsenal FC v Ipswich Town FC | 85% | 11% | 4% |
-| 02 Jan 2027 15:00 | Brentford FC v Crystal Palace FC | 58% | 23% | 19% |
+| 02 Jan 2027 15:00 | Arsenal FC v Ipswich Town FC | 85% | 12% | 4% |
+| 02 Jan 2027 15:00 | Brentford FC v Crystal Palace FC | 58% | 24% | 19% |
 | 02 Jan 2027 15:00 | Liverpool FC v Coventry City FC | 79% | 14% | 8% |
 | 02 Jan 2027 15:00 | Nottingham Forest FC v Fulham FC | 44% | 30% | 27% |
 | 02 Jan 2027 15:00 | Sunderland AFC v Hull City AFC | 32% | 32% | 36% |
@@ -84,7 +84,7 @@ Every match has three windows: 72 to 24 hours, 24 to 3 hours, and the last 3 hou
 | Window | Forecast | Some models abstained | All abstained | Missed |
 | --- | --- | --- | --- | --- |
 | T-72h | 21 | 0 | 0 | 0 |
-| T-24h | 22 | 0 | 0 | 0 |
+| T-24h | 27 | 0 | 0 | 0 |
 | T-3h | 21 | 0 | 0 | 0 |
 
 ## Season chances
