@@ -1,218 +1,195 @@
 {
- "checked_at_utc": "2027-01-01T08:21:57+00:00",
- "gameweek": 19,
- "deadline_utc": "2027-01-01T18:30:00+00:00",
+ "checked_at_utc": "2027-01-02T08:22:23+00:00",
+ "gameweek": 20,
+ "deadline_utc": "2027-01-05T18:00:00+00:00",
  "buy": [
-  {
-   "name": "Martin Ødegaard",
-   "club": "Arsenal FC",
-   "why": "Predicted to start at home to Ipswich, and said to avoid the rotation that hits team-mates in busy spells.",
-   "sources": [
-    7,
-    1
-   ],
-   "position": "MID",
-   "price": 6.8,
-   "risk": "Arsenal play again on Tuesday."
-  },
-  {
-   "name": "Dominic Calvert-Lewin",
-   "club": "Leeds United FC",
-   "why": "Scored a penalty in the 5-0 win at Hull and takes Leeds' penalties. Home to Everton tonight.",
-   "sources": [
-    11,
-    4,
-    10
-   ],
-   "position": "FWD",
-   "price": 6.6,
-   "risk": "Taken off after 67 minutes at Hull."
-  },
   {
    "name": "Florian Wirtz",
    "club": "Liverpool FC",
-   "why": "A goal and two assists at Villa, with his price up since. Expected in the number 10 role against Coventry.",
+   "why": "16 points at Aston Villa and his price has risen. Liverpool's run is mostly kind; Coventry today, then Sunderland on Tuesday.",
    "sources": [
-    9,
-    3,
-    1
+    1,
+    5,
+    18
    ],
    "position": "MID",
-   "price": 8.1,
-   "risk": "He missed time with illness before Villa."
+   "price": null,
+   "risk": "Reports say his price rose again overnight."
+  },
+  {
+   "name": "Harvey Barnes",
+   "club": "Newcastle United FC",
+   "why": "Ten league goals and top of the FPL midfield points. Still to play at Chelsea on Sunday, then at Manchester United.",
+   "sources": [
+    3,
+    4,
+    13
+   ],
+   "position": "MID",
+   "price": 6.8,
+   "risk": "Newcastle's next two are away to strong attacks."
+  },
+  {
+   "name": "Morgan Rogers",
+   "club": "Chelsea FC",
+   "why": "16 points at Ipswich, and Chelsea's fixtures are rated favourable for weeks. Newcastle still to come on Sunday.",
+   "sources": [
+    5,
+    1,
+    3
+   ],
+   "position": "MID",
+   "price": 8.2,
+   "risk": "Palace away next may be harder than the longer run."
+  },
+  {
+   "name": "Johan Manzambi",
+   "club": "Aston Villa FC",
+   "why": "Nine assists, and Villa's next five league opponents from this gameweek are all 14th or lower.",
+   "sources": [
+    1,
+    4
+   ],
+   "position": "MID",
+   "price": 6.4,
+   "risk": "Bournemouth away is still to play today."
   },
   {
    "name": "João Pedro",
    "club": "Chelsea FC",
-   "why": "Came off the bench to head a goal at Ipswich, and his manager played down the knee. Newcastle at home next.",
+   "why": "Predicted to lead the line against Newcastle on Sunday, with nine league goals and a kind run ahead.",
    "sources": [
-    15,
-    1
+    13,
+    1,
+    3
    ],
    "position": "FWD",
-   "price": 7.8,
-   "risk": "He went off with a knee injury two matches ago."
+   "price": null,
+   "risk": "Marked as a rotation risk, after a recent knee problem."
   },
   {
-   "name": "Kai Havertz",
-   "club": "Arsenal FC",
-   "why": "Assisted the winner at Fulham and is predicted to lead the line against Ipswich.",
+   "name": "Dominic Calvert-Lewin",
+   "club": "Leeds United FC",
+   "why": "A goal and an assist in Friday's 3-1 win over Everton, his 12th league goal by Sky's count.",
    "sources": [
+    9,
+    7,
     8,
-    7
+    4
    ],
    "position": "FWD",
-   "price": 7.6,
-   "risk": "Arsenal play again on Tuesday."
+   "price": 6.6,
+   "risk": "Manchester City are next."
+  },
+  {
+   "name": "Martin Ødegaard",
+   "club": "Arsenal FC",
+   "why": "Said to be less hit by Arsenal's rotation than team-mates. Ipswich today, then Brentford on Tuesday.",
+   "sources": [
+    1
+   ],
+   "position": "MID",
+   "price": 6.8,
+   "risk": "Arsenal play twice in four days."
   },
   {
    "name": "Pascal Groß",
    "club": "Brighton & Hove Albion FC",
-   "why": "Assisted the equaliser at Spurs, takes Brighton's penalties and has a strong scoring record against Manchester United.",
+   "why": "Set up the equaliser at Spurs and almost certain to start against Manchester United today. Bournemouth next.",
    "sources": [
-    12,
-    4,
-    13
+    17
    ],
    "position": "MID",
    "price": 6.4,
-   "risk": "Manchester United are a harder match than most."
-  },
-  {
-   "name": "Charalampos Kostoulas",
-   "club": "Brighton & Hove Albion FC",
-   "why": "Scored at Spurs, giving four attacking returns in a run of four league starts. Home to Manchester United.",
-   "sources": [
-    12,
-    13
-   ],
-   "position": "FWD",
-   "price": 5.4,
-   "risk": "Was taken off after 82 minutes."
-  },
-  {
-   "name": "Igor Thiago",
-   "club": "Brentford FC",
-   "why": "Scored a penalty and set up a goal at Coventry. Predicted to start against Crystal Palace.",
-   "sources": [
-    17,
-    16
-   ],
-   "position": "FWD",
-   "price": 8.0,
-   "risk": "Nothing new on fitness beyond the predicted start."
-  },
-  {
-   "name": "Marcus Rashford",
-   "club": "Manchester United FC",
-   "why": "Scored one and set up another against Sunderland, and is predicted to lead the line at Brighton.",
-   "sources": [
-    14
-   ],
-   "position": "MID",
-   "price": 6.9,
-   "risk": "Brighton away is a harder match."
-  },
-  {
-   "name": "Nico Elvedi",
-   "club": "Leeds United FC",
-   "why": "Headed a goal at Hull and is established in the side. His price has just risen. Everton at home tonight.",
-   "sources": [
-    11,
-    3,
-    10
-   ],
-   "position": "DEF",
-   "price": 4.6,
-   "risk": "A Leeds team-mate, Muharemović, averages more defensive contributions."
+   "risk": "Today's match could change things."
   },
   {
    "name": "Maxim De Cuyper",
    "club": "Brighton & Hove Albion FC",
-   "why": "Seven assists this season and two chances created at Spurs. Home to Manchester United.",
+   "why": "Heavy attacking numbers for a defender and predicted to play on the wing today. Bournemouth next.",
    "sources": [
-    6,
-    12
+    4,
+    17
    ],
    "position": "DEF",
    "price": 5.9,
-   "risk": "No goal or assist at Spurs."
+   "risk": "A clean sheet is far from certain."
   },
   {
-   "name": "Trai Hume",
-   "club": "Sunderland AFC",
-   "why": "Very cheap, with four assists this season, and named in the likely team to face Hull.",
+   "name": "Jérémy Jacquet",
+   "club": "Liverpool FC",
+   "why": "Started Liverpool's last three, with Van Dijk out and a mostly kind run. Price just rose.",
    "sources": [
+    1,
     5,
-    18
+    16
    ],
    "position": "DEF",
-   "price": 4.2,
-   "risk": "Sunderland have a long injury list."
+   "price": 5.4,
+   "risk": "His returns so far have been modest."
+  },
+  {
+   "name": "Nico Elvedi",
+   "club": "Leeds United FC",
+   "why": "Played the long pass that started Leeds' opener against Everton. Cheap, and his price has just risen.",
+   "sources": [
+    8,
+    5,
+    4
+   ],
+   "position": "DEF",
+   "price": 4.6,
+   "risk": "Manchester City are next."
+  },
+  {
+   "name": "Bart Verbruggen",
+   "club": "Brighton & Hove Albion FC",
+   "why": "A writer's first-choice keeper for this gameweek. Manchester United today, then Bournemouth at home.",
+   "sources": [
+    4,
+    17
+   ],
+   "position": "GK",
+   "price": 5.0,
+   "risk": "Brighton's clean sheet chances are modest."
   }
  ],
  "captain": [
   {
    "name": "Erling Haaland",
    "club": "Manchester City FC",
-   "why": "Home to Spurs on Sunday and on penalties. Warning: Maresca says he needs a rest at some point, though one writer thinks it unlikely for this match.",
+   "why": "Away at Leeds on Wednesday. Warning: Maresca says he needs a rest soon, probably in the FA Cup after this; he was expected to start against Spurs.",
    "sources": [
     4,
-    21
+    11
    ]
   },
   {
-   "name": "Martin Ødegaard",
-   "club": "Arsenal FC",
-   "why": "Home to Ipswich and predicted to start. He is said to avoid Arsenal's usual rotation. We saw no new injury report.",
+   "name": "Bruno Fernandes",
+   "club": "Manchester United FC",
+   "why": "Home to Newcastle on Thursday, without the banned Burn. Warning: on four yellows, so a booking at Brighton today rules him out of it.",
    "sources": [
     4,
-    7,
-    1
-   ]
-  },
-  {
-   "name": "Dominic Calvert-Lewin",
-   "club": "Leeds United FC",
-   "why": "Home to Everton tonight and on penalties. Subbed after 67 minutes at Hull with the game won. We saw no new injury report.",
-   "sources": [
-    4,
-    11,
-    10
+    12,
+    3
    ]
   }
  ],
  "sell": [
   {
-   "name": "Evanilson",
-   "club": "AFC Bournemouth",
-   "why": "No goal or assist in his last six league games, though he is still predicted to start.",
-   "sources": [
-    20,
-    19
-   ]
-  },
-  {
-   "name": "Marcus Tavernier",
-   "club": "AFC Bournemouth",
-   "why": "Benched at Palace as his form dipped and fixtures piled up.",
-   "sources": [
-    19
-   ]
-  },
-  {
    "name": "Virgil van Dijk",
    "club": "Liverpool FC",
-   "why": "Knee problem; listed at 50% and left out of one predicted team for Coventry.",
+   "why": "Knee injury. Almost certain to miss today and has not trained properly.",
    "sources": [
-    0,
-    9
+    16,
+    15,
+    0
    ]
   },
   {
-   "name": "Martin Dubravka",
-   "club": "Tottenham Hotspur FC",
-   "why": "Injured, with no return date.",
+   "name": "Oli McBurnie",
+   "club": "Hull City AFC",
+   "why": "Injured and listed as back on 16 January.",
    "sources": [
     0
    ]
@@ -220,18 +197,18 @@
   {
    "name": "Thierno Barry",
    "club": "Everton FC",
-   "why": "Dropped by Moyes, who also wants to sign another striker.",
+   "why": "Benched for a second gameweek running, against Leeds.",
    "sources": [
-    21
+    10
    ]
   },
   {
-   "name": "Oli McBurnie",
-   "club": "Hull City AFC",
-   "why": "Thigh injury, still out and listed as back on 16 January.",
+   "name": "Marcus Tavernier",
+   "club": "AFC Bournemouth",
+   "why": "Recently benched, and one writer has just sold him for poor returns.",
    "sources": [
-    18,
-    0
+    1,
+    18
    ]
   }
  ],
@@ -239,29 +216,28 @@
   {
    "name": "Bukayo Saka",
    "club": "Arsenal FC",
-   "why": "Nearly back from a thigh injury. Reports give 2 or 5 January, and he is not expected to start against Ipswich.",
+   "why": "Has trained with the squad in recent days but is listed at 50%. See whether he plays before Tuesday.",
    "sources": [
-    7,
-    8,
+    14,
     0
    ]
   },
   {
    "name": "Alexander Isak",
    "club": "Liverpool FC",
-   "why": "Set to lead the line against Coventry, but on a long scoreless run and his price has dropped.",
+   "why": "Price fell after three blank gameweeks and he often goes off early. Coventry today is a test.",
    "sources": [
-    9,
-    3
+    5,
+    1
    ]
   },
   {
-   "name": "Anton Stach",
-   "club": "Leeds United FC",
-   "why": "Scored twice off the bench at Hull but says he is about 80% fit. A late fitness call tonight.",
+   "name": "James Hill",
+   "club": "AFC Bournemouth",
+   "why": "Head injury, listed at 75%. Bournemouth's fixtures turn kind from Gameweek 21.",
    "sources": [
-    11,
-    10
+    0,
+    1
    ]
   }
  ],
@@ -269,129 +245,134 @@
   {
    "name": "Bukayo Saka",
    "club": "Arsenal FC",
-   "why": "Thigh. May be on the bench on Saturday; one list has him back on 5 January.",
-   "sources": [
-    7,
-    0
-   ]
-  },
-  {
-   "name": "Virgil van Dijk",
-   "club": "Liverpool FC",
-   "why": "Knee. Listed at 50%.",
-   "sources": [
-    0,
-    9
-   ]
-  },
-  {
-   "name": "Cody Gakpo",
-   "club": "Liverpool FC",
-   "why": "Doubt, listed at 75%.",
-   "sources": [
-    0,
-    9
-   ]
-  },
-  {
-   "name": "Bradley Barcola",
-   "club": "Liverpool FC",
-   "why": "Doubt, listed at 75%.",
-   "sources": [
-    0,
-    9
-   ]
-  },
-  {
-   "name": "Ryan Gravenberch",
-   "club": "Liverpool FC",
-   "why": "Doubt, listed at 25%.",
-   "sources": [
-    0
-   ]
-  },
-  {
-   "name": "Matheus Cunha",
-   "club": "Manchester United FC",
-   "why": "Doubt. Did not train on Tuesday.",
+   "why": "Thigh. Back in training and listed at 50%.",
    "sources": [
     14,
     0
    ]
   },
   {
-   "name": "Bruno Fernandes",
-   "club": "Manchester United FC",
-   "why": "On four yellow cards, so a booking at Brighton bans him for the Newcastle match.",
+   "name": "Virgil van Dijk",
+   "club": "Liverpool FC",
+   "why": "Knee. Expected to miss today; one list has him back on 16 January.",
    "sources": [
-    14
+    16,
+    0
    ]
   },
   {
-   "name": "Anton Stach",
-   "club": "Leeds United FC",
-   "why": "Rib problem. Late fitness call.",
-   "sources": [
-    10
-   ]
-  },
-  {
-   "name": "Danny Welbeck",
-   "club": "Chelsea FC",
-   "why": "Minor injury. To be assessed before Sunday.",
+   "name": "Cody Gakpo",
+   "club": "Liverpool FC",
+   "why": "Doubt at 75%. His manager says he has a chance today.",
    "sources": [
     15,
-    0
+    16
    ]
   },
   {
-   "name": "Dan Ndoye",
-   "club": "Nottingham Forest FC",
-   "why": "Hip flexor. A major doubt.",
+   "name": "Bradley Barcola",
+   "club": "Liverpool FC",
+   "why": "Doubt at 75% after cramp.",
    "sources": [
-    2
+    15,
+    16
    ]
   },
   {
-   "name": "Reece James",
-   "club": "Chelsea FC",
-   "why": "Injured. Listed as back on 16 January.",
+   "name": "Milos Kerkez",
+   "club": "Liverpool FC",
+   "why": "Illness. Listed at 75%.",
    "sources": [
-    0
+    15,
+    16
+   ]
+  },
+  {
+   "name": "Ryan Gravenberch",
+   "club": "Liverpool FC",
+   "why": "Foot or heel problem. Reports differ: 25% or 50%.",
+   "sources": [
+    0,
+    15
+   ]
+  },
+  {
+   "name": "Jarrad Branthwaite",
+   "club": "Everton FC",
+   "why": "Went off against Leeds after his knee gave way. No diagnosis seen yet.",
+   "sources": [
+    9
    ]
   },
   {
    "name": "James Hill",
    "club": "AFC Bournemouth",
-   "why": "Head injury, with a late fitness test.",
+   "why": "Head injury. Listed at 75%.",
    "sources": [
-    20,
-    19
+    0,
+    2
+   ]
+  },
+  {
+   "name": "Matheus Cunha",
+   "club": "Manchester United FC",
+   "why": "A doubt for Brighton today.",
+   "sources": [
+    0,
+    12
+   ]
+  },
+  {
+   "name": "Matthijs de Ligt",
+   "club": "Manchester United FC",
+   "why": "Doubt, listed at 50%.",
+   "sources": [
+    0,
+    2
+   ]
+  },
+  {
+   "name": "Danny Welbeck",
+   "club": "Chelsea FC",
+   "why": "Minor injury. Listed at 75% for Sunday.",
+   "sources": [
+    13,
+    0
    ]
   },
   {
    "name": "Dan Burn",
    "club": "Newcastle United FC",
-   "why": "Banned. Listed as back on 16 January.",
+   "why": "Banned, including this gameweek's match at Manchester United.",
    "sources": [
+    3,
     0
    ]
   },
   {
    "name": "Tyrone Mings",
    "club": "Aston Villa FC",
-   "why": "Banned. Villa have appealed.",
+   "why": "Suspended. Listed as back on 16 January.",
    "sources": [
-    20
+    0
    ]
   },
   {
-   "name": "Ryan Christie",
-   "club": "AFC Bournemouth",
-   "why": "Fifth booking. Suspended for this gameweek.",
+   "name": "Dan Ndoye",
+   "club": "Nottingham Forest FC",
+   "why": "Listed at 25% and likely to miss a few matches.",
    "sources": [
-    19,
-    20
+    0,
+    2
+   ]
+  },
+  {
+   "name": "Reece James",
+   "club": "Chelsea FC",
+   "why": "Knee. Listed as back on 16 January.",
+   "sources": [
+    0,
+    13
    ]
   }
  ],
@@ -399,7 +380,7 @@
   {
    "title": "Fantasy Football Scout: injuries and bans",
    "url": "https://www.fantasyfootballscout.co.uk/fantasy-football-injuries",
-   "date": "2026-12-31"
+   "date": "2027-01-01"
   },
   {
    "title": "Fantasy Football Scout: best fixtures from Gameweek 19",
@@ -407,9 +388,19 @@
    "date": "2027-01-01"
   },
   {
-   "title": "Fantasy Football Scout: Thursday team news",
-   "url": "https://www.fantasyfootballscout.co.uk/2026/12/31/fpl-gameweek-19-team-news-thursdays-live-injury-updates",
+   "title": "Fantasy Football Scout: team news",
+   "url": "https://www.fantasyfootballscout.co.uk/team-news",
+   "date": "2027-01-01"
+  },
+  {
+   "title": "Fantasy Football Scout: Burn ban and Barnes notes",
+   "url": "https://www.fantasyfootballscout.co.uk/2026/12/31/fpl-notes-burn-ban-boost-for-chelsea-10-goal-barnes-why-no-mgw-assist",
    "date": "2026-12-31"
+  },
+  {
+   "title": "The False 9: Gameweek 20 wildcard draft",
+   "url": "https://thefalse9.com/2027/01/fpl-gw20-wildcard-draft.html",
+   "date": "2027-01-01"
   },
   {
    "title": "Fantasy Football Fix: price changes, 1 January",
@@ -417,53 +408,33 @@
    "date": "2027-01-01"
   },
   {
-   "title": "The False 9: Gameweek 19 captain picks",
-   "url": "https://thefalse9.com/2026/12/fpl-gw19-captain-picks.html",
-   "date": "2026-12-30"
-  },
-  {
-   "title": "The False 9: Gameweek 19 budget picks",
-   "url": "https://thefalse9.com/2026/12/fpl-gw19-budget-picks.html",
-   "date": "2026-12-30"
-  },
-  {
-   "title": "The False 9: Gameweek 19 chips",
-   "url": "https://thefalse9.com/2026/12/fpl-gw19-chips-last-chance-triple-captain-free-hit-bench-boost.html",
-   "date": "2026-12-29"
-  },
-  {
-   "title": "The False 9: Arsenal v Ipswich team news",
-   "url": "https://thefalse9.com/2026/12/arsenal-vs-ipswich-town-lineups-team-news-saka-akpom-2-january.html",
+   "title": "FPLAI: Gameweek 20 deadline",
+   "url": "https://fplai.app/fpl/2026-27/deadline/gw20/",
    "date": "2027-01-01"
   },
   {
-   "title": "Dave Sport: Arsenal talking points",
-   "url": "https://dave.sport/daily-talking-points/arsenal-talking-points-1-january-2027/",
+   "title": "ESPN: Leeds 3-1 Everton",
+   "url": "https://www.espn.com/soccer/report/_/gameId/401879182",
    "date": "2027-01-01"
   },
   {
-   "title": "Sports Mole: Liverpool predicted line-up v Coventry",
-   "url": "https://www.sportsmole.co.uk/football/liverpool/predicted-lineups/iraola-reinstates-defender-after-suspension-liverpool-predicted-xi-vs-coventry_612267.html",
+   "title": "Sky Sports: Leeds 3-1 Everton",
+   "url": "https://www.skysports.com/football/news/13626788/leeds-3-1-everton-dominic-calvert-lewin-shines-and-jordan-pickford-has-difficult-night-as-daniel-farkes-move-fourth",
    "date": "2027-01-01"
   },
   {
-   "title": "The False 9: Leeds news, 1 January",
-   "url": "https://thefalse9.com/2026/12/leeds-news-today-1-january-2027.html",
+   "title": "The Hard Tackle: Leeds 3-1 Everton report",
+   "url": "https://thehardtackle.com/round-up/2027/01/02/leeds-united-3-1-everton-report-and-player-ratings-as-farkes-men-climb-into-the-top-four/",
+   "date": "2027-01-02"
+  },
+  {
+   "title": "Fantasy Football Scout: Leeds v Everton team news",
+   "url": "https://www.fantasyfootballscout.co.uk/2027/01/01/leeds-v-everton-team-news-barry-benched-again",
    "date": "2027-01-01"
   },
   {
-   "title": "Fantasy Football Scout: notes from Hull v Leeds",
-   "url": "https://fantasyfootballscout.co.uk/2026/12/30/fpl-notes-hull-injury-latest-elvedis-appeal-calvert-lewins-away-form",
-   "date": "2026-12-30"
-  },
-  {
-   "title": "Fantasy Football Scout: notes from Tottenham v Brighton",
-   "url": "https://www.fantasyfootballscout.co.uk/2026/12/30/fpl-notes-kudus-boscagli-injury-update-grosss-strong-numbers",
-   "date": "2026-12-30"
-  },
-  {
-   "title": "Sports Mole: Brighton v Manchester United preview",
-   "url": "https://www.sportsmole.co.uk/football/man-utd/preview/brighton-vs-man-utd-prediction-team-news-lineups_612221.html",
+   "title": "Yahoo Sports: Maresca on resting Haaland",
+   "url": "https://sports.yahoo.com/soccer/articles/man-city-boss-enzo-maresca-174045887.html",
    "date": "2026-12-31"
   },
   {
@@ -472,39 +443,34 @@
    "date": "2026-12-31"
   },
   {
-   "title": "Chelsea News: Alonso on Welbeck and João Pedro",
-   "url": "https://chelsea.news/2027/01/alonso-changes-welbeck-explanation-as-estevaos-place-against-newcastle-stays-undecided/",
+   "title": "The False 9: Chelsea v Newcastle team news",
+   "url": "https://thefalse9.com/2027/01/chelsea-vs-newcastle-lineups-team-news-joao-pedro-botman-3-january.html",
+   "date": "2027-01-02"
+  },
+  {
+   "title": "The False 9: Arsenal news, 2 January",
+   "url": "https://thefalse9.com/2027/01/arsenal-news-today-2-january-2027.html",
+   "date": "2027-01-02"
+  },
+  {
+   "title": "The False 9: Liverpool news, 2 January",
+   "url": "https://thefalse9.com/2027/01/liverpool-news-today-2-january-2027.html",
+   "date": "2027-01-02"
+  },
+  {
+   "title": "Sports Mole: Iraola fitness update",
+   "url": "https://www.sportsmole.co.uk/football/liverpool/injury-news/news/iraola-expecting-three-returns-and-four-boosts-for-liverpool-coventry_612306.html",
    "date": "2027-01-01"
   },
   {
-   "title": "The False 9: Brentford v Crystal Palace team news",
-   "url": "https://thefalse9.com/2026/12/brentford-vs-crystal-palace-lineups-team-news-kamada-frank-2-january.html",
-   "date": "2027-01-01"
-  },
-  {
-   "title": "Sky Sports: Coventry 1-3 Brentford",
-   "url": "https://www.skysports.com/football/news/13626743/coventry-x-x-brentford",
-   "date": "2026-12-30"
-  },
-  {
-   "title": "Sports Mole: Sunderland v Hull preview",
-   "url": "https://www.sportsmole.co.uk/football/sunderland/relegation-battle/preview/sunderland-vs-hull-city-prediction-team-news-lineups_612202.html",
-   "date": "2027-01-01"
-  },
-  {
-   "title": "Fantasy Football Scout: notes from Palace v Bournemouth",
-   "url": "https://www.fantasyfootballscout.co.uk/2026/12/31/fpl-notes-hill-injury-boost-tavernier-a-sub-kluivert-still-on-pens",
+   "title": "Sports Mole: Brighton predicted line-up v Man Utd",
+   "url": "https://sportsmole.co.uk/football/brighton-and-hove-albion/predicted-lineups/boscagli-hadjam-decision-brighton-predicted-xi-vs-man-united_612232.html",
    "date": "2026-12-31"
   },
   {
-   "title": "The False 9: Bournemouth v Aston Villa team news",
-   "url": "https://thefalse9.com/2026/12/bournemouth-vs-aston-villa-lineups-team-news-mings-hill-2-january.html",
+   "title": "All About FPL: Gameweek 19 selection and watchlist",
+   "url": "https://allaboutfpl.com/2027/01/fpl-gw19-team-selection-drafts-transfer-plans-and-watchlist/",
    "date": "2027-01-01"
-  },
-  {
-   "title": "Fantasy Football Scout: Haaland rest talk and Barry",
-   "url": "https://www.fantasyfootballscout.co.uk/2026/12/30/fpl-notes-more-haaland-rest-talk-why-moyes-benched-barry",
-   "date": "2026-12-30"
   }
  ]
 }
