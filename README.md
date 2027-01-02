@@ -71,6 +71,12 @@ These intervals stay valid however often you look. The questions and settings we
 
 "Ahead" means a lower average log loss over the matches so far, beyond what luck explains. It says nothing about future matches. "Too early to say" does not mean the models are equal. The chance that either row is ever wrong is at most 5%. Uses the T-24h window only and updates every 10 matches. Method: `docs/sequential_verdict.md` on the main branch.
 
+## News agent trial
+
+An AI agent reads team news and may move Dixon-Coles v1's home, draw and away chances by at most 5 points each, with sources. It is scored against the unchanged forecast on the same matches. So far it entered 0 of 0 possible matches that have kicked off and changed 0 of them. The verdict is shown from 100 finished matches.
+
+Every entry and its sources are in `news_agent.jsonl`. The texts there are the AI's. Method: `docs/news_agent.md` on the main branch.
+
 ## Coverage
 
 Every match has three windows: 72 to 24 hours, 24 to 3 hours, and the last 3 hours before kickoff. Missed windows are never filled in later.
@@ -78,7 +84,7 @@ Every match has three windows: 72 to 24 hours, 24 to 3 hours, and the last 3 hou
 | Window | Forecast | Some models abstained | All abstained | Missed |
 | --- | --- | --- | --- | --- |
 | T-72h | 21 | 0 | 0 | 0 |
-| T-24h | 21 | 0 | 0 | 0 |
+| T-24h | 22 | 0 | 0 | 0 |
 | T-3h | 21 | 0 | 0 | 0 |
 
 ## Season chances

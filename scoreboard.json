@@ -655,6 +655,22 @@
    "policy": "prospective_v2"
   }
  ],
+ "news_agent": {
+  "claim_ratio": 20.0,
+  "coverage": {
+   "changed": 0,
+   "entered": 0,
+   "possible": 0
+  },
+  "declared": "2026-12-27",
+  "matches": 0,
+  "matches_used": 0,
+  "max_points": 5.0,
+  "min_matches": 100,
+  "step": 10,
+  "verdict": "too early to say",
+  "version": "news_agent_v1"
+ },
  "sequential": {
   "alpha_each": 0.025,
   "comparisons": [
