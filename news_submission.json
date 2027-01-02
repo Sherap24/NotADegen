@@ -1,0 +1,210 @@
+{
+ "version": "news_agent_v1",
+ "ai_model": "claude-opus-5-6",
+ "made_at_utc": "2027-01-02T09:07:19.045164+00:00",
+ "matches": [
+  {
+   "base_hash": "1458e6d785148ad543cba53aed7e59e8ef7b3c52631365ec20dc6a47cc1be9fa",
+   "home": "Brighton & Hove Albion FC",
+   "away": "Manchester United FC",
+   "points": [
+    0.5,
+    0,
+    -0.5
+   ],
+   "why": "United lose midfielders Santos to a ban and Mount to injury, though Cunha may return. Brighton's main absences aren't new, and Boscagli is available again.",
+   "evidence": [
+    {
+     "team": "Manchester United FC",
+     "claim": "Santos is suspended, Mount is out for weeks and Cunha is a doubt.",
+     "status": "reported",
+     "url": "https://www.express-gazette.com/sports/brighton-vs-man-utd-pochettino-weighs-suspension-and-cunha-call-ahead-of-lunchtime-kickoff-350322",
+     "published_date": "2027-01-01",
+     "read_at_utc": "2027-01-02T09:07:19.045164+00:00"
+    },
+    {
+     "team": "Brighton & Hove Albion FC",
+     "claim": "Captain Dunk is still out; Boscagli is available after a minor injury.",
+     "status": "reported",
+     "url": "https://www.express-gazette.com/sports/brighton-vs-man-utd-pochettino-weighs-suspension-and-cunha-call-ahead-of-lunchtime-kickoff-350322",
+     "published_date": "2027-01-01",
+     "read_at_utc": "2027-01-02T09:07:19.045164+00:00"
+    }
+   ]
+  },
+  {
+   "base_hash": "b958e3809b7a9455cf894fbdece0eb5cdac6bf02c4055289648ec91bca3d9732",
+   "home": "Sunderland AFC",
+   "away": "Hull City AFC",
+   "points": [
+    1,
+    0,
+    -1
+   ],
+   "why": "Sunderland get Le Fee back from a month out, and Angulo from a ban, but lose Diarra. Hull get two starters back after one match, which recent results mostly cover.",
+   "evidence": [
+    {
+     "team": "Sunderland AFC",
+     "claim": "Le Fee and Angulo are back; Diarra, Xhaka and Brobbey are out.",
+     "status": "reported",
+     "url": "https://sports.yahoo.com/soccer/articles/sunderland-vs-hull-city-match-060200696.html",
+     "published_date": "2027-01-02",
+     "read_at_utc": "2027-01-02T09:07:19.045164+00:00"
+    },
+    {
+     "team": "Hull City AFC",
+     "claim": "Gourna-Douath and Norton-Cuffy are back from bans; McBurnie, Mendy and others are still out.",
+     "status": "reported",
+     "url": "https://sports.yahoo.com/soccer/articles/sunderland-vs-hull-city-match-060200696.html",
+     "published_date": "2027-01-02",
+     "read_at_utc": "2027-01-02T09:07:19.045164+00:00"
+    }
+   ]
+  },
+  {
+   "base_hash": "3013aceba1612755d86e89a5056062c5d55f60ec4c29fd232d185b257c0b4d4e",
+   "home": "Brentford FC",
+   "away": "Crystal Palace FC",
+   "points": [
+    1,
+    0,
+    -1
+   ],
+   "why": "Palace lose Kamada, who started all 18 league games, to a ban, with several attackers already out. Brentford have no new absences of note.",
+   "evidence": [
+    {
+     "team": "Crystal Palace FC",
+     "claim": "Kamada, a starter in all 18 league games, is suspended; Mateta and Sarr are still out.",
+     "status": "reported",
+     "url": "https://thefalse9.com/2026/12/brentford-vs-crystal-palace-lineups-team-news-kamada-frank-2-january.html",
+     "published_date": "2027-01-01",
+     "read_at_utc": "2027-01-02T09:07:19.045164+00:00"
+    },
+    {
+     "team": "Brentford FC",
+     "claim": "Jensen, Collins, Hickey, Henry, Wilson and Schuster are still out.",
+     "status": "reported",
+     "url": "https://thefalse9.com/2026/12/brentford-vs-crystal-palace-lineups-team-news-kamada-frank-2-january.html",
+     "published_date": "2027-01-01",
+     "read_at_utc": "2027-01-02T09:07:19.045164+00:00"
+    }
+   ]
+  },
+  {
+   "base_hash": "e7c0d65c1c3539ddea081dc2d89566b73e07e7eddf4fffc12f1b6006278d8502",
+   "home": "Nottingham Forest FC",
+   "away": "Fulham FC",
+   "points": [
+    -1.5,
+    0.5,
+    1
+   ],
+   "why": "Forest are likely to miss Ndoye, hurt on Wednesday, and have doubts over Munoz, Diomande and Milenkovic. Fulham's injuries aren't new, and Charles is back.",
+   "evidence": [
+    {
+     "team": "Nottingham Forest FC",
+     "claim": "Ndoye is out with a hip injury; Munoz, Diomande and Milenkovic are doubts.",
+     "status": "reported",
+     "url": "https://www.newsbeep.com/866951/",
+     "published_date": "2027-01-01",
+     "read_at_utc": "2027-01-02T09:07:19.045164+00:00"
+    },
+    {
+     "team": "Fulham FC",
+     "claim": "Charles is back from a ban; Sessegnon, King, Bobb and Lecomte are still out.",
+     "status": "reported",
+     "url": "https://thefalse9.com/2027/01/nottingham-forest-vs-fulham-lineups-team-news-ndoye-jesus-2-january.html",
+     "published_date": "2027-01-02",
+     "read_at_utc": "2027-01-02T09:07:19.045164+00:00"
+    }
+   ]
+  },
+  {
+   "base_hash": "479126de351310098b7ace0f9c0bb32969b013a4a0f5de9a67c52d82273cdb38",
+   "home": "Arsenal FC",
+   "away": "Ipswich Town FC",
+   "points": [
+    0,
+    0,
+    0
+   ],
+   "why": "Arsenal have almost everyone available, as in recent matches. Ipswich may miss Lukic, which changes little in so one-sided a forecast.",
+   "evidence": [
+    {
+     "team": "Arsenal FC",
+     "claim": "Saka may return to the squad but is unlikely to start.",
+     "status": "reported",
+     "url": "https://uk.sports.yahoo.com/news/arsenal-xi-vs-ipswich-confirmed-123116702.html",
+     "published_date": "2027-01-01",
+     "read_at_utc": "2027-01-02T09:07:19.045164+00:00"
+    },
+    {
+     "team": "Ipswich Town FC",
+     "claim": "Lukic is a major doubt with a hamstring problem.",
+     "status": "reported",
+     "url": "https://www.fantasyfootballscout.co.uk/2026/12/31/fpl-gameweek-19-team-news-thursdays-live-injury-updates",
+     "published_date": "2026-12-31",
+     "read_at_utc": "2027-01-02T09:07:19.045164+00:00"
+    }
+   ]
+  },
+  {
+   "base_hash": "f5fc6251836aaca73affe278c163ac332627b9917c4ab640f1282edbe8753e37",
+   "home": "Liverpool FC",
+   "away": "Coventry City FC",
+   "points": [
+    0,
+    0,
+    0
+   ],
+   "why": "Liverpool get Kerkez back but have doubts over Barcola, Gakpo and Munoz. Coventry lose Onyeka to a ban but have Rudoni fit. These roughly cancel out.",
+   "evidence": [
+    {
+     "team": "Liverpool FC",
+     "claim": "Kerkez is back from a ban; Barcola, Gakpo and Munoz are doubts and Van Dijk is still out.",
+     "status": "reported",
+     "url": "https://thefalse9.com/2027/01/liverpool-vs-coventry-city-lineups-team-news-kerkez-barcola-2-january.html",
+     "published_date": "2027-01-01",
+     "read_at_utc": "2027-01-02T09:07:19.045164+00:00"
+    },
+    {
+     "team": "Coventry City FC",
+     "claim": "Onyeka is suspended; Rudoni is back from a shoulder problem.",
+     "status": "reported",
+     "url": "https://thefalse9.com/2027/01/liverpool-vs-coventry-city-lineups-team-news-kerkez-barcola-2-january.html",
+     "published_date": "2027-01-01",
+     "read_at_utc": "2027-01-02T09:07:19.045164+00:00"
+    }
+   ]
+  },
+  {
+   "base_hash": "6b1751941d2d883ef7f6f47e8a53278b4a9fe5f5fa70adc0fbcb9575ca8a52a6",
+   "home": "AFC Bournemouth",
+   "away": "Aston Villa FC",
+   "points": [
+    0,
+    0,
+    0
+   ],
+   "why": "Each side loses one player to a ban and gets one back from a ban. Hill is a doubt for Bournemouth and Villa's injured players were already out. No clear advantage.",
+   "evidence": [
+    {
+     "team": "AFC Bournemouth",
+     "claim": "Christie is banned, Truffert is back from a ban and Hill needs a fitness test.",
+     "status": "reported",
+     "url": "https://www.avfc.co.uk/news/2027/january/02/prematch-2027-begins-on-the-south-coast",
+     "published_date": "2027-01-02",
+     "read_at_utc": "2027-01-02T09:07:19.045164+00:00"
+    },
+    {
+     "team": "Aston Villa FC",
+     "claim": "Mings is banned and Gomes is back from a ban; Goretzka and Onana are still out.",
+     "status": "confirmed",
+     "url": "https://www.avfc.co.uk/news/2027/january/02/prematch-2027-begins-on-the-south-coast",
+     "published_date": "2027-01-02",
+     "read_at_utc": "2027-01-02T09:07:19.045164+00:00"
+    }
+   ]
+  }
+ ]
+}
